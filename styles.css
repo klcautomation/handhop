@@ -722,3 +722,25 @@ h1 em {
 
 .review-block dt { margin-top: 0.5rem; }
 #panel .actions { flex-wrap: wrap; }
+
+/* Each side of the marketplace has its own palette. */
+:root[data-view="customer"] { --paper: #fff; }
+:root[data-view="contractor"] {
+  color-scheme: dark;
+  --paper: #202124;
+  --cream: #2b2d31;
+  --ink: #f7f5f1;
+  --muted: #c8c5c0;
+  --line: #54565c;
+  --gap: #37393e;
+  --red: #f1a68f;
+  --red-dark: #ffd0c1;
+}
+[data-view="contractor"] :is(.primary, .btn-primary, .category[aria-pressed="true"]) {
+  color: #241713;
+}
+[data-view="contractor"] :is(select, input, textarea) {
+  background: var(--cream);
+  color: var(--ink);
+}
+.site-footer a { font-weight: 700; }
