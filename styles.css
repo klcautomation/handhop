@@ -386,7 +386,7 @@ h1 em {
 .route-list span { color: var(--muted); font-size: 0.95rem; }
 
 .route-gap {
-  background: #fff;
+  background: var(--paper);
   margin: 0 -1.15rem;
   padding-left: 1.15rem !important;
   padding-right: 1.15rem !important;
@@ -437,7 +437,7 @@ h1 em {
   padding: 0.5rem 0.6rem;
   border: 1px solid #c9b8ab;
   border-radius: 3px;
-  background: #fff;
+  background: var(--paper);
   color: var(--ink);
 }
 
@@ -461,7 +461,7 @@ h1 em {
   font-size: 0.95rem;
   padding: 0.35rem 0.65rem;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--paper);
   color: var(--ink);
   border-radius: 4px;
   cursor: pointer;
@@ -485,7 +485,7 @@ h1 em {
 .job-card {
   border: 1px solid var(--line);
   padding: 1rem 1.05rem 1.05rem;
-  background: #fff;
+  background: var(--paper);
 }
 
 .job-label {
@@ -736,7 +736,7 @@ h1 em {
   --red: #f1a68f;
   --red-dark: #ffd0c1;
 }
-[data-view="contractor"] :is(.primary, .btn-primary, .category[aria-pressed="true"]) {
+[data-view="contractor"] :is(.primary, .btn-primary, #panel .primary, .categories button[aria-pressed="true"]) {
   color: #241713;
 }
 [data-view="contractor"] :is(select, input, textarea) {
