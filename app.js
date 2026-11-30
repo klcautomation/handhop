@@ -15,10 +15,14 @@
   const SERVICES = ["Cleaning", "Gutters", "Yard work", "Handyman", "Property maintenance", "Other"];
   const STORE_KEY = "handhop-store";
 
-  // Destination for Pick Up Jobs and Pick a Pro forms.
-  // Replace this placeholder with the capture address before going live.
+  // Destination for Pick Up Jobs and Pick a Pro forms (sent through FormSubmit).
   const CAPTURE_EMAIL = "handhop@klcautomation.net";
   const CAPTURE_ENDPOINT = "https://formsubmit.co/ajax/" + encodeURIComponent(CAPTURE_EMAIL);
+  // Contractor checkouts (Stripe payment links, same as the buttons on the page).
+  const TRIAL_URL = "https://buy.stripe.com/aFa7sF6z18p086Q79Fes008";
+  const FOUNDING_URL = "https://buy.stripe.com/dRm00dbTlax81IsgKfes009";
+  const PRIVACY_NOTE =
+    `<p class="form-legal wide">We use these details only to reply to you. See our <a href="/privacy/">Privacy policy</a> and <a href="/terms/">Terms</a>.</p>`;
   const SEND_ERROR = "We couldn’t send that just now. Please try again in a minute.";
 
   // Built-in copy of the example jobs. The board loads /jobs.json; these are
@@ -306,7 +310,6 @@
       body: JSON.stringify({
         ...payload,
         _template: "table",
-        _captcha: "false",
       }),
     });
     let data = null;
@@ -338,7 +341,6 @@
       const payload = formValues(form);
       payload._subject = subject;
       payload._template = "table";
-      payload._captcha = "false";
       const problem = validate(payload);
       if (problem) {
         errorEl.textContent = problem;
@@ -366,22 +368,29 @@
   function joinPro() {
     show(
       "Pick Up Jobs",
-      `<form id="join-form" novalidate><div class="grid">` +
+      `<div class="panel-body join-start">` +
+        `<p>Contractors: try it free for 90 days, then $99/mo. Founding crews lock in $49/mo for good. No per-lead fees, cancel anytime.</p>` +
+        `<p class="join-links"><a class="button primary" href="${TRIAL_URL}">Start 90-day free trial</a> <a class="button" href="${FOUNDING_URL}">Join as a founding crew, $49/mo</a></p>` +
+        `<p class="checkout-note">By continuing to checkout you agree to our <a href="/terms/">Terms</a>.</p>` +
+        `</div>` +
+        `<h3>Rather talk first?</h3>` +
+        `<form id="join-form" novalidate><div class="grid">` +
+        `<p class="notice wide">Send your details and we’ll get back to you. This doesn’t start your free trial.</p>` +
         input("Name", "Your name or crew name", "", "text", true, 90) +
         input("Phone or email", "Phone or email", "", "text", true, 120) +
         input("Town or ZIP", "Town or ZIP", "", "text", true, 40) +
         select("Trade", "What kind of work do you do?", state.services, state.services[0]) +
         honeyField() +
-        `<p class="notice wide">Contractors: free for 90 days, then $99/mo. Founding crews lock in $49/mo. No per-lead fees. We’ll review your sign-up and get back to you.</p>` +
+        PRIVACY_NOTE +
         `</div><p class="error" role="alert"></p>` +
-        `<button class="primary" type="submit">Send sign-up</button></form>`,
+        `<button class="primary" type="submit">Ask us to get in touch</button></form>`,
       "For contractors"
     );
     bindCaptureForm($("#join-form"), {
-      kind: "contractor-signup",
-      subject: "HandHop: new contractor sign-up",
-      successTitle: "Sign-up sent",
-      successMessage: "Thanks, we got your sign-up. We’ll be in touch.",
+      kind: "contractor-contact",
+      subject: "HandHop: contractor wants to talk",
+      successTitle: "Message sent",
+      successMessage: "Thanks, we got your details. We’ll be in touch. This doesn’t start your free trial. Use Start 90-day free trial for that.",
       validate(payload) {
         if (!String(payload.Name || "").trim() || !String(payload["Phone or email"] || "").trim() || !String(payload["Town or ZIP"] || "").trim()) {
           return "Name, a phone or email, and a town or ZIP are required.";
@@ -408,6 +417,7 @@
         textarea("Job description", "What needs doing?", 600) +
         honeyField() +
         `<p class="notice wide">Always free for homeowners. Post what you need, no cost. We’ll review your request and get back to you.</p>` +
+        PRIVACY_NOTE +
         `</div><p class="error" role="alert"></p>` +
         `<button class="primary" type="submit">Send request</button></form>`,
       "For homeowners and businesses"
@@ -433,7 +443,7 @@
     const j = state.jobs.find((x) => x.id === id);
     if (!j) return;
     const exampleNote = j.example
-      ? `<p class="notice">This is an example job, shown so you can see how the board works. If you want work like this, you can pick up jobs — try it free for 90 days.</p>`
+      ? `<p class="notice">This is an example job, shown so you can see how the board works. Want work like this? Try HandHop free for 90 days.</p>`
       : "";
     const action = j.example
       ? button("Pick Up Jobs", "join", "", "primary")
