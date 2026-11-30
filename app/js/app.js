@@ -174,8 +174,10 @@
     if (!res) return viewOffline();
     const [jobs, status, money, notes] = res;
     const sorted = jobs.slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
-    const todays = sorted.filter((j) => j.date === t && j.status !== "cancelled");
-    const upcoming = sorted.filter((j) => j.date > t && j.status !== "cancelled").slice(0, 8);
+    const live = sorted.filter((j) => j.status !== "cancelled" && !C.isLead(j));
+    const todays = live.filter((j) => j.date === t);
+    const upcoming = live.filter((j) => j.date > t).slice(0, 8);
+    const leads = can("lead:decide") ? jobs.filter((j) => j.status === "new").sort((a, b) => b.updatedAt - a.updatedAt) : [];
     const myStatus = status[me.id] || { available: false };
     const unseen = notes.filter((n) => !n.seen).length;
     const newJobs = client.outbox.filter((o) => o.method === "createJob" && o.args[0] === wsId);
@@ -193,6 +195,7 @@
 
     const quick = h("div", { class: "quick", id: "quick" },
       h("button", { id: "q-new", onclick: () => go("#/new") }, "+ New job"),
+      can("lead:decide") ? h("button", { id: "q-leads", class: leads.length ? "attn" : "", onclick: () => go("#/leads") }, "Leads" + (leads.length ? " (" + leads.length + ")" : "")) : null,
       h("button", { id: "q-near", onclick: () => go("#/near") }, "Jobs near me"),
       h("button", { id: "q-exp", onclick: () => go("#/expense") }, "Add expense"),
       h("button", { id: "q-alerts", onclick: () => go("#/alerts") }, "Alerts" + (unseen ? " (" + unseen + ")" : "")),
@@ -207,21 +210,23 @@
     const owner = can("money:all");
     const team = h("section", { id: "assignments" }, h("h2", {}, "Crew and assignments"),
       h("ul", { class: "team" }, ws.members.map((m) => {
-        const n = jobs.filter((j) => j.assignedTo === m.id && j.date === t && !["done", "cancelled"].includes(j.status)).length;
+        const n = live.filter((j) => j.assignedTo === m.id && j.date === t && j.status !== "done").length;
         const on = (status[m.id] || {}).available;
         return h("li", {}, h("span", { class: "wrap-any" }, m.name), h("span", {}, h("span", { class: on ? "on-txt" : "off-txt" }, on ? "Available" : "Offline"), " · " + n + " open today"));
       })));
 
     let pay = null;
     if (owner) { // P7: today + anything still unpaid; "see all" for the rest
-      const rows = sorted.filter((j) => j.money && j.status !== "cancelled" && j.date <= t && (j.date === t || j.money.owed > 0))   /* N5: admins get money only on jobs that earn for them */;
+      const rows = live.filter((j) => j.money && j.date <= t && (j.date === t || j.money.owed > 0));   // N5: an admin gets money only on jobs that earn for them
       pay = h("section", { id: "payments" }, h("h2", {}, "Payment status"),
         rows.length ? h("ul", { class: "team" }, rows.map(payRow)) : h("p", { class: "empty" }, "Nothing due."),
         h("button", { class: "link", id: "pay-all", onclick: () => go("#/payments") }, "See all payments"));
     }
     const earn = moneyCard(money, "My money today", "m");
     const admin = me.platformAdmin ? h("p", {}, h("button", { class: "link", id: "klc-admin-link", onclick: () => go("#/admin") }, "KLC admin")) : null;
-    show(header, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(), avail, quick,
+    const leadBox = leads.length ? h("section", { id: "leads" }, h("h2", {}, h("span", { class: "badge", id: "leads-badge" }, String(leads.length)), " New " + (leads.length === 1 ? "lead" : "leads")),
+      leads.slice(0, 3).map(leadCard), leads.length > 3 ? h("button", { class: "link", onclick: () => go("#/leads") }, "See all " + leads.length + " leads") : null) : null;
+    show(header, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(), avail, quick, leadBox,
       section("today", "Today · " + fmtDay(t), todays, "No jobs today.", pendingNew),
       section("upcoming", "Upcoming", upcoming, "Nothing scheduled yet."), team, pay, earn, admin, bottomBar());
   }
@@ -260,6 +265,57 @@
         h("button", { class: "primary", onclick: () => go("#/job/" + encodeURIComponent(j.id)) }, "Open"),
         j.address || j.lat != null ? h("a", { class: "btn", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions") : null));
   }
+  function leadCard(j) {
+    return h("article", { class: "card job lead", "data-lead": j.id },
+      h("div", { class: "when" }, j.source + " lead · " + fmtDay(j.date)),
+      h("div", { class: "cust wrap-any" }, j.customerName),
+      h("div", { class: "meta wrap-any" }, (j.service || "No job description") + (j.address ? " · " + j.address : "")),
+      h("span", { class: "tag lead" }, STATUS_TXT[j.status]),
+      h("div", { class: "actions" },
+        h("button", { class: "primary", onclick: () => go("#/job/" + encodeURIComponent(j.id)) }, "Open lead"),
+        j.customerPhone ? h("a", { class: "btn", href: "tel:" + C.normPhone(j.customerPhone) }, "Call") : null));
+  }
+  async function viewLeads() {
+    if (!can("lead:decide")) return viewNotFound();
+    const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
+    const open = jobs.filter((j) => j.status === "new").sort((a, b) => b.updatedAt - a.updatedAt);
+    const declined = jobs.filter((j) => j.status === "declined").sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 10);
+    show(back(), syncBar(), h("h1", { id: "leads-title" }, "Leads"),
+      h("section", { id: "leads-open" }, open.length ? open.map(leadCard) : h("p", { class: "empty" }, "No new leads.")),
+      declined.length ? h("section", { id: "leads-declined" }, h("h2", {}, "Recently declined"), declined.map(leadCard)) : null, bottomBar());
+  }
+  function leadSection(j, err) {
+    const d = h("input", { id: "lead-date", type: "date", value: today(), required: true });
+    const tm = h("input", { id: "lead-time", type: "time", value: "" });
+    // default: the person accepting takes it (Jacob 11/30: accept = assign). Crew can be picked too: the assign runs after the accept.
+    const who = h("select", { id: "lead-assign" }, h("option", { value: "" }, "Unassigned"),
+      ws.members.map((m) => h("option", { value: m.id, selected: m.id === me.id }, m.name + (m.id === me.id ? " (me)" : ""))));
+    const accept = h("button", { class: "primary block", id: "lead-accept", onclick: async (e) => {
+      err.textContent = "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.value)) { err.textContent = "Pick a date."; return; }
+      busy(e.currentTarget, true);
+      const mid = window.HHSync.rid("m_");
+      const r = await client.write("updateJob", [j.id, { status: "scheduled", date: d.value, start: tm.value || "", expectedVersion: expectedVersion(j) }], { mid, label: "Accept lead · " + j.customerName, jobId: j.id });
+      if (r.error && r.error.code === "conflict") return showConflict(r, mid, err, { status: "scheduled" });
+      if (settle(r, mid, err) === "error") return busy(e.currentTarget, false);
+      if (who.value) { const m2 = window.HHSync.rid("m_"); settle(await client.write("assignJob", [j.id, who.value], { mid: m2, label: "Assign " + j.customerName, jobId: j.id }), m2, err); }
+      toast("Lead accepted · on the schedule"); go("#/");
+    } }, "Accept → put on schedule");
+    const decline = h("button", { class: "block", id: "lead-decline", onclick: async (e) => {
+      err.textContent = ""; busy(e.currentTarget, true);
+      const mid = window.HHSync.rid("m_");
+      const r = await client.write("updateJob", [j.id, { status: "declined", expectedVersion: expectedVersion(j) }], { mid, label: "Decline lead · " + j.customerName, jobId: j.id });
+      if (r.error && r.error.code === "conflict") return showConflict(r, mid, err, { status: "declined" });
+      if (settle(r, mid, err) === "error") return busy(e.currentTarget, false);
+      toast("Lead declined"); go("#/");
+    } }, "Decline lead");
+    const kids = [h("h2", {}, j.status === "new" ? "New lead" : "Declined lead"),
+      h("p", { class: "small muted" }, j.status === "new" ? "Pick a day (and time) to put it on the schedule, or decline it. Crew can't see leads." : "This lead was declined. You can still accept it."),
+      h("label", { for: "lead-date" }, "Day"), d, h("label", { for: "lead-time" }, "Time (optional)"), tm,
+      h("label", { for: "lead-assign" }, "Assign to"), who, h("div", { class: "gap" }), accept];
+    if (j.status === "new") kids.push(decline);
+    return h("section", { class: "card", id: "lead-box" }, kids);
+  }
   function bottomBar() {
     return h("nav", { class: "bar", "aria-label": "Main" },
       h("button", { onclick: () => go("#/") }, "Today"), h("button", { onclick: () => go("#/new") }, "+ Job"), h("button", { onclick: () => go("#/money") }, "Money"));
@@ -284,7 +340,7 @@
   }
 
   // ---------- one job ----------
-  async function viewJob(id) {
+  async function viewJob(id, focusLead) {
     const j = await guard(() => client.call("getJob", id));
     if (!j) return client.online ? viewNotFound() : viewOffline();
     const err = inlineErr("job-err");
@@ -298,8 +354,16 @@
       h("div", { class: "row" },
         j.address || j.lat != null ? h("a", { class: "btn", id: "nav-link", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions") : null,
         j.customerPhone ? h("a", { class: "btn", href: "tel:" + C.normPhone(j.customerPhone) }, "Call") : null),
+      j.customerEmail ? h("p", { class: "small wrap-any", id: "cust-email" }, "Email: " + j.customerEmail) : null,
       h("p", { class: "small muted" }, "Source: " + j.source + (j.externalRef ? " · Lead " + j.externalRef : "") + " · Assigned: " + nameOf(j.assignedTo)),
       err];
+    if (C.isLead(j)) {
+      if (can("lead:decide")) parts.push(leadSection(j, err));
+      if (j.notes) parts.push(h("h2", {}, "Lead details"), h("p", { class: "wrap-any", id: "lead-notes" }, j.notes));
+      show(parts);
+      if (focusLead) { const box = document.getElementById("lead-box"); if (box) box.scrollIntoView({ block: "start" }); }
+      return;
+    }
 
     // status (crew: own jobs only)
     if (can("job:status", j)) {
@@ -502,7 +566,7 @@
   // ---------- near me ----------
   async function viewNear() {
     const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
-    const t = today(); const open = jobs.filter((j) => j.date >= t && !["done", "cancelled"].includes(j.status));
+    const t = today(); const open = jobs.filter((j) => j.date >= t && !["done", "cancelled"].includes(j.status) && !C.isLead(j));
     const list = h("div", { id: "near-list" }, h("p", { class: "muted" }, "Finding you…"));
     show(back(), h("h1", {}, "Jobs near me"), list);
     const render = () => {
@@ -584,6 +648,20 @@
       h("h2", { class: "sub" }, "Status"), statusRow, search, count, results, bottomBar());
     render();
   }
+  function leadButtons(j) {
+    const err = h("p", { class: "err small", role: "alert" });
+    const acc = h("button", { class: "primary", "data-act": "accept", onclick: () => go("#/job/" + encodeURIComponent(j.id) + "/accept") }, j.status === "declined" ? "Accept again" : "Accept");
+    const dec = j.status === "new" ? h("button", { "data-act": "decline", onclick: async (e) => {
+      const b = e.currentTarget; err.textContent = "";
+      if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to decline"; b.classList.add("attn"); return; }
+      busy(b, true); const mid = window.HHSync.rid("m_");
+      const r = await client.write("updateJob", [j.id, { status: "declined", expectedVersion: expectedVersion(j) }], { mid, label: "Decline lead · " + j.customerName, jobId: j.id });
+      if (r.error && r.error.code === "conflict") return showConflict(r, mid, err, { status: "declined" });
+      if (settle(r, mid, err) === "error") return busy(b, false);
+      toast("Lead declined"); route();
+    } }, "Decline") : null;
+    return [h("div", { class: "actions lead-actions" }, acc, dec), err];
+  }
   function listRow(j) {
     const card = jobCard(j);
     card.classList.add("tappable");
@@ -593,6 +671,7 @@
     add(card, h("div", { class: "actions list-links" },
       j.customerPhone && C.normPhone(j.customerPhone) ? h("a", { class: "btn", "data-act": "call", href: "tel:" + C.normPhone(j.customerPhone), "aria-label": "Call " + j.customerPhone }, "Call") : null,
       j.address ? h("a", { class: "btn", "data-act": "map", href: C.mapUrl(j.address), target: "_blank", rel: "noopener" }, "Map") : null));
+    if (C.isLead(j) && can("lead:decide")) add(card, leadButtons(j));
     return card;
   }
 
@@ -638,7 +717,7 @@
   // ---------- alerts ----------
   async function viewAlerts() {
     const ns = await guard(() => client.call("notifications")); if (!ns) return viewOffline();
-    const txt = { assigned: "New job assigned to you", done: "Job marked done" };
+    const txt = { assigned: "New job assigned to you", done: "Job marked done", new_lead: "New Angi lead" };
     show(back(), h("h1", {}, "Alerts"), ns.length ? h("ul", { class: "team", id: "alerts" }, ns.slice().reverse().map((n) => h("li", { class: n.seen ? "" : "unseen" },
       h("button", { class: "link", onclick: () => go("#/job/" + encodeURIComponent(n.jobId)) }, txt[n.event] || n.event), h("span", { class: "small muted" }, n.seen ? "" : "New")))) : h("p", { class: "empty" }, "No alerts."),
       h("p", { class: "small muted" }, "Phone push alerts come in a later step."));
@@ -706,7 +785,7 @@
       catch (e) { return viewNotFound(); } // bad %-encoding in a link
       const [r, a, b] = parts;
       if (!r) return await viewDashboard();
-      if (r === "job" && a) return await viewJob(a);
+      if (r === "job" && a) return await viewJob(a, b === "accept");
       if (r === "new") return viewNew();
       if (r === "near") return await viewNear();
       if (r === "list") return await viewList();
@@ -715,6 +794,7 @@
       if (r === "payments") return await viewPayments();
       if (r === "alerts") return await viewAlerts();
       if (r === "attention") return viewAttention();
+      if (r === "leads") return await viewLeads();
       if (r === "admin") return await viewAdmin();
       if (r === "ws") return viewWorkspaces();
       return viewNotFound();

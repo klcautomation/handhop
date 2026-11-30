@@ -7,7 +7,9 @@
   "use strict";
   const TZ = "America/Louisville";
   const SOURCES = ["G's", "Angi", "Door knocking", "Referral", "Direct call", "Other"];
-  const STATUSES = ["scheduled", "on_the_way", "in_progress", "done", "cancelled"];
+  const STATUSES = ["new", "scheduled", "on_the_way", "in_progress", "done", "cancelled", "declined"];
+  const LEAD_STATUSES = ["new", "declined"]; // Angi leads waiting for / turned down by the owner. Crew never see them.
+  const isLead = (j) => !!j && LEAD_STATUSES.includes(j.status);
 
   // ---- Roles ---------------------------------------------------------------
   // Workspace role: owner | admin | crew. KLC admin is a PLATFORM role kept
@@ -21,6 +23,7 @@
     "job:notes": ALL,            // crew: only jobs assigned to them
     "job:photo": ALL,            // crew: only jobs assigned to them
     "job:assign": OWNERISH,
+    "lead:decide": OWNERISH,     // accept (schedule) or decline an Angi lead
     "job:edit": OWNERISH,        // price, customer details, workspace
     "job:money": OWNERISH,       // payments, refunds, reversals, helper wages
     "money:all": OWNERISH,       // see amounts + collectors on every job
@@ -128,7 +131,7 @@
     else if (net < price) status = "partial";
     else if (net === price) status = "paid";
     else status = "overpaid";
-    return { paid, refunded, net, owed: job.status === "cancelled" ? 0 : Math.max(0, price - net), status,
+    return { paid, refunded, net, owed: ["cancelled", "declined", "new"].includes(job.status) ? 0 : Math.max(0, price - net), status,
       collectors: [...new Set(mine.filter((e) => e.kind === "payment" && !reversed.has(e.id)).map((e) => e.collectorId))] };
   }
   // Summary for ONE user over [from, to] (Louisville days, by when money moved).
@@ -152,9 +155,9 @@
     }
     const helperWages = d.wages.filter((w) => w.paidBy === userId && inRange(w.at)).reduce((a, w) => a + w.amount, 0);
     const expenses = d.expenses.filter((x) => x.userId === userId && x.date >= from && x.date <= (to || from)).reduce((a, x) => a + x.amount, 0);
-    const owed = d.jobs.filter((j) => earnerOf(j, d.ownerId) === userId).reduce((a, j) => a + jobMoney(j, d.entries).owed, 0);
+    const owed = d.jobs.filter((j) => !isLead(j) && earnerOf(j, d.ownerId) === userId).reduce((a, j) => a + jobMoney(j, d.entries).owed, 0);
     return { earned, cashHeld, collected, refunds, helperWages, expenses, owed, net: earned - helperWages - expenses,
-      jobs: d.jobs.filter((j) => earnerOf(j, d.ownerId) === userId && j.date >= from && j.date <= (to || from)).length };
+      jobs: d.jobs.filter((j) => !isLead(j) && earnerOf(j, d.ownerId) === userId && j.date >= from && j.date <= (to || from)).length };
   }
 
   // ---- Location -------------------------------------------------------------
@@ -216,7 +219,7 @@
     return { rows, zipCounts, noZip };
   }
   function mapUrl(address) { return "https://maps.google.com/?q=" + encodeURIComponent(String(address || "")); }
-  return { TZ, SOURCES, STATUSES, PERMS, memberRole, can, canReadEarnings, requiresSubscription, cleanText, parseCents, fmtMoney,
+  return { TZ, SOURCES, STATUSES, LEAD_STATUSES, isLead, PERMS, memberRole, can, canReadEarnings, requiresSubscription, cleanText, parseCents, fmtMoney,
     louDay, addDays, normPhone, realLeadRef, leadKey, similarKey, notificationKey, signed, earnerOf, jobMoney, summary,
     validLatLng, distanceMiles, navUrl,
     LIST_STATUS, LIST_PRESETS, zipOf, weekStart, listRange, listStatusOk, listSearchOk, filterJobsList, mapUrl };

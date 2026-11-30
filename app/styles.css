@@ -133,3 +133,11 @@ label.inline { margin: 0; font-size: 1rem; } label.inline input { margin-top: 4p
 .count { font-weight: 700; margin: 14px 0 10px; overflow-wrap: anywhere; }
 .card.tappable { cursor: pointer; }
 .list-links { margin-top: 8px !important; } .list-links .btn { overflow-wrap: anywhere; }
+
+/* Angi leads (Slice 2 UI) */
+.tag.lead { background: #fff1d6; color: #8a5a00; }
+.card.lead { border-left: 4px solid #d99a00; }
+.badge { display: inline-block; min-width: 1.6em; padding: 0 .45em; margin-right: .3em; border-radius: 1em; background: #b3261e; color: #fff; text-align: center; font-size: .9em; }
+#quick button.attn { margin-top: 0; }
+.lead-actions { margin-top: 8px !important; }
+.lead-actions .attn { margin-top: 0; }
