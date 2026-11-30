@@ -19,8 +19,8 @@
   const CAPTURE_EMAIL = "handhop@klcautomation.net";
   const CAPTURE_ENDPOINT = "https://formsubmit.co/ajax/" + encodeURIComponent(CAPTURE_EMAIL);
   // Contractor checkouts (Stripe payment links, same as the buttons on the page).
-  const TRIAL_URL = "https://buy.stripe.com/aFa7sF6z18p086Q79Fes008";
-  const FOUNDING_URL = "https://buy.stripe.com/dRm00dbTlax81IsgKfes009";
+  const TRIAL_URL = "https://handhop.klcautomation.net/checkout/contractor/";
+  const FOUNDING_URL = "https://handhop.klcautomation.net/checkout/founding/";
   // Post a Job Google Form (same form as the Post a Job button). Pick a Pro
   // writes here so requests land on the Jobs tab. Do not also FormSubmit:
   // that would notify twice.
