@@ -3,10 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Post a job on the HandHop board.">
+  <meta name="description" content="Post a job on the HandHop board. Always free for homeowners.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#99331F">
-  <meta http-equiv="refresh" content="0; url=https://forms.gle/v5Bgrc6Xm1RKsXG87">
   <title>Post a Job · HandHop by KLC</title>
   <link rel="canonical" href="https://handhop.klcautomation.net/post-a-job/">
   <meta property="og:type" content="website">
@@ -45,9 +44,51 @@
   <main id="main" class="page">
     <div class="page-body">
       <h1>Post a Job</h1>
-      <p class="lead">You’ll continue to the HandHop job form. Homeowners stay free. We review requests before they appear on the board.</p>
-      <p class="actions"><a class="btn btn-primary" href="https://forms.gle/v5Bgrc6Xm1RKsXG87" rel="noopener">Continue to the form</a></p>
-      <p>If nothing happens, use the button above. You can also go <a href="/">back to HandHop</a>.</p>
+      <p class="lead">Tell crews nearby what you need. Homeowners stay free. We review requests before they appear on the board.</p>
+
+      <form class="job-form" id="job-form">
+        <p>
+          <label for="name">Name <span class="req" aria-hidden="true">*</span></label>
+          <input id="name" name="name" type="text" autocomplete="name" required maxlength="120">
+        </p>
+        <p>
+          <label for="email">Email <span class="req" aria-hidden="true">*</span></label>
+          <input id="email" name="email" type="email" autocomplete="email" required maxlength="120">
+        </p>
+        <p>
+          <label for="phone">Phone <span class="req" aria-hidden="true">*</span></label>
+          <input id="phone" name="phone" type="tel" autocomplete="tel" required maxlength="40">
+        </p>
+        <p>
+          <label for="city">Town or ZIP <span class="req" aria-hidden="true">*</span></label>
+          <input id="city" name="city" type="text" autocomplete="address-level2" required maxlength="80">
+        </p>
+        <p>
+          <label for="jobType">Job type <span class="req" aria-hidden="true">*</span></label>
+          <select id="jobType" name="jobType" required>
+            <option value="">Choose one</option>
+            <option value="Cleaning">Cleaning</option>
+            <option value="Gutters">Gutters</option>
+            <option value="Yard cleanup">Yard cleanup</option>
+            <option value="Handyman">Handyman</option>
+            <option value="Other">Other</option>
+          </select>
+        </p>
+        <p>
+          <label for="description">Description <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="description" name="description" required maxlength="2000"></textarea>
+        </p>
+        <p class="hp" aria-hidden="true">
+          <label for="company">Company</label>
+          <input id="company" name="_honey" type="text" tabindex="-1" autocomplete="off">
+        </p>
+        <p class="error" id="form-error" hidden></p>
+        <p class="actions">
+          <button type="submit" class="btn btn-primary" id="submit">Send request</button>
+        </p>
+      </form>
+
+      <p class="form-success" id="form-success" hidden>Thanks, your request was sent. If you don’t hear back within a day, email handhop@klcautomation.net.</p>
     </div>
   </main>
 
@@ -56,5 +97,91 @@
     <p class="footer-contact">Questions? Email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
     <p class="footer-links"><a href="/privacy/">Privacy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
   </footer>
+  <script>
+    (function () {
+      var FORM_ACTION = "https://docs.google.com/forms/d/e/1FAIpQLSf12oLdz_XabCweFRCHaUOoyW_q1bLOdeAIMZYI77_ugEsr9w/formResponse";
+      var ENTRIES = {
+        name: "entry.1342897581",
+        phone: "entry.248510958",
+        email: "entry.1598188147",
+        jobType: "entry.1995793447",
+        description: "entry.1392224662",
+        city: "entry.1521947753"
+      };
+      var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      var form = document.getElementById("job-form");
+      var err = document.getElementById("form-error");
+      var success = document.getElementById("form-success");
+      var submit = document.getElementById("submit");
+
+      function showError(msg) {
+        err.hidden = false;
+        err.textContent = msg;
+      }
+
+      function clearError() {
+        err.hidden = true;
+        err.textContent = "";
+      }
+
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        clearError();
+        var honey = (form._honey.value || "").trim();
+        var name = (form.name.value || "").trim();
+        var email = (form.email.value || "").trim();
+        var phone = (form.phone.value || "").trim();
+        var city = (form.city.value || "").trim();
+        var jobType = (form.jobType.value || "").trim();
+        var description = (form.description.value || "").trim();
+        if (!name || !email || !phone || !city || !jobType || !description) {
+          showError("Please fill in every required field, including email.");
+          if (!email) form.email.focus();
+          return;
+        }
+        if (!EMAIL_RE.test(email)) {
+          showError("Enter a valid email address.");
+          form.email.focus();
+          return;
+        }
+        if (honey) {
+          form.hidden = true;
+          success.hidden = false;
+          return;
+        }
+        if (navigator.onLine === false) {
+          showError("You’re offline. Check your connection and try again.");
+          return;
+        }
+        submit.disabled = true;
+        submit.textContent = "Sending…";
+        var body = new URLSearchParams();
+        body.set(ENTRIES.name, name);
+        body.set(ENTRIES.phone, phone);
+        body.set(ENTRIES.email, email);
+        body.set(ENTRIES.jobType, jobType);
+        body.set(ENTRIES.description, description);
+        body.set(ENTRIES.city, city);
+        var controller = "AbortController" in window ? new AbortController() : null;
+        var timer = window.setTimeout(function () { if (controller) controller.abort(); }, 30000);
+        fetch(FORM_ACTION, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: body.toString(),
+          signal: controller ? controller.signal : undefined
+        }).then(function () {
+          form.hidden = true;
+          success.hidden = false;
+        }).catch(function () {
+          showError("We couldn’t send that just now. Please try again in a minute.");
+          submit.disabled = false;
+          submit.textContent = "Send request";
+        }).finally(function () {
+          window.clearTimeout(timer);
+        });
+      });
+    })();
+  </script>
 </body>
 </html>

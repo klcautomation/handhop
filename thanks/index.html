@@ -6,7 +6,7 @@
   <meta name="description" content="Thanks for signing up for HandHop.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#99331F">
-  <title>You’re signed up · HandHop by KLC</title>
+  <title>Finish signing up · HandHop by KLC</title>
   <link rel="canonical" href="https://handhop.klcautomation.net/thanks/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HandHop by KLC">
@@ -43,7 +43,13 @@
   </header>
 
   <main id="main" class="page">
-    <div class="page-body">
+    <div class="page-body" id="thanks-finish">
+      <h1>Finish signing up</h1>
+      <p class="lead">Create your HandHop login to get started.</p>
+      <p class="actions"><a class="btn btn-primary" href="/join/">Create your login</a> <a class="btn" href="/">Back to HandHop</a></p>
+    </div>
+
+    <div class="page-body" id="thanks-ok" hidden>
       <h1>You’re signed up.</h1>
       <p class="lead">Thanks for joining HandHop. Your 90-day free trial has started.</p>
 
@@ -65,5 +71,16 @@
     <p class="footer-contact">Questions? Email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
     <p class="footer-links"><a href="/privacy/">Privacy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
   </footer>
+  <script>
+    (function () {
+      var sid = new URLSearchParams(location.search).get("session_id") || "";
+      if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(sid)) return;
+      var done = document.getElementById("thanks-ok");
+      var finish = document.getElementById("thanks-finish");
+      if (done) done.hidden = false;
+      if (finish) finish.hidden = true;
+      document.title = "You’re signed up · HandHop by KLC";
+    })();
+  </script>
 </body>
 </html>

@@ -235,11 +235,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   width: 100%;
   max-height: 14rem;
   object-fit: cover;
-  object-position: center;
+  object-position: center top;
 }
 
 @media (min-width: 640px) {
-  .banner img { max-height: 18rem; }
+  .banner img { max-height: 22rem; }
 }
 
 /* Free line */
@@ -412,6 +412,18 @@ h1 em {
   flex-wrap: wrap;
   gap: 0.6rem;
   margin-bottom: 0.4rem;
+}
+
+/* Three contractor buttons: stack all of them so they never wrap 2+1. */
+#contractor-view .actions {
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 22rem;
+}
+
+#contractor-view .actions .btn {
+  text-align: center;
+  justify-content: center;
 }
 
 .service-shortcuts {
@@ -838,6 +850,13 @@ h1 em {
 
 /* Footer links */
 .site-footer .footer-links { font-size: 0.92rem; }
+
+/* Add-to-home-screen hint is for phones only. */
+.install-hint { display: none; }
+@media (max-width: 40rem) {
+  .install-hint { display: block; }
+}
+
 .site-footer .footer-links a,
 .site-footer .footer-contact a,
 .checkout-note a,
@@ -924,6 +943,39 @@ h1 em {
   color: var(--red);
   text-underline-offset: 0.18em;
 }
+
+
+/* Branded Post a Job form */
+.job-form {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0 0 1.2rem;
+}
+.job-form label {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 600;
+  margin: 0 0 0.35rem;
+}
+.job-form .req { color: var(--red); }
+.job-form input,
+.job-form select,
+.job-form textarea {
+  font: inherit;
+  width: 100%;
+  max-width: 22rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #c9b8ab;
+  border-radius: 3px;
+  background: #fff;
+  color: var(--ink);
+  scroll-margin-top: 6rem;
+}
+.job-form textarea { min-height: 6rem; resize: vertical; max-width: none; }
+.job-form .actions { margin: 0.3rem 0 0; }
+.job-form .form-success { font-size: 1.08rem; }
+.job-form .error { color: var(--red); margin: 0; }
+.job-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
 /* Create-your-login page (/join/): match the dialog form styling */
 .page #join-form .grid { display: grid; gap: 0.2rem; }
