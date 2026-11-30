@@ -1,0 +1,176 @@
+/* HandHop Crew — core rules (pure functions, no I/O). Shared by the app,
+   the mock backend and the Node tests. */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.HHCore = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+  const TZ = "America/Louisville";
+  const SOURCES = ["G's", "Angi", "Door knocking", "Referral", "Direct call", "Other"];
+  const STATUSES = ["scheduled", "on_the_way", "in_progress", "done", "cancelled"];
+
+  // ---- Roles ---------------------------------------------------------------
+  // Workspace role: owner | admin | crew. KLC admin is a PLATFORM role kept
+  // outside workspace data (backend: platform_admins table).
+  const OWNERISH = ["owner", "admin"];
+  const ALL = ["owner", "admin", "crew"];
+  const PERMS = {
+    "job:read": ALL,
+    "job:create": ALL,           // crew-created jobs start unassigned
+    "job:status": ALL,           // crew: only jobs assigned to them (see can())
+    "job:notes": ALL,            // crew: only jobs assigned to them
+    "job:photo": ALL,            // crew: only jobs assigned to them
+    "job:assign": OWNERISH,
+    "job:edit": OWNERISH,        // price, customer details, workspace
+    "job:money": OWNERISH,       // payments, refunds, reversals, helper wages
+    "money:all": OWNERISH,       // see amounts + collectors on every job
+    "customer:read": ALL,
+    "customer:delete": OWNERISH,
+    "expense:write": ALL,        // own expenses only
+  };
+  const CREW_OWN_ONLY = ["job:status", "job:notes", "job:photo"];
+
+  function memberRole(user, workspaceId) {
+    if (!user || !user.memberships) return null;
+    const m = user.memberships.find((x) => x.workspaceId === workspaceId);
+    return m ? m.role : null;
+  }
+  function can(user, action, workspaceId, job) {
+    if (!user) return false;
+    if (action === "klc:admin") return user.platformAdmin === true;
+    const role = memberRole(user, workspaceId);
+    if (!role) return false; // not a member: no access, even for KLC admin
+    if (!(PERMS[action] || []).includes(role)) return false;
+    if (role === "crew" && CREW_OWN_ONLY.includes(action)) return !!job && job.assignedTo === user.id;
+    return true;
+  }
+  function canReadEarnings(viewer, subjectUserId) { return !!viewer && viewer.id === subjectUserId; }
+  function requiresSubscription(workspace) { return !(workspace && workspace.billing && workspace.billing.founder === true); }
+
+  // ---- Text + numbers --------------------------------------------------------
+  const BIDI = /[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/g;
+  const CTRL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+  function cleanText(v, max) {
+    const s = String(v == null ? "" : v).replace(CTRL, "").replace(BIDI, "").trim();
+    return Array.from(s).slice(0, max || 200).join("").trim(); // code points: never splits an emoji
+  }
+  // Money in, integer cents out. Plain decimal only: no hex, exponent, sign, >2 decimals.
+  function parseCents(v) {
+    if (v == null || v === "") return null;
+    const s = typeof v === "number" ? String(v) : String(v).trim().replace(/^\$/, "").replace(/,/g, "");
+    if (!/^\d{1,7}(\.\d{1,2})?$/.test(s)) return NaN;
+    const [w, f = ""] = s.split(".");
+    return Number(w) * 100 + Number((f + "00").slice(0, 2));
+  }
+  function fmtMoney(c) { // c = cents
+    const v = Math.round(Number(c || 0));
+    const a = Math.abs(v), d = Math.floor(a / 100), r = String(a % 100).padStart(2, "0");
+    return (v < 0 ? "-$" : "$") + String(d).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + r;
+  }
+
+  // ---- Dates (America/Louisville) ------------------------------------------
+  const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+  function louDay(ts) { return dayFmt.format(new Date(ts)); }
+  function addDays(day, n) { const t = new Date(day + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+
+  // ---- Dedupe ---------------------------------------------------------------
+  function normPhone(p) { return String(p || "").replace(/\D/g, "").slice(-10); }
+  function normText(s) {
+    return String(s || "").toLowerCase().replace(/\b(street)\b/g, "st").replace(/\b(avenue)\b/g, "ave")
+      .replace(/\b(road)\b/g, "rd").replace(/\b(drive)\b/g, "dr").replace(/[^a-z0-9]/g, "");
+  }
+  // A lead number counts only if it looks real (has 4+ digits). "N/A", "-", "#",
+  // "none", "123" are ignored, so they can never merge two jobs.
+  function realLeadRef(ref) {
+    const s = String(ref || "").toUpperCase().replace(/[\s#\-_.:\/]/g, "").replace(/^(LEAD|ANGI|HA|NO|NUM)+/, "");
+    return /^[A-Z0-9]*\d{4,}[A-Z0-9]*$/.test(s) && s.length <= 40 ? s : null;
+  }
+  // Only a real lead number auto-merges. Phone/address/day/service is used to
+  // FLAG a possible duplicate for the person to decide; it never merges.
+  function leadKey(workspaceId, job) { const r = realLeadRef(job.externalRef); return r ? workspaceId + "|lead|" + r : null; }
+  function similarKey(workspaceId, job) {
+    const p = normPhone(job.customerPhone), a = normText(job.address);
+    if (!p && !a) return null; // walk-ins with nothing to match on: never flagged
+    return [workspaceId, p, a, job.date || "", normText(job.service)].join("|");
+  }
+  function notificationKey(userId, jobId, event) { return [userId, jobId, event].join("|"); }
+
+  // ---- Money model (DEFAULT, needs Jacob's written OK) -----------------------
+  // Ledger entries are immutable: kind payment (+), refund (-), reversal (undoes
+  // one earlier entry). "Earned" goes to the job's assignee (unassigned → the
+  // workspace owner). "Cash held" goes to whoever physically collected it.
+  function signed(e, byId) {
+    if (e.kind === "payment") return e.amount;
+    if (e.kind === "refund") return -e.amount;
+    if (e.kind === "reversal") { const o = byId[e.reverses]; return o ? -signed(o, byId) : 0; }
+    return 0;
+  }
+  function earnerOf(job, ownerId) { return job.assignedTo || ownerId; }
+  function jobMoney(job, entries) {
+    const mine = entries.filter((e) => e.jobId === job.id);
+    const byId = Object.fromEntries(mine.map((e) => [e.id, e]));
+    const reversed = new Set(mine.filter((e) => e.kind === "reversal").map((e) => e.reverses));
+    let paid = 0, refunded = 0;
+    for (const e of mine) {
+      if (e.kind === "reversal" || reversed.has(e.id)) continue;
+      if (e.kind === "payment") paid += e.amount; else if (e.kind === "refund") refunded += e.amount;
+    }
+    const net = paid - refunded;
+    const price = job.price || 0;
+    let status;
+    if (paid > 0 && net <= 0) status = "refunded";
+    else if (price === 0 && net === 0) status = "no charge";
+    else if (net === 0) status = "unpaid";
+    else if (net < price) status = "partial";
+    else if (net === price) status = "paid";
+    else status = "overpaid";
+    return { paid, refunded, net, owed: job.status === "cancelled" ? 0 : Math.max(0, price - net), status,
+      collectors: [...new Set(mine.filter((e) => e.kind === "payment" && !reversed.has(e.id)).map((e) => e.collectorId))] };
+  }
+  // Summary for ONE user over [from, to] (Louisville days, by when money moved).
+  function summary(userId, d, from, to) {
+    const inRange = (ts) => { const k = louDay(ts); return k >= from && k <= (to || from); };
+    const jobById = Object.fromEntries(d.jobs.map((j) => [j.id, j]));
+    const byId = Object.fromEntries(d.entries.map((e) => [e.id, e]));
+    let earned = 0, cashHeld = 0, collected = 0, refunds = 0;
+    for (const e of d.entries) {
+      if (!inRange(e.at)) continue;
+      const job = jobById[e.jobId]; if (!job) continue;
+      const v = signed(e, byId);
+      if (earnerOf(job, d.ownerId) === userId) {
+        earned += v;
+        if (e.kind === "payment") collected += e.amount;
+        if (e.kind === "refund") refunds += e.amount;
+        if (e.kind === "reversal") { const o = byId[e.reverses]; if (o && o.kind === "payment") collected -= o.amount; if (o && o.kind === "refund") refunds -= o.amount; }
+      }
+      const holder = e.kind === "reversal" ? (byId[e.reverses] || {}).collectorId : e.collectorId;
+      if (holder === userId) cashHeld += v;
+    }
+    const helperWages = d.wages.filter((w) => w.paidBy === userId && inRange(w.at)).reduce((a, w) => a + w.amount, 0);
+    const expenses = d.expenses.filter((x) => x.userId === userId && x.date >= from && x.date <= (to || from)).reduce((a, x) => a + x.amount, 0);
+    const owed = d.jobs.filter((j) => earnerOf(j, d.ownerId) === userId).reduce((a, j) => a + jobMoney(j, d.entries).owed, 0);
+    return { earned, cashHeld, collected, refunds, helperWages, expenses, owed, net: earned - helperWages - expenses,
+      jobs: d.jobs.filter((j) => earnerOf(j, d.ownerId) === userId && j.date >= from && j.date <= (to || from)).length };
+  }
+
+  // ---- Location -------------------------------------------------------------
+  function validLatLng(lat, lng) {
+    const a = Number(lat), b = Number(lng);
+    return lat !== "" && lat != null && lng !== "" && lng != null && Number.isFinite(a) && Number.isFinite(b) && a >= -90 && a <= 90 && b >= -180 && b <= 180;
+  }
+  function distanceMiles(a, b) {
+    if (!a || !b || a.lat == null || b.lat == null) return null;
+    const R = 3958.8, rad = (x) => (x * Math.PI) / 180;
+    const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function navUrl(job) {
+    const q = job.lat != null ? job.lat + "," + job.lng : job.address;
+    return "https://maps.apple.com/?daddr=" + encodeURIComponent(q || "") + "&dirflg=d";
+  }
+
+  return { TZ, SOURCES, STATUSES, PERMS, memberRole, can, canReadEarnings, requiresSubscription, cleanText, parseCents, fmtMoney,
+    louDay, addDays, normPhone, realLeadRef, leadKey, similarKey, notificationKey, signed, earnerOf, jobMoney, summary,
+    validLatLng, distanceMiles, navUrl };
+});

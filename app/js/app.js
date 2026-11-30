@@ -1,0 +1,653 @@
+/* HandHop Crew — screens. All user data goes on the page with textContent
+   (never innerHTML), so typed text can't run as code. No test hooks here:
+   the local practice backend is a separate file that the release build drops. */
+(function () {
+  "use strict";
+  const C = window.HHCore;
+  const $app = document.getElementById("app");
+  const CFG = window.HH_CONFIG || {};
+  const B = window.HHBackend || null; // set only by the local practice backend file
+
+  function bootError(msg) {
+    const p = document.createElement("p"); p.className = "err"; p.id = "boot-error"; p.textContent = msg;
+    $app.replaceChildren(p);
+  }
+  let server, kv;
+  if (B) { server = B.server; kv = B.kv; }
+  else if (CFG.supabaseUrl && CFG.supabaseAnonKey && window.HHSupabase) {
+    server = new window.HHSupabase.SupabaseServer({ url: CFG.supabaseUrl, anonKey: CFG.supabaseAnonKey });
+    kv = { get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) };
+  } else { bootError("This copy of the app isn't set up yet (no backend settings). Nothing was saved."); return; }
+
+  let bootLink = takeLink(); // invite/recovery tokens leave the address bar before anything else runs
+  const client = new window.HHSync.LocalClient(server, kv, { online: navigator.onLine });
+  let me = null, ws = null, wsId = null, here = null, lastRouteDay = null;
+  const today = () => C.louDay(Date.now());
+  const STATUS_TXT = { scheduled: "Scheduled", on_the_way: "On the way", in_progress: "Working", done: "Done", cancelled: "Cancelled" };
+  const TAG_TXT = { paid: "Paid", unpaid: "Unpaid", partial: "Part paid", overpaid: "Overpaid", refunded: "Refunded", "no charge": "No charge" };
+  const BUMPS = ["updateJob", "recordPayment", "addPhoto", "assignJob"]; // ops that raise the job version
+
+  // ---------- tiny DOM helpers ----------
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (k === "class") el.className = v;
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    return el;
+  }
+  function show(...kids) { $app.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false)); window.scrollTo(0, 0); }
+  function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2200); }
+  function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+  function nameOf(id) { const m = ws && ws.members.find((x) => x.id === id); return m ? m.name : id ? "Someone" : "Unassigned"; }
+  function short(n) { return String(n).replace(/ \(TEST.*?\)/, ""); }
+  function fmtTime(t) { if (!t) return ""; const [H, M] = t.split(":").map(Number); return ((H + 11) % 12 + 1) + ":" + String(M).padStart(2, "0") + (H < 12 ? " AM" : " PM"); }
+  function fmtDay(d) { return new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); }
+  function can(action, job) { return C.can(me, action, wsId, job); }
+  function inlineErr(id) { return h("p", { class: "err", id, role: "alert" }); }
+  async function guard(fn) {
+    try { return await fn(); }
+    catch (e) {
+      if (e && e.code === "unauthenticated") { me = null; route(); return undefined; }
+      if (e && e.code === "network") { toast("No signal. Showing what's saved on this phone."); return undefined; }
+      toast((e && e.message) || "Something went wrong"); return undefined;
+    }
+  }
+  function add(el, ...kids) { for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k); return el; }
+  function busy(btn, on, label) { if (!btn) return; if (on) { btn.dataset.label = btn.textContent; btn.textContent = label || "Saving…"; btn.disabled = true; } else { btn.disabled = false; if (btn.dataset.label) btn.textContent = btn.dataset.label; } }
+  // finish a write: queued / ok / error. Immediate errors are shown inline and
+  // NOT left in the needs-attention list (the person is looking at them).
+  function settle(res, opId, errEl) {
+    if (res.queued) { toast(res.duplicateTap ? "Already saving that" : "Saved on this phone · Pending sync"); return "queued"; }
+    if (res.error) { client.discardFailed(opId); if (errEl) errEl.textContent = res.error.message; else toast(res.error.message); return "error"; }
+    return "ok";
+  }
+
+  // ---------- sign in ----------
+  function viewLogin(msg) {
+    const err = h("p", { class: "err", id: "login-err", role: "alert" }, msg || "");
+    const btn = h("button", { class: "primary block", type: "submit", id: "signin" }, "Sign in");
+    const form = h("form", { id: "login-form", autocomplete: "on", onsubmit: async (e) => {
+      e.preventDefault(); const f = new FormData(form); err.textContent = ""; busy(btn, true, "Signing in…");
+      try { me = await client.login(f.get("username"), f.get("password")); location.hash = "#/"; await route(); }
+      catch (x) { err.textContent = x && x.code === "network" ? "No signal. Sign-in needs internet." : (x.message || "Couldn't sign in"); busy(btn, false); }
+    } },
+      h("label", { for: "username" }, B ? "Username" : "Email"),
+      h("input", { id: "username", name: "username", autocomplete: "username", autocapitalize: "none", spellcheck: "false", required: true, maxlength: 120, inputmode: B ? null : "email" }),
+      h("label", { for: "password" }, "Password"),
+      h("input", { id: "password", name: "password", type: "password", autocomplete: "current-password", required: true, maxlength: 100 }),
+      h("div", { class: "gap" }), btn, err);
+    show(h("section", { class: "login" },
+      h("img", { class: "logo", src: "icons/icon-192.png", alt: "" }),
+      h("h1", {}, "HandHop Crew"),
+      h("p", { class: "muted" }, "Sign in to see your jobs, schedule and pay."), form,
+      B && B.banner ? h("p", { class: "test-banner" }, B.banner) : null));
+  }
+
+  // ---------- invite / recovery links + "Set your password" ----------
+  // Supabase sends people to the Site URL with #access_token=…&refresh_token=…&type=invite|recovery
+  // (or #error=…&error_code=otp_expired). Take it off the address bar and history at once so the
+  // tokens are never left in the URL, a screenshot, or a shared link.
+  function takeLink() {
+    const raw = location.hash.replace(/^#\/?/, "");
+    if (!/(^|&)(access_token|error_code|error)=/.test(raw)) return null;
+    const q = new URLSearchParams(raw);
+    try { history.replaceState(null, "", location.pathname + location.search + "#/"); } catch (e) {}
+    if (q.get("error") || q.get("error_code")) return { error: q.get("error_code") || q.get("error") };
+    const type = (q.get("type") || "").toLowerCase();
+    return { type: ["invite", "recovery", "magiclink", "signup", "email_change"].includes(type) ? type : "link",
+      params: { access_token: q.get("access_token") || "", refresh_token: q.get("refresh_token") || "", expires_at: q.get("expires_at") || "", expires_in: q.get("expires_in") || "" } };
+  }
+  function viewLinkProblem(msg) {
+    show(h("section", { class: "login" }, h("img", { class: "logo", src: "icons/icon-192.png", alt: "" }),
+      h("h1", { id: "link-problem" }, "This link didn't work"),
+      h("p", {}, msg || "This sign-in link has expired or was already used. Ask Jacob to send you a new one."),
+      h("p", { class: "small muted" }, "Links work once and only for a short time. If you already set a password, just sign in."),
+      h("button", { class: "primary block", id: "to-signin", onclick: () => { location.hash = "#/"; route(); } }, "Go to sign in")));
+  }
+  async function handleLink(link) {
+    if (link.error) return viewLinkProblem(/expired|otp/i.test(link.error) ? "This sign-in link has expired or was already used. Ask Jacob to send you a new one." : "");
+    try { me = await client.adoptLink(link.params); }
+    catch (e) { me = null; return viewLinkProblem(e && e.code === "network" ? "No signal. Connect to the internet, then tap the link in the email again." : e && e.message); }
+    return viewSetPassword(link.type);
+  }
+  function viewSetPassword(kind) {
+    const err = h("p", { class: "err", id: "setpw-err", role: "alert" });
+    const btn = h("button", { class: "primary block", type: "submit", id: "setpw-save" }, "Save password");
+    const pw1 = h("input", { id: "new-password", name: "new-password", type: "password", autocomplete: "new-password", required: true, maxlength: 72 });
+    const pw2 = h("input", { id: "new-password2", name: "new-password2", type: "password", autocomplete: "new-password", required: true, maxlength: 72 });
+    const form = h("form", { id: "setpw-form", onsubmit: async (e) => {
+      e.preventDefault(); err.textContent = "";
+      const a = pw1.value, b = pw2.value;
+      if (a.length < 10) { err.textContent = "Use at least 10 characters."; return; }
+      if (a.length > 72) { err.textContent = "Use 72 characters or fewer."; return; }
+      if (a !== b) { err.textContent = "The two passwords don't match."; return; }
+      if (/^(.)\1+$/.test(a) || /^(0123456789|1234567890|password\d*|qwerty\w*)$/i.test(a)) { err.textContent = "That password is too easy to guess."; return; }
+      busy(btn, true, "Saving…");
+      try {
+        await client.setPassword(a); pw1.value = ""; pw2.value = "";
+        me = await client.me(); toast("Password saved. You're signed in.");
+        location.hash = "#/"; await route();
+      } catch (x) {
+        busy(btn, false);
+        if (x && x.code === "unauthenticated") { me = null; return viewLinkProblem(x.message); }
+        err.textContent = x && x.code === "network" ? "No signal. Saving a password needs internet." : (x && x.message) || "Couldn't save the password.";
+      }
+    } },
+      // the email field lets iPhone Passwords / iCloud Keychain save the new login
+      h("label", { for: "setpw-email" }, "Email"),
+      h("input", { id: "setpw-email", name: "email", autocomplete: "username", readonly: true, value: client.email() || "" }),
+      h("label", { for: "new-password" }, "New password (10+ characters)"), pw1,
+      h("label", { for: "new-password2" }, "Type it again"), pw2,
+      h("div", { class: "gap" }), btn, err);
+    show(h("section", { class: "login" }, h("img", { class: "logo", src: "icons/icon-192.png", alt: "" }),
+      h("h1", { id: "setpw-title" }, kind === "recovery" ? "Choose a new password" : "Set your password"),
+      h("p", { class: "muted" }, kind === "invite" ? "Welcome to HandHop Crew" + (me && me.name && me.name !== "Me" ? ", " + me.name : "") + ". Pick a password to finish setting up your login."
+        : kind === "recovery" ? "Pick a new password for your login." : "Pick your own password before you go on. Don't reuse the temporary one."),
+      form,
+      h("button", { class: "link", id: "setpw-signout", onclick: () => signOut() }, "Not you? Sign out")));
+  }
+
+  // ---------- pending (outbox) overlay ----------
+  function pendingOps(jobId) { return client.pendingFor(jobId); }
+  function pendingPay(jobId) { return pendingOps(jobId).filter((o) => o.method === "recordPayment" && o.args[1].kind === "payment").reduce((a, o) => a + (C.parseCents(o.args[1].amount) || 0), 0); }
+  function expectedVersion(job) { return job.version + pendingOps(job.id).filter((o) => BUMPS.includes(o.method)).length; }
+
+  function syncBar() {
+    const n = client.outbox.length, f = client.failed.length;
+    const out = [];
+    if (!client.online) out.push(h("p", { class: "sync off", id: "offline-bar" }, "No signal · showing what's saved on this phone"));
+    if (n) out.push(h("p", { class: "sync", id: "pending-bar" }, n + (n === 1 ? " change" : " changes") + " waiting to send · Pending sync"));
+    if (client.needsSignIn) out.push(h("p", { class: "sync warn", id: "signin-bar" }, "Sign in again to send your saved changes. Nothing is lost."));
+    if (f) out.push(h("button", { class: "attn block", id: "attention-link", onclick: () => go("#/attention") }, f + (f === 1 ? " change needs" : " changes need") + " your attention"));
+    return out;
+  }
+
+  // ---------- dashboard (same layout for everyone; contents follow the role) ----------
+  async function viewDashboard() {
+    const t = today();
+    const res = await guard(() => Promise.all([client.call("listJobs", wsId), client.call("getStatus", wsId),
+      client.call("getEarnings", wsId, me.id, t, t), client.call("notifications").catch(() => [])]));
+    if (!res) return viewOffline();
+    const [jobs, status, money, notes] = res;
+    const sorted = jobs.slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    const todays = sorted.filter((j) => j.date === t && j.status !== "cancelled");
+    const upcoming = sorted.filter((j) => j.date > t && j.status !== "cancelled").slice(0, 8);
+    const myStatus = status[me.id] || { available: false };
+    const unseen = notes.filter((n) => !n.seen).length;
+    const newJobs = client.outbox.filter((o) => o.method === "createJob" && o.args[0] === wsId);
+
+    const header = h("header", { class: "top" },
+      h("div", { class: "who" }, h("div", { class: "ws wrap-any", id: "ws-name" }, ws.name), h("div", { class: "name wrap-any", id: "me-name" }, me.name),
+        ws.billing && ws.billing.founder ? h("span", { class: "pill founder", id: "founder-pill" }, "Founder · no subscription fee") : null),
+      h("div", { class: "top-actions" },
+        me.memberships.length > 1 ? h("button", { class: "link", id: "switch-ws", onclick: () => go("#/ws") }, "Switch") : null,
+        h("button", { class: "link", id: "signout", onclick: () => signOut() }, "Sign out")));
+
+    const avail = h("button", { id: "avail", class: "avail " + (myStatus.available ? "on" : "off"), "aria-pressed": String(!!myStatus.available),
+      onclick: async (e) => { busy(e.currentTarget, true, "…"); const mid = window.HHSync.rid("m_"); const r = await client.write("setAvailable", [!myStatus.available], { mid, label: "Availability" }); settle(r, mid); route(); } },
+      h("span", { class: "dot" }), myStatus.available ? "Available for jobs" : "Offline · tap to go available");
+
+    const quick = h("div", { class: "quick", id: "quick" },
+      h("button", { id: "q-new", onclick: () => go("#/new") }, "+ New job"),
+      h("button", { id: "q-near", onclick: () => go("#/near") }, "Jobs near me"),
+      h("button", { id: "q-exp", onclick: () => go("#/expense") }, "Add expense"),
+      h("button", { id: "q-alerts", onclick: () => go("#/alerts") }, "Alerts" + (unseen ? " (" + unseen + ")" : "")));
+
+    const section = (id, title, list, empty, extra) => h("section", { id }, h("h2", {}, title), extra || null, list.map(jobCard),
+      !list.length && !(extra && extra.length) ? h("p", { class: "empty" }, empty) : null);
+    const pendingNew = newJobs.map((o) => h("article", { class: "card job pending", "data-pending": o.id },
+      h("div", { class: "when" }, fmtDay(o.args[1].date) + (o.args[1].start ? " · " + fmtTime(o.args[1].start) : "")),
+      h("div", { class: "cust wrap-any" }, C.cleanText(o.args[1].customerName, 80)), h("span", { class: "tag pending" }, "Pending sync")));
+
+    const owner = can("money:all");
+    const team = h("section", { id: "assignments" }, h("h2", {}, "Crew and assignments"),
+      h("ul", { class: "team" }, ws.members.map((m) => {
+        const n = jobs.filter((j) => j.assignedTo === m.id && j.date === t && !["done", "cancelled"].includes(j.status)).length;
+        const on = (status[m.id] || {}).available;
+        return h("li", {}, h("span", { class: "wrap-any" }, m.name), h("span", {}, h("span", { class: on ? "on-txt" : "off-txt" }, on ? "Available" : "Offline"), " · " + n + " open today"));
+      })));
+
+    let pay = null;
+    if (owner) { // P7: today + anything still unpaid; "see all" for the rest
+      const rows = sorted.filter((j) => j.status !== "cancelled" && j.date <= t && (j.date === t || (j.money && j.money.owed > 0)));
+      pay = h("section", { id: "payments" }, h("h2", {}, "Payment status"),
+        rows.length ? h("ul", { class: "team" }, rows.map(payRow)) : h("p", { class: "empty" }, "Nothing due."),
+        h("button", { class: "link", id: "pay-all", onclick: () => go("#/payments") }, "See all payments"));
+    }
+    const earn = moneyCard(money, "My money today", "m");
+    const admin = me.platformAdmin ? h("p", {}, h("button", { class: "link", id: "klc-admin-link", onclick: () => go("#/admin") }, "KLC admin")) : null;
+    show(header, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(), avail, quick,
+      section("today", "Today · " + fmtDay(t), todays, "No jobs today.", pendingNew),
+      section("upcoming", "Upcoming", upcoming, "Nothing scheduled yet."), team, pay, earn, admin, bottomBar());
+  }
+  function payRow(j) {
+    const pp = pendingPay(j.id);
+    const st = pp ? "pending" : j.money.status;
+    const who = (j.money.collectors || []).map((id) => short(nameOf(id))).join(", ");
+    return h("li", { "data-job": j.id }, h("span", { class: "wrap-any" }, j.customerName),
+      h("span", {}, h("span", { class: "tag " + st.replace(" ", "-") }, pp ? "Pending sync" : TAG_TXT[st] || st), who ? " by " + who : ""));
+  }
+  function moneyCard(m, title, p, note) {
+    const cell = (label, v, id) => h("div", {}, h("span", {}, label), h("b", { id: p + "-" + id }, C.fmtMoney(v)));
+    const crew = !("helperWages" in m);
+    return h("section", { id: p === "m" ? "earnings" : "money-range" }, h("h2", {}, title),
+      h("p", { class: "small muted" }, "Only you can see this."),
+      h("div", { class: "money" },
+        cell("Earned", m.earned, "earned"), cell("Cash I'm holding", m.cashHeld, "held"),
+        cell("Refunds", m.refunds, "refunds"), crew ? null : cell("Helper wages", m.helperWages, "helper"),
+        cell("Expenses", m.expenses, "expenses"), crew ? null : cell("Still owed", m.owed, "owed"),
+        h("div", { class: "net" }, h("span", {}, "Net"), h("b", { id: p + "-net" }, C.fmtMoney(m.net)))),
+      h("p", { class: "small muted", id: "money-rule" }, note || "Earned = jobs assigned to you (unassigned jobs count for the owner). Cash I'm holding = money you took in. Default rule, waiting for Jacob's OK."),
+      p === "m" ? h("button", { class: "link", id: "money-more", onclick: () => go("#/money") }, "Other days and this week") : null);
+  }
+  function jobCard(j) {
+    const pend = pendingOps(j.id).length;
+    const pp = pendingPay(j.id);
+    const tags = [h("span", { class: "tag " + (j.status === "done" ? "done" : "") }, STATUS_TXT[j.status] || j.status)];
+    if (pend) tags.push(h("span", { class: "tag pending" }, "Pending sync"));
+    if (j.money) tags.push(pp ? null : h("span", { class: "tag " + j.money.status.replace(" ", "-") }, TAG_TXT[j.money.status] || j.money.status));
+    return h("article", { class: "card job", "data-job": j.id },
+      h("div", { class: "when" }, (j.start ? fmtTime(j.start) : "Any time") + " · " + j.service),
+      h("div", { class: "cust wrap-any" }, j.customerName),
+      h("div", { class: "meta wrap-any" }, j.address || "No address"),
+      h("div", { class: "meta" }, "Assigned: " + short(nameOf(j.assignedTo))), tags,
+      h("div", { class: "actions" },
+        h("button", { class: "primary", onclick: () => go("#/job/" + encodeURIComponent(j.id)) }, "Open"),
+        j.address || j.lat != null ? h("a", { class: "btn", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions") : null));
+  }
+  function bottomBar() {
+    return h("nav", { class: "bar", "aria-label": "Main" },
+      h("button", { onclick: () => go("#/") }, "Today"), h("button", { onclick: () => go("#/new") }, "+ Job"), h("button", { onclick: () => go("#/money") }, "Money"));
+  }
+  function back() { return h("button", { class: "link back", id: "back", onclick: () => go("#/") }, "‹ Back"); }
+  function viewOffline() {
+    show(syncBar(), h("h1", {}, "No saved copy yet"), h("p", {}, "This phone has no saved copy of your jobs. Connect once and they'll be here with no signal."),
+      h("button", { class: "primary block", onclick: () => route() }, "Try again"));
+  }
+
+  async function signOut(force) {
+    const r = await client.logout({ force });
+    if (r.blocked) {
+      const box = h("section", { class: "card warn", id: "signout-confirm" },
+        h("p", {}, r.blocked + (r.blocked === 1 ? " change hasn't" : " changes haven't") + " been sent yet."),
+        h("p", { class: "small" }, "If you sign out now they stay saved on this phone for you only, and send the next time you sign in."),
+        h("div", { class: "row" }, h("button", { id: "signout-cancel", onclick: () => box.remove() }, "Stay signed in"),
+          h("button", { class: "primary", id: "signout-force", onclick: () => signOut(true) }, "Sign out anyway")));
+      $app.prepend(box); window.scrollTo(0, 0); return;
+    }
+    me = null; ws = null; wsId = null; location.hash = "#/"; route();
+  }
+
+  // ---------- one job ----------
+  async function viewJob(id) {
+    const j = await guard(() => client.call("getJob", id));
+    if (!j) return client.online ? viewNotFound() : viewOffline();
+    const err = inlineErr("job-err");
+    const owner = can("job:money", j);
+    const pend = pendingOps(j.id);
+    const parts = [back(), syncBar(),
+      h("h1", { class: "wrap-any" }, j.customerName),
+      h("p", { class: "muted wrap-any" }, j.service + " · " + fmtDay(j.date) + (j.start ? " · " + fmtTime(j.start) : "")),
+      pend.length ? h("p", { class: "tag pending", id: "job-pending" }, pend.length + " change" + (pend.length > 1 ? "s" : "") + " · Pending sync") : null,
+      h("p", { class: "wrap-any" }, j.address || "No address"),
+      h("div", { class: "row" },
+        j.address || j.lat != null ? h("a", { class: "btn", id: "nav-link", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions") : null,
+        j.customerPhone ? h("a", { class: "btn", href: "tel:" + C.normPhone(j.customerPhone) }, "Call") : null),
+      h("p", { class: "small muted" }, "Source: " + j.source + (j.externalRef ? " · Lead " + j.externalRef : "") + " · Assigned: " + nameOf(j.assignedTo)),
+      err];
+
+    // status (crew: own jobs only)
+    if (can("job:status", j)) {
+      parts.push(h("h2", {}, "Status"), h("div", { class: "status-row", id: "status-row" }, ["on_the_way", "in_progress", "done", "cancelled"].map((s) =>
+        h("button", { class: j.status === s ? "primary" : "", "data-status": s, onclick: (e) => saveJob(j, { status: s }, e.currentTarget, err) }, STATUS_TXT[s]))));
+    } else parts.push(h("p", {}, h("span", { class: "tag" }, STATUS_TXT[j.status])));
+    if (can("job:notes", j)) {
+      const ta = h("textarea", { id: "notes", maxlength: 500, rows: 3 }); ta.value = j.notes || "";
+      parts.push(h("label", { for: "notes" }, "Notes"), ta, h("button", { id: "save-notes", onclick: (e) => saveJob(j, { notes: ta.value }, e.currentTarget, err) }, "Save notes"));
+    } else if (j.notes) parts.push(h("h2", {}, "Notes"), h("p", { class: "wrap-any" }, j.notes));
+
+    if (can("job:assign")) {
+      const sel = h("select", { id: "assign" }, h("option", { value: "" }, "Unassigned"), ws.members.map((m) => h("option", { value: m.id, selected: m.id === j.assignedTo }, m.name)));
+      sel.addEventListener("change", async () => { const mid = window.HHSync.rid("m_"); const r = await client.write("assignJob", [j.id, sel.value || null], { mid, label: "Assign " + j.customerName, jobId: j.id }); if (settle(r, mid, err) !== "error") route(); });
+      parts.push(h("label", { for: "assign" }, "Assigned to"), sel);
+    }
+    if (j.money) parts.push(moneySection(j, owner, err));
+    if (can("job:photo", j)) parts.push(photoSection(j, err));
+    else if (j.photos.length) parts.push(h("h2", {}, "Photos"), h("p", { class: "small muted" }, j.photos.length + " photo(s)"));
+    show(parts);
+    loadThumbs(j);
+  }
+  async function saveJob(j, patch, btn, err) {
+    busy(btn, true); err.textContent = "";
+    const mid = window.HHSync.rid("m_");
+    const r = await client.write("updateJob", [j.id, { ...patch, expectedVersion: expectedVersion(j) }], { mid, label: (patch.status ? "Status → " + STATUS_TXT[patch.status] : "Notes") + " · " + j.customerName, jobId: j.id });
+    if (r.error && r.error.code === "conflict") return showConflict(r, mid, err, patch);
+    if (settle(r, mid, err) === "error") return busy(btn, false);
+    route();
+  }
+  function showConflict(r, opId, err, patch) {
+    const cur = r.error.current || {};
+    err.replaceChildren(h("span", { id: "conflict" }, "Someone else changed this job. Theirs: " + (STATUS_TXT[cur.status] || "?") + (cur.notes ? ", notes \"" + C.cleanText(cur.notes, 60) + "\"" : "") +
+      ". Yours: " + (patch.status ? STATUS_TXT[patch.status] : "notes \"" + C.cleanText(patch.notes, 60) + "\"") + "."),
+      h("span", { class: "row" }, h("button", { id: "use-mine", onclick: async () => { await client.retryFailed(opId, { force: true }); route(); } }, "Use mine"),
+        h("button", { id: "keep-theirs", onclick: () => { client.discardFailed(opId); route(); } }, "Keep theirs")));
+  }
+
+  function moneySection(j, owner, err) {
+    const pp = pendingOps(j.id).filter((o) => o.method === "recordPayment");
+    const m = j.money;
+    const wrap = h("section", { id: "money-section" }, h("h2", {}, "Payment"),
+      h("p", { id: "pay-status" }, h("span", { class: "tag " + (pp.length ? "pending" : m.status.replace(" ", "-")), id: "pay-tag" }, pp.length ? "Pending sync" : TAG_TXT[m.status] || m.status),
+        " " + C.fmtMoney(m.net) + " of " + C.fmtMoney(j.price) + (owner && m.owed ? " · " + C.fmtMoney(m.owed) + " still owed" : "")));
+    pp.forEach((o) => add(wrap, h("p", { class: "small pending-pay" }, (o.args[1].kind === "payment" ? "Collected " : o.args[1].kind === "refund" ? "Refund " : "Correction ") + (o.args[1].amount ? C.fmtMoney(C.parseCents(o.args[1].amount)) : "") + " · Pending sync")));
+    if (!owner) return wrap;
+    if (j.entries && j.entries.length) {
+      const reversed = new Set(j.entries.filter((e) => e.kind === "reversal").map((e) => e.reverses));
+      add(wrap, h("ul", { class: "team", id: "ledger" }, j.entries.map((e) => h("li", { "data-entry": e.id },
+        h("span", { class: "wrap-any" }, (e.kind === "payment" ? "Collected by " : e.kind === "refund" ? "Refund by " : "Correction (undo) · ") + short(nameOf(e.collectorId))),
+        h("span", {}, (e.kind === "payment" ? "" : "−") + C.fmtMoney(e.amount),
+          e.kind !== "reversal" && !reversed.has(e.id) ? h("button", { class: "link", "data-reverse": e.id, onclick: (ev) => pay(j, { kind: "reversal", reverses: e.id }, ev.currentTarget, err) }, "Undo") : null,
+          reversed.has(e.id) ? h("span", { class: "small muted" }, " undone") : null)))));
+    }
+    add(wrap, payForm(j, "payment", "Amount collected", "I collected this", err), payForm(j, "refund", "Refund amount", "Record refund", err));
+    // helper wages
+    const wn = h("input", { id: "wage-name", maxlength: 60, placeholder: "Helper name" }), wa = h("input", { id: "wage-amt", inputmode: "decimal", placeholder: "0.00" });
+    const werr = inlineErr("wage-err");
+    add(wrap, h("h2", {}, "Helper wages"), (j.wages || []).length ? h("ul", { class: "team" }, j.wages.map((w) => h("li", {}, h("span", { class: "wrap-any" }, w.name), h("span", {}, C.fmtMoney(w.amount))))) : null,
+      h("div", { class: "row" }, wn, wa), h("button", { id: "wage-add", onclick: async (e) => {
+        werr.textContent = ""; const c = C.parseCents(wa.value);
+        if (!C.cleanText(wn.value, 60)) return (werr.textContent = "Helper name is required");
+        if (c === null || Number.isNaN(c) || c <= 0) return (werr.textContent = c === null ? "Enter an amount" : Number.isNaN(c) ? "Amount must look like 120 or 120.50" : "Amount must be more than $0");
+        busy(e.currentTarget, true); const mid = window.HHSync.rid("m_");
+        const r = await client.write("addWage", [j.id, { name: wn.value, amount: wa.value }], { mid, label: "Helper wage · " + j.customerName, jobId: j.id });
+        if (settle(r, mid, werr) === "error") return busy(e.currentTarget, false); route();
+      } }, "Add helper wage"), werr);
+    return wrap;
+  }
+  function payForm(j, kind, label, btnText, jobErr) {
+    const id = kind === "payment" ? "pay" : "refund";
+    const amt = h("input", { id: id + "-amt", inputmode: "decimal", placeholder: "0.00", autocomplete: "off" });
+    if (kind === "payment" && j.money.owed) amt.value = (j.money.owed / 100).toFixed(2);
+    const err = inlineErr(id + "-err");
+    const form = h("form", { class: "payform", id: id + "-form", "data-payment-id": window.HHSync.rid("pay_") }, h("label", { for: id + "-amt" }, label), amt,
+      h("button", { class: kind === "payment" ? "primary block" : "block", type: "submit", id: id + "-btn" }, btnText), err);
+    form.addEventListener("submit", (e) => { e.preventDefault(); pay(j, { kind, amount: amt.value }, form.querySelector("button"), err, form); });
+    return form;
+  }
+  async function pay(j, p, btn, err, form, confirmed) {
+    if (btn.disabled) return; // a 2nd tap while saving does nothing
+    err.textContent = "";
+    if (p.kind !== "reversal") {
+      const c = C.parseCents(p.amount);
+      if (c === null) return (err.textContent = "Enter an amount");
+      if (Number.isNaN(c)) return (err.textContent = "Amount must look like 120 or 120.50");
+      if (c <= 0) return (err.textContent = "Amount must be more than $0");
+      if (p.kind === "payment" && !confirmed) {
+        const pend = pendingOps(j.id).filter((o) => o.method === "recordPayment" && o.args[1].kind === "payment");
+        if (pend.some((o) => C.parseCents(o.args[1].amount) === c)) return askConfirm(err, "You already have " + C.fmtMoney(c) + " waiting to send for this job. Add it again?", "confirm-repeat", () => pay(j, p, btn, err, form, true));
+        if (j.money.net + pendingPay(j.id) + c > j.price) return askConfirm(err, "That's more than the " + C.fmtMoney(j.price) + " price. Record it anyway?", "confirm-over", () => pay(j, { ...p, allowOver: true }, btn, err, form, true));
+      }
+    }
+    const paymentId = form ? form.dataset.paymentId : window.HHSync.rid("pay_");
+    busy(btn, true);
+    const r = await client.write("recordPayment", [j.id, { paymentId, ...p }], { mid: paymentId, label: (p.kind === "payment" ? "Payment " : p.kind === "refund" ? "Refund " : "Undo ") + (p.amount ? C.fmtMoney(C.parseCents(p.amount)) : "") + " · " + j.customerName, jobId: j.id });
+    if (r.error && r.error.code === "overpay") {
+      busy(btn, false);
+      return askConfirm(err, r.error.message + " Record it anyway?", "confirm-over", async () => { busy(btn, true); await client.retryFailed(paymentId, { force: true }); route(); }, () => client.discardFailed(paymentId));
+    }
+    if (settle(r, paymentId, err) === "error") return busy(btn, false);
+    if (r.result) toast(p.kind === "reversal" ? "Undone" : "Saved");
+    route();
+  }
+  function askConfirm(el, msg, id, yes, no) {
+    el.replaceChildren(h("span", { id }, msg), h("span", { class: "row" },
+      h("button", { type: "button", id: id + "-yes", class: "primary", onclick: () => { el.textContent = ""; yes(); } }, "Yes, record it"),
+      h("button", { type: "button", id: id + "-no", onclick: () => { el.textContent = ""; if (no) no(); } }, "Cancel")));
+  }
+
+  // photos: camera on iPhone via capture; shrunk on the phone before saving
+  function photoSection(j, err) {
+    const mk = (kind) => {
+      const inp = h("input", { type: "file", accept: "image/*", capture: "environment", id: "photo-" + kind, class: "file" });
+      inp.addEventListener("change", async () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        err.textContent = "";
+        let dataUrl;
+        try { dataUrl = await shrink(f); } catch (e) { err.textContent = "Couldn't read that photo. Try again."; return; }
+        const mid = window.HHSync.rid("m_");
+        const r = await client.write("addPhoto", [j.id, { kind, dataUrl }], { mid, label: (kind === "after" ? "After" : "Before") + " photo · " + j.customerName, jobId: j.id });
+        if (r.error && r.error.code === "storage_full") { err.textContent = r.error.message; return; } // kept in Needs attention
+        if (settle(r, mid, err) !== "error") route();
+      });
+      return h("label", { class: "btn file-btn", for: "photo-" + kind }, kind === "after" ? "Add AFTER photo" : "Add BEFORE photo", inp);
+    };
+    return h("section", { id: "photos" }, h("h2", {}, "Photos (" + j.photos.length + ")"), h("div", { class: "row" }, mk("before"), mk("after")),
+      h("div", { class: "thumbs", id: "thumbs" }));
+  }
+  function shrink(file) {
+    return new Promise((res, rej) => {
+      if (!/^image\//.test(file.type || "image/")) return rej(new Error("not an image"));
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = () => { const s = Math.min(1, 1280 / Math.max(img.width, img.height)); const c = document.createElement("canvas");
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); let q = 0.7, d = c.toDataURL("image/jpeg", q); while (d.length > 380000 && q > 0.3) { q -= 0.15; d = c.toDataURL("image/jpeg", q); } res(d); };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("bad image")); }; img.src = url;
+    });
+  }
+  async function loadThumbs(j) {
+    const box = document.getElementById("thumbs"); if (!box) return;
+    for (const p of j.photos.slice(-6)) {
+      try { const src = await client.call("getPhoto", j.id, p.id); if (src && /^(data:image\/|blob:)/.test(src)) box.append(h("img", { src, alt: p.kind + " photo", class: "thumb" })); } catch (e) {}
+    }
+  }
+
+  // ---------- new job ----------
+  function viewNew() {
+    const err = inlineErr("new-err");
+    const mid = window.HHSync.rid("m_"); // one id per form: a double tap or retry can't make two jobs
+    const lat = h("input", { type: "hidden", name: "lat" }), lng = h("input", { type: "hidden", name: "lng" });
+    const locMsg = h("span", { class: "small muted", id: "loc-msg" }, "No location saved");
+    const save = h("button", { class: "primary block", type: "submit", id: "save-job" }, "Save job");
+    const field = (label, name, attrs) => [h("label", { for: "f-" + name }, label), h("input", Object.assign({ id: "f-" + name, name }, attrs || {}))];
+    const form = h("form", { id: "new-form", onsubmit: async (e) => {
+      e.preventDefault(); if (save.disabled) return; err.textContent = "";
+      const f = Object.fromEntries(new FormData(form));
+      if (!C.cleanText(f.customerName, 80)) return (err.textContent = "Customer name is required");
+      if (f.price && Number.isNaN(C.parseCents(f.price))) return (err.textContent = "Price must look like 120 or 120.50");
+      const input = { customerName: f.customerName, customerPhone: f.customerPhone, address: f.address, service: f.service, source: f.source, externalRef: f.externalRef,
+        date: f.date, start: f.start, price: f.price, notes: f.notes, lat: f.lat || null, lng: f.lng || null };
+      if (f.assignedTo) input.assignedTo = f.assignedTo;
+      busy(save, true);
+      const r = await client.write("createJob", [wsId, input], { mid, label: "New job · " + C.cleanText(f.customerName, 40) });
+      if (r.error && r.error.code === "possible_duplicate") { busy(save, false); return showPossibleDup(r.error.current, mid, err); }
+      if (settle(r, mid, err) === "error") return busy(save, false);
+      if (r.result && r.result.duplicate) { toast("Already on the board (same lead number). Opened it."); return go("#/job/" + encodeURIComponent(r.result.job.id)); }
+      if (r.result) toast("Job saved");
+      go("#/");
+    } },
+      field("Customer name *", "customerName", { required: true, maxlength: 80, autocomplete: "off" }),
+      field("Phone", "customerPhone", { type: "tel", maxlength: 25, inputmode: "tel" }),
+      field("Address", "address", { maxlength: 160 }),
+      h("div", { class: "row" }, h("button", { type: "button", id: "use-loc", onclick: () => locate((p) => { lat.value = p.lat; lng.value = p.lng; locMsg.textContent = "Location saved (" + p.lat.toFixed(4) + ", " + p.lng.toFixed(4) + ")"; }, (m) => (locMsg.textContent = m)) }, "Use my location"), locMsg),
+      lat, lng,
+      field("Service", "service", { maxlength: 60 }),
+      h("label", { for: "f-source" }, "Source"), h("select", { id: "f-source", name: "source" }, C.SOURCES.map((s) => h("option", { value: s }, s))),
+      field("Lead number (if any)", "externalRef", { maxlength: 60 }),
+      h("div", { class: "row" }, h("div", {}, field("Date *", "date", { type: "date", required: true, value: today() })), h("div", {}, field("Start", "start", { type: "time" }))),
+      can("job:edit") ? field("Price", "price", { inputmode: "decimal", placeholder: "0.00" }) : null,
+      can("job:assign") ? [h("label", { for: "f-assign" }, "Assign to"), h("select", { id: "f-assign", name: "assignedTo" }, h("option", { value: "" }, "Unassigned"), ws.members.map((m) => h("option", { value: m.id }, m.name)))] : h("p", { class: "small muted" }, "New jobs start unassigned. The owner assigns them."),
+      h("label", { for: "f-notes" }, "Notes"), h("textarea", { id: "f-notes", name: "notes", maxlength: 500, rows: 3 }),
+      h("div", { class: "gap" }), save, err);
+    show(back(), syncBar(), h("h1", {}, "New job"), form);
+  }
+  function showPossibleDup(cur, mid, err) {
+    err.replaceChildren(h("span", { id: "possible-dup" }, "This looks like a job already on the board: " + (cur ? cur.customerName + " · " + fmtDay(cur.date) + " · " + (cur.service || "") : "") + ". Nothing was merged."),
+      h("span", { class: "row" },
+        cur ? h("button", { type: "button", id: "dup-open", onclick: () => { client.discardFailed(mid); go("#/job/" + encodeURIComponent(cur.id)); } }, "Open that job") : null,
+        h("button", { type: "button", id: "dup-save", class: "primary", onclick: async () => { await client.retryFailed(mid, { force: true }); toast("Saved as a new job"); go("#/"); } }, "Save as new anyway")));
+  }
+  function locate(ok, bad) {
+    if (!("geolocation" in navigator)) return bad("Location isn't available on this phone");
+    navigator.geolocation.getCurrentPosition((p) => { here = { lat: p.coords.latitude, lng: p.coords.longitude }; ok(here); },
+      (e) => bad(e.code === 1 ? "Location is off for this app. You can still type the address." : "Couldn't get a location. Type the address instead."), { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  }
+
+  // ---------- near me ----------
+  async function viewNear() {
+    const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
+    const t = today(); const open = jobs.filter((j) => j.date >= t && !["done", "cancelled"].includes(j.status));
+    const list = h("div", { id: "near-list" }, h("p", { class: "muted" }, "Finding you…"));
+    show(back(), h("h1", {}, "Jobs near me"), list);
+    const render = () => {
+      const withLoc = open.filter((j) => j.lat != null).map((j) => ({ j, d: here ? C.distanceMiles(here, j) : null })).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
+      const noLoc = open.filter((j) => j.lat == null);
+      list.replaceChildren(...[...withLoc.map(({ j, d }) => h("div", {}, d != null ? h("p", { class: "dist" }, d.toFixed(1) + " mi") : null, jobCard(j))),
+        noLoc.length ? h("h2", { id: "no-loc" }, "No location saved") : null, ...noLoc.map(jobCard)].filter(Boolean));
+      if (!list.children.length) list.append(h("p", { class: "empty" }, "No open jobs."));
+    };
+    locate(() => render(), (m) => { render(); list.prepend(h("p", { class: "err", id: "geo-err" }, m)); });
+  }
+
+  // ---------- expense ----------
+  function viewExpense() {
+    const err = inlineErr("exp-err"); const mid = window.HHSync.rid("m_");
+    const save = h("button", { class: "primary block", type: "submit", id: "save-exp" }, "Save expense");
+    const form = h("form", { id: "exp-form", onsubmit: async (e) => {
+      e.preventDefault(); if (save.disabled) return; err.textContent = "";
+      const f = Object.fromEntries(new FormData(form)); const c = C.parseCents(f.amount);
+      if (!f.date) return (err.textContent = "Date is required");
+      if (c === null || Number.isNaN(c) || c <= 0) return (err.textContent = c === null ? "Enter an amount" : Number.isNaN(c) ? "Amount must look like 120 or 120.50" : "Amount must be more than $0");
+      busy(save, true);
+      const r = await client.write("addExpense", [wsId, f], { mid, label: "Expense " + C.fmtMoney(c) });
+      if (settle(r, mid, err) === "error") return busy(save, false);
+      if (r.result) toast("Expense saved"); go("#/");
+    } },
+      h("label", { for: "e-date" }, "Date *"), h("input", { id: "e-date", name: "date", type: "date", required: true, value: today() }),
+      h("label", { for: "e-amount" }, "Amount *"), h("input", { id: "e-amount", name: "amount", inputmode: "decimal", placeholder: "0.00" }),
+      h("label", { for: "e-cat" }, "Category"), h("select", { id: "e-cat", name: "category" }, ["Supplies", "Fuel", "Dump fee", "Tools", "Other"].map((x) => h("option", {}, x))),
+      h("label", { for: "e-note" }, "Note"), h("input", { id: "e-note", name: "note", maxlength: 200 }), h("div", { class: "gap" }), save, err);
+    show(back(), h("h1", {}, "Add expense"), h("p", { class: "small muted" }, "Only you see your expenses."), form);
+  }
+
+  // ---------- money: day picker + week ----------
+  async function viewMoney(day, week) {
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? day : today();
+    const dow = (new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7; const from = week ? C.addDays(d, -dow) : d, to = week ? C.addDays(from, 6) : d;
+    const m = await guard(() => client.call("getEarnings", wsId, me.id, from, to)); if (!m) return viewOffline();
+    const pick = h("input", { type: "date", id: "money-day", value: d });
+    pick.addEventListener("change", () => go("#/money/" + pick.value + (week ? "/week" : "")));
+    show(back(), h("h1", {}, "My money"), h("div", { class: "row" }, pick,
+      h("button", { id: "money-day-btn", class: week ? "" : "primary", onclick: () => go("#/money/" + d) }, "Day"),
+      h("button", { id: "money-week-btn", class: week ? "primary" : "", onclick: () => go("#/money/" + d + "/week") }, "Week")),
+      moneyCard(m, week ? "Week of " + fmtDay(from) + " – " + fmtDay(to) : fmtDay(d), "r"), h("p", { class: "small muted" }, m.jobs + " of your jobs in this range."));
+  }
+  async function viewPayments() {
+    const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
+    if (!can("money:all")) return viewNotFound();
+    show(back(), h("h1", {}, "All payments"), h("ul", { class: "team", id: "pay-all-list" }, jobs.filter((j) => j.money).sort((a, b) => b.date.localeCompare(a.date)).map(payRow)));
+  }
+
+  // ---------- alerts ----------
+  async function viewAlerts() {
+    const ns = await guard(() => client.call("notifications")); if (!ns) return viewOffline();
+    const txt = { assigned: "New job assigned to you", done: "Job marked done" };
+    show(back(), h("h1", {}, "Alerts"), ns.length ? h("ul", { class: "team", id: "alerts" }, ns.slice().reverse().map((n) => h("li", { class: n.seen ? "" : "unseen" },
+      h("button", { class: "link", onclick: () => go("#/job/" + encodeURIComponent(n.jobId)) }, txt[n.event] || n.event), h("span", { class: "small muted" }, n.seen ? "" : "New")))) : h("p", { class: "empty" }, "No alerts."),
+      h("p", { class: "small muted" }, "Phone push alerts come in a later step."));
+    const unseen = ns.filter((n) => !n.seen).map((n) => n.id); if (unseen.length && client.online) client.call("markSeen", unseen).catch(() => {});
+  }
+
+  // ---------- needs attention ----------
+  function viewAttention() {
+    const f = client.failed;
+    const card = (op) => {
+      const c = op.error.code;
+      const btns = [];
+      if (c === "conflict") btns.push(h("button", { "data-act": "mine", onclick: async () => { await client.retryFailed(op.id, { force: true }); route(); } }, "Use mine"), h("button", { "data-act": "theirs", onclick: () => { client.discardFailed(op.id); route(); } }, "Keep theirs"));
+      else if (c === "possible_duplicate") btns.push(h("button", { "data-act": "saveanyway", onclick: async () => { await client.retryFailed(op.id, { force: true }); route(); } }, "Save as new anyway"));
+      else if (c === "overpay") btns.push(h("button", { "data-act": "over", onclick: async () => { await client.retryFailed(op.id, { force: true }); route(); } }, "Record anyway"));
+      else if (c !== "wrong_user") btns.push(h("button", { "data-act": "retry", class: "primary", onclick: async () => { await client.retryFailed(op.id); route(); } }, "Try again"));
+      const disc = h("button", { "data-act": "discard", onclick: () => { if (disc.dataset.sure) { client.discardFailed(op.id); route(); } else { disc.dataset.sure = "1"; disc.textContent = "Tap again to throw it away"; } } }, "Discard");
+      btns.push(disc);
+      const cur = op.error.current;
+      const detail = c === "conflict" && cur ? "Now on the board: " + (STATUS_TXT[cur.status] || cur.status) + (cur.notes ? " · notes \"" + C.cleanText(cur.notes, 60) + "\"" : "")
+        : c === "possible_duplicate" && cur ? "Looks like: " + cur.customerName + " · " + fmtDay(cur.date) : null;
+      return h("article", { class: "card", "data-op": op.id }, h("b", { class: "wrap-any" }, op.label), h("p", { class: "err" }, op.error.message),
+        detail ? h("p", { class: "small wrap-any" }, detail) : null, h("div", { class: "row" }, btns));
+    };
+    show(back(), h("h1", {}, "Needs your attention"), h("p", { class: "small muted" }, "These changes didn't go through. Nothing is thrown away unless you discard it."),
+      f.length ? h("div", { id: "attention-list" }, f.map(card)) : h("p", { class: "empty" }, "All clear."));
+  }
+
+  // ---------- KLC admin (step-up) ----------
+  async function viewAdmin() {
+    if (!me.platformAdmin) return viewNotFound();
+    try {
+      const rows = await client.call("klcAdminOverview");
+      show(back(), h("h1", {}, "KLC admin"), h("ul", { class: "team", id: "admin-list" }, rows.map((r) => h("li", {}, h("span", { class: "wrap-any" }, r.name), h("span", {}, (r.founder ? "Founder" : r.plan) + " · " + r.members + " people · " + r.jobs + " jobs")))));
+    } catch (e) {
+      if (e.code !== "step_up") { toast(e.message); return go("#/"); }
+      const err = inlineErr("admin-err"); const pw = h("input", { type: "password", id: "admin-pw", autocomplete: "current-password" });
+      const btn = h("button", { class: "primary block", type: "submit", id: "admin-unlock" }, "Unlock");
+      show(back(), h("h1", {}, "KLC admin"), h("p", {}, "Enter your password again to open KLC admin."),
+        h("form", { id: "admin-form", onsubmit: async (ev) => { ev.preventDefault(); busy(btn, true); try { await client.unlockAdmin(pw.value); route(); } catch (x) { err.textContent = x.message; busy(btn, false); } } },
+          h("label", { for: "admin-pw" }, "Password"), pw, h("div", { class: "gap" }), btn, err));
+    }
+  }
+  function viewWorkspaces() {
+    show(back(), h("h1", {}, "Choose a workspace"), h("div", { id: "ws-list" }, me.memberships.map((m) =>
+      h("button", { class: "block" + (m.workspaceId === wsId ? " primary" : ""), "data-ws": m.workspaceId, onclick: () => { kv.set("hh-ws:" + me.id, m.workspaceId); ws = null; go("#/"); } },
+        (m.workspaceName || m.workspaceId) + " · " + m.role))));
+  }
+  function viewNotFound() { show(back(), h("h1", { id: "not-found" }, "Job not found"), h("p", {}, "That link doesn't match anything you can see."), h("button", { class: "primary block", onclick: () => go("#/") }, "Go to today")); }
+
+  // ---------- router ----------
+  async function route() {
+    try {
+      lastRouteDay = today();
+      const link = bootLink || takeLink(); bootLink = null; if (link) return await handleLink(link);
+      if (!me) me = await client.me().catch((e) => { if (e && e.code === "network") return null; throw e; });
+      if (!me) return viewLogin(client.needsSignIn ? "Please sign in again." : "");
+      if (me.mustSetPassword) return viewSetPassword("required");
+      if (!me.memberships.length) return show(h("h1", {}, "No workspace yet"), h("p", {}, "Ask your owner to add you."), h("button", { class: "link", onclick: () => signOut() }, "Sign out"));
+      const saved = kv.get("hh-ws:" + me.id);
+      const pick = me.memberships.find((m) => m.workspaceId === saved) || me.memberships[0];
+      if (!ws || ws.id !== pick.workspaceId) { wsId = pick.workspaceId; ws = await client.call("workspace", wsId); }
+      let parts;
+      try { parts = (location.hash.replace(/^#\/?/, "") || "").split("/").map((p) => decodeURIComponent(p)); }
+      catch (e) { return viewNotFound(); } // bad %-encoding in a link
+      const [r, a, b] = parts;
+      if (!r) return await viewDashboard();
+      if (r === "job" && a) return await viewJob(a);
+      if (r === "new") return viewNew();
+      if (r === "near") return await viewNear();
+      if (r === "expense") return viewExpense();
+      if (r === "money") return await viewMoney(a, b === "week");
+      if (r === "payments") return await viewPayments();
+      if (r === "alerts") return await viewAlerts();
+      if (r === "attention") return viewAttention();
+      if (r === "admin") return await viewAdmin();
+      if (r === "ws") return viewWorkspaces();
+      return viewNotFound();
+    } catch (e) {
+      if (e && e.code === "unauthenticated") { me = null; return viewLogin("Please sign in again."); }
+      if (e && e.code === "network") return viewOffline();
+      if (e && e.code === "forbidden") return viewNotFound();
+      show(h("h1", { id: "error-screen" }, "Something went wrong"), h("p", {}, "Your saved changes are safe on this phone."), h("button", { class: "primary block", onclick: () => go("#/") }, "Go to today"));
+    }
+  }
+
+  // sync + freshness: flush on start / back online / back to the app / every 30 s; re-route at local midnight (P8)
+  async function syncNow() { client.online = navigator.onLine; if (client.online && client.token) { const before = client.outbox.length + client.failed.length; await client.flush().catch(() => {}); return before !== client.outbox.length + client.failed.length; } return false; }
+  window.addEventListener("online", async () => { client.online = true; await syncNow(); route(); });
+  window.addEventListener("offline", () => { client.online = false; route(); });
+  window.addEventListener("hashchange", route);
+  document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible") { await syncNow(); route(); } });
+  setInterval(async () => { const changed = await syncNow(); if (changed || today() !== lastRouteDay) { if (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) route(); } }, 30000);
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  (async () => { if (B && B.ready) await B.ready; await syncNow(); route(); })();
+})();
