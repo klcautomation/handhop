@@ -369,7 +369,7 @@
     show(
       "Pick Up Jobs",
       `<div class="panel-body join-start">` +
-        `<p>Contractors: try it free for 90 days, then $99/mo. Founding crews lock in $49/mo for good. No per-lead fees, cancel anytime.</p>` +
+        `<p>Contractors: try it free for 90 days, then $99/mo. Founding crews lock in $49/mo for as long as they stay subscribed. No per-lead fees, cancel anytime.</p>` +
         `<p class="join-links"><a class="button primary" href="${TRIAL_URL}">Start 90-day free trial</a> <a class="button" href="${FOUNDING_URL}">Join as a founding crew, $49/mo</a></p>` +
         `<p class="checkout-note">By continuing to checkout you agree to our <a href="/terms/">Terms</a>.</p>` +
         `</div>` +

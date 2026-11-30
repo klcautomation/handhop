@@ -868,4 +868,12 @@ h1 em {
   color: var(--muted);
 }
 .checkout-note a { color: inherit; }
-.intro .checkout-note { margin: 0.55rem 0 1.2rem; }
+.intro .checkout-note { margin: 0.55rem 0 0; }
+
+.board-link {
+  margin: 0.7rem 0 0;
+}
+.board-link a {
+  color: var(--red);
+  text-underline-offset: 0.18em;
+}
