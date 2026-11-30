@@ -281,7 +281,7 @@
         input("Town or ZIP", "Town or ZIP", "", "text", true, 40) +
         select("Trade", "What kind of work do you do?", state.services, state.services[0]) +
         honeyField() +
-        `<p class="notice wide">Contractors: try it free for 90 days. We’ll review your sign-up and get back to you.</p>` +
+        `<p class="notice wide">Contractors: free for 90 days, then $99/mo. Founding crews lock in $49/mo. No per-lead fees. We’ll review your sign-up and get back to you.</p>` +
         `</div><p class="error" role="alert"></p>` +
         `<button class="primary" type="submit">Send sign-up</button></form>`,
       "For contractors"
