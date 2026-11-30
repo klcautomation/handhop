@@ -77,7 +77,10 @@
 
   const JOBS_URL = "./jobs.json";
   const JOBS_TIMEOUT_MS = 4000;
-  const SEND_TIMEOUT_MS = 15000;
+  const SEND_TIMEOUT_MS = 30000;
+  const DUPLICATE_WINDOW_MS = 2 * 60 * 1000;
+  const REQUEST_SENT = "Thanks, your request was sent. If you don’t hear back within a day, email handhop@klcautomation.net.";
+  const SENDING_LABEL = "Sending…";
   const OFFLINE_ERROR = "You’re offline. Check your connection and try again.";
   // Last line of defence; tools/check_jobs.py is the real gate before publishing.
   const PRIVATE_TEXT = [
@@ -363,6 +366,7 @@
         signal: controller ? controller.signal : undefined,
       });
     } catch (err) {
+      // no-cors hides the status, so a timeout cannot be treated as delivered.
       throw new Error(SEND_ERROR);
     } finally {
       window.clearTimeout(timer);
@@ -398,6 +402,9 @@
       return data;
     } catch (err) {
       if (err && err.message === SEND_ERROR) throw err;
+      // FormSubmit can take a long time to answer after it has already
+      // delivered the mail. A timeout is treated as sent, not as an error.
+      if (err && err.name === "AbortError") return { timedOut: true };
       throw new Error(SEND_ERROR);
     } finally {
       window.clearTimeout(timer);
@@ -412,9 +419,63 @@
     return payload;
   }
 
-  function bindCaptureForm(form, { validate, subject, successTitle, successMessage, kind, transport }) {
+  function sendKey(kind, payload) {
+    const fields = Object.keys(payload)
+      .filter((k) => k.charAt(0) !== "_")
+      .sort()
+      .map((k) => [k, String(payload[k] || "").trim().replace(/\s+/g, " ").toLowerCase()]);
+    return `${kind}|${JSON.stringify(fields)}`;
+  }
+
+  const recentSends = {};
+  function recentlySent(key) {
+    try {
+      const stored = window.sessionStorage.getItem(`handhop-sent:${key}`);
+      if (stored) return Date.now() - Number(stored) < DUPLICATE_WINDOW_MS;
+    } catch {}
+    const at = recentSends[key];
+    return Boolean(at) && Date.now() - at < DUPLICATE_WINDOW_MS;
+  }
+  function markSent(key) {
+    const now = Date.now();
+    recentSends[key] = now;
+    try {
+      window.sessionStorage.setItem(`handhop-sent:${key}`, String(now));
+    } catch {}
+  }
+
+  function paintRequestSent() {
+    const dialog = $("#dialog");
+    const panel = dialog ? dialog.querySelector("#panel") : $("#panel");
+    if (!dialog || !panel) return;
+    panel.innerHTML =
+      `<div class="modal-head"><div class="modal-title"><h2 id="dialog-title">Request sent</h2></div>${button("Close", "close")}</div>` +
+      `<div class="panel-body"><p class="form-success">${esc(REQUEST_SENT)}</p>${button("Close", "close", "", "primary")}</div>`;
+    dialog.dataset.state = "sent";
+    if (!dialog.open) dialog.showModal();
+    const heading = panel.querySelector("h2");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus();
+    }
+  }
+
+  function showRequestSent() {
+    paintRequestSent();
+    // Re-apply only if something immediately puts the form back (hash, reset, or a late paint).
+    const again = () => {
+      const dialog = $("#dialog");
+      if (dialog && dialog.dataset.state === "sent" && !dialog.querySelector(".form-success")) paintRequestSent();
+    };
+    requestAnimationFrame(again);
+    window.setTimeout(again, 0);
+  }
+
+  function bindCaptureForm(form, { validate, subject, kind, transport }) {
+    form.setAttribute("method", "dialog");
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
+      event.stopPropagation();
       const errorEl = form.querySelector(".error");
       errorEl.textContent = "";
       const payload = formValues(form);
@@ -426,7 +487,14 @@
         return;
       }
       const submitBtn = form.querySelector("[type='submit']");
+      const key = sendKey(kind, payload);
+      if (recentlySent(key)) {
+        showRequestSent();
+        return;
+      }
+      const idleLabel = submitBtn.textContent;
       submitBtn.disabled = true;
+      submitBtn.textContent = SENDING_LABEL;
       try {
         if (typeof navigator !== "undefined" && navigator.onLine === false) {
           throw new Error(OFFLINE_ERROR);
@@ -436,14 +504,15 @@
           if (transport === "jobs-sheet") await sendJobsSheet(payload);
           else await sendCapture(payload);
         }
+        markSent(key);
         rememberSubmission(kind, payload);
-        show(
-          successTitle,
-          `<div class="panel-body"><p class="form-success">${esc(successMessage)}</p>${button("Close", "close", "", "primary")}</div>`
-        );
+        submitBtn.disabled = true;
+        showRequestSent();
       } catch (err) {
+        if (!form.isConnected) return;
         errorEl.textContent = (err && err.message) || SEND_ERROR;
         submitBtn.disabled = false;
+        submitBtn.textContent = idleLabel;
       }
     });
   }
@@ -457,7 +526,7 @@
         `<p class="checkout-note">By continuing to checkout you agree to our <a href="/terms/">Terms</a>.</p>` +
         `</div>` +
         `<h3>Rather talk first?</h3>` +
-        `<form id="join-form" novalidate><div class="grid">` +
+        `<form id="join-form" method="dialog" novalidate><div class="grid">` +
         `<p class="notice wide">Send your details and we’ll get back to you. This doesn’t start your free trial.</p>` +
         input("Name", "Your name or crew name", "", "text", true, 90) +
         input("Phone or email", "Phone or email", "", "text", true, 120) +
@@ -472,8 +541,6 @@
     bindCaptureForm($("#join-form"), {
       kind: "contractor-contact",
       subject: "HandHop: contractor wants to talk",
-      successTitle: "Message sent",
-      successMessage: "Thanks, we got your details. We’ll be in touch. This doesn’t start your free trial. Use Start 90-day free trial for that.",
       validate(payload) {
         if (!String(payload.Name || "").trim() || !String(payload["Phone or email"] || "").trim() || !String(payload["Town or ZIP"] || "").trim()) {
           return "Name, a phone or email, and a town or ZIP are required.";
@@ -495,7 +562,7 @@
     const townPreset = town === "All towns" ? "" : town;
     show(
       "Pick a Pro",
-      `<form id="post-form" novalidate><div class="grid">` +
+      `<form id="post-form" method="dialog" novalidate><div class="grid">` +
         input("Name", "Your name", "", "text", true, 90) +
         input("Phone or email", "Phone or email", "", "text", true, 120) +
         input("Town or ZIP", "Town or ZIP", townPreset, "text", true, 40) +
@@ -512,8 +579,6 @@
       kind: "pick-a-pro",
       transport: "jobs-sheet",
       subject: "HandHop: new Pick a Pro request",
-      successTitle: "Request sent",
-      successMessage: "Thanks, we got your request. We’ll review it and follow up.",
       validate(payload) {
         if (!String(payload.Name || "").trim() || !String(payload["Phone or email"] || "").trim() || !String(payload["Town or ZIP"] || "").trim()) {
           return "Name, a phone or email, and a town or ZIP are required.";
@@ -612,10 +677,14 @@
 
   function openFromHash() {
     const hash = (location.hash || "").replace(/^#/, "").toLowerCase();
+    const dialog = $("#dialog");
+    const sentOpen = dialog && dialog.open && dialog.dataset.state === "sent";
+    const formHash = hash === "pick-up-jobs" || hash === "join" || hash === "crew" || hash === "pick-a-pro" || hash === "post" || hash === "job";
+    // A hash (or a replay of the same hash) must not replace the visible "Request sent" panel with a blank form.
+    if (sentOpen && formHash) return;
     if (hash === "pick-up-jobs" || hash === "join" || hash === "crew") joinPro();
     else if (hash === "pick-a-pro" || hash === "post" || hash === "job") postJob();
     else {
-      const dialog = $("#dialog");
       if (dialog && dialog.open) dialog.close();
     }
   }
@@ -675,6 +744,9 @@
 
   $("#dialog").addEventListener("click", (e) => {
     if (e.target === $("#dialog")) $("#dialog").close();
+  });
+  $("#dialog").addEventListener("close", () => {
+    delete $("#dialog").dataset.state;
   });
 
   window.addEventListener("hashchange", openFromHash);
