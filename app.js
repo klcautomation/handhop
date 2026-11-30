@@ -236,7 +236,16 @@
       .join("");
   }
 
+  // Show the example note only while the board has examples and no real jobs.
+  function updateExampleNote() {
+    const note = $("#example-note");
+    if (!note) return;
+    note.hidden =
+      !state.jobsLoaded || !state.jobs.some((j) => j.example) || state.jobs.some((j) => !j.example);
+  }
+
   function renderJobs() {
+    updateExampleNote();
     if (!state.jobsLoaded) {
       $("#list").innerHTML = '<p class="loading">Loading jobs…</p>';
       return;
@@ -248,10 +257,6 @@
         (service === "All services" || j.service === service) &&
         (!term || [j.title, j.city, j.service, j.detail].some((value) => String(value || "").toLowerCase().includes(term)))
     );
-    const note = $("#example-note");
-    if (note) {
-      note.hidden = !state.jobs.some((j) => j.example);
-    }
     $("#job-count").textContent = "";
     if (jobs.length) {
       $("#list").innerHTML =
