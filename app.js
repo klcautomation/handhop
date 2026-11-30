@@ -21,6 +21,18 @@
   // Contractor checkouts (Stripe payment links, same as the buttons on the page).
   const TRIAL_URL = "https://buy.stripe.com/aFa7sF6z18p086Q79Fes008";
   const FOUNDING_URL = "https://buy.stripe.com/dRm00dbTlax81IsgKfes009";
+  // Post a Job Google Form (same form as the Post a Job button). Pick a Pro
+  // writes here so requests land on the Jobs tab. Do not also FormSubmit:
+  // that would notify twice.
+  const JOBS_FORM_ACTION = "https://docs.google.com/forms/d/e/1FAIpQLSf12oLdz_XabCweFRCHaUOoyW_q1bLOdeAIMZYI77_ugEsr9w/formResponse";
+  const JOBS_FORM_ENTRIES = {
+    name: "entry.1342897581",
+    phone: "entry.248510958",
+    email: "entry.1598188147",
+    jobType: "entry.1995793447",
+    description: "entry.1392224662",
+    city: "entry.1521947753",
+  };
   const PRIVACY_NOTE =
     `<p class="form-legal wide">We use these details only to reply to you. See our <a href="/privacy/">Privacy policy</a> and <a href="/terms/">Terms</a>.</p>`;
   const SEND_ERROR = "We couldn’t send that just now. Please try again in a minute.";
@@ -65,6 +77,8 @@
 
   const JOBS_URL = "./jobs.json";
   const JOBS_TIMEOUT_MS = 4000;
+  const SEND_TIMEOUT_MS = 15000;
+  const OFFLINE_ERROR = "You’re offline. Check your connection and try again.";
   // Last line of defence; tools/check_jobs.py is the real gate before publishing.
   const PRIVATE_TEXT = [
     /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,
@@ -120,7 +134,7 @@
       seen.add(job.id);
       jobs.push(job);
     });
-    return jobs.length ? orderJobs(jobs) : null;
+    return orderJobs(jobs);
   }
 
   async function fetchJobs() {
@@ -240,12 +254,16 @@
       .join("");
   }
 
-  // Show the example note only while the board has examples and no real jobs.
+  // Sample note + heading: only while every loaded job is an example.
+  function samplesOnly() {
+    return state.jobsLoaded && state.jobs.length > 0 && state.jobs.every((j) => j.example);
+  }
+
   function updateExampleNote() {
     const note = $("#example-note");
-    if (!note) return;
-    note.hidden =
-      !state.jobsLoaded || !state.jobs.some((j) => j.example) || state.jobs.some((j) => !j.example);
+    if (note) note.hidden = !samplesOnly();
+    const title = $("#jobs-title");
+    if (title) title.textContent = samplesOnly() ? "Sample jobs" : "Nearby jobs";
   }
 
   function renderJobs() {
@@ -271,7 +289,7 @@
             return (
               `<article class="job-card"><div class="job-label">${badge}${esc(j.service)}</div>` +
               `<div class="job-body"><h3>${esc(j.title)}</h3><p>${esc(j.city)} · ${esc(j.timing || "Timing flexible")}</p>` +
-              `<div class="job-bottom"><strong>${esc(cash(j.budget))}</strong>${button("View job", "view", j.id)}</div></div></article>`
+              `<div class="job-bottom"><strong>${esc(cash(j.budget))}</strong>${button("View job", "view", j.id, "btn")}</div></div></article>`
             );
           })
           .join("") +
@@ -300,29 +318,90 @@
     renderJobs();
   }
 
-  async function sendCapture(payload) {
-    const response = await fetch(CAPTURE_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        ...payload,
-        _template: "table",
-      }),
-    });
-    let data = null;
+  function isPhoneOrEmail(value) {
+    const v = String(value || "").trim();
+    if (/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(v)) return true;
+    const digits = v.replace(/\D/g, "");
+    return digits.length >= 10 && digits.length <= 15;
+  }
+
+  function isEmail(value) {
+    return /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(String(value || "").trim());
+  }
+
+  function jobTypeValue(service) {
+    const s = String(service || "").trim();
+    if (s === "Yard work") return "Yard cleanup";
+    if (s === "Property maintenance") return "Other";
+    if (s === "Cleaning" || s === "Gutters" || s === "Handyman" || s === "Other") return s;
+    return "Other";
+  }
+
+  function jobsSheetBody(payload) {
+    const contact = String(payload["Phone or email"] || "").trim();
+    const params = new URLSearchParams();
+    params.set(JOBS_FORM_ENTRIES.name, String(payload.Name || "").trim());
+    // Phone is required on the Google Form. If the homeowner gave only an
+    // email, send it in Phone so the required field is filled, and in Email.
+    params.set(JOBS_FORM_ENTRIES.phone, contact);
+    if (isEmail(contact)) params.set(JOBS_FORM_ENTRIES.email, contact);
+    params.set(JOBS_FORM_ENTRIES.jobType, jobTypeValue(payload.Service));
+    params.set(JOBS_FORM_ENTRIES.description, String(payload["Job description"] || "").trim());
+    params.set(JOBS_FORM_ENTRIES.city, String(payload["Town or ZIP"] || "").trim());
+    return params;
+  }
+
+  async function sendJobsSheet(payload) {
+    const controller = "AbortController" in window ? new AbortController() : null;
+    const timer = window.setTimeout(() => controller && controller.abort(), SEND_TIMEOUT_MS);
     try {
-      data = await response.json();
-    } catch {
-      data = null;
+      await fetch(JOBS_FORM_ACTION, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: jobsSheetBody(payload).toString(),
+        signal: controller ? controller.signal : undefined,
+      });
+    } catch (err) {
+      throw new Error(SEND_ERROR);
+    } finally {
+      window.clearTimeout(timer);
     }
-    const failed =
-      !response.ok ||
-      (data && (data.error || data.success === "false" || data.success === false));
-    if (failed) throw new Error(SEND_ERROR);
-    return data;
+  }
+
+  async function sendCapture(payload) {
+    const controller = "AbortController" in window ? new AbortController() : null;
+    const timer = window.setTimeout(() => controller && controller.abort(), SEND_TIMEOUT_MS);
+    try {
+      const response = await fetch(CAPTURE_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        signal: controller ? controller.signal : undefined,
+        body: JSON.stringify({
+          ...payload,
+          _template: "table",
+        }),
+      });
+      let data = null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
+      const failed =
+        !response.ok ||
+        (data && (data.error || data.success === "false" || data.success === false));
+      if (failed) throw new Error(SEND_ERROR);
+      return data;
+    } catch (err) {
+      if (err && err.message === SEND_ERROR) throw err;
+      throw new Error(SEND_ERROR);
+    } finally {
+      window.clearTimeout(timer);
+    }
   }
 
   function formValues(form) {
@@ -333,7 +412,7 @@
     return payload;
   }
 
-  function bindCaptureForm(form, { validate, subject, successTitle, successMessage, kind }) {
+  function bindCaptureForm(form, { validate, subject, successTitle, successMessage, kind, transport }) {
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const errorEl = form.querySelector(".error");
@@ -349,17 +428,21 @@
       const submitBtn = form.querySelector("[type='submit']");
       submitBtn.disabled = true;
       try {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          throw new Error(OFFLINE_ERROR);
+        }
         const honey = String(payload._honey || "").trim();
         if (!honey) {
-          await sendCapture(payload);
+          if (transport === "jobs-sheet") await sendJobsSheet(payload);
+          else await sendCapture(payload);
         }
         rememberSubmission(kind, payload);
         show(
           successTitle,
           `<div class="panel-body"><p class="form-success">${esc(successMessage)}</p>${button("Close", "close", "", "primary")}</div>`
         );
-      } catch {
-        errorEl.textContent = SEND_ERROR;
+      } catch (err) {
+        errorEl.textContent = (err && err.message) || SEND_ERROR;
         submitBtn.disabled = false;
       }
     });
@@ -395,6 +478,9 @@
         if (!String(payload.Name || "").trim() || !String(payload["Phone or email"] || "").trim() || !String(payload["Town or ZIP"] || "").trim()) {
           return "Name, a phone or email, and a town or ZIP are required.";
         }
+        if (!isPhoneOrEmail(payload["Phone or email"])) {
+          return "Enter a phone number or an email address.";
+        }
         return "";
       },
     });
@@ -424,12 +510,16 @@
     );
     bindCaptureForm($("#post-form"), {
       kind: "pick-a-pro",
+      transport: "jobs-sheet",
       subject: "HandHop: new Pick a Pro request",
       successTitle: "Request sent",
       successMessage: "Thanks, we got your request. We’ll review it and follow up.",
       validate(payload) {
         if (!String(payload.Name || "").trim() || !String(payload["Phone or email"] || "").trim() || !String(payload["Town or ZIP"] || "").trim()) {
           return "Name, a phone or email, and a town or ZIP are required.";
+        }
+        if (!isPhoneOrEmail(payload["Phone or email"])) {
+          return "Enter a phone number or an email address.";
         }
         if (!String(payload["Job description"] || "").trim()) {
           return "Please describe what needs doing.";
@@ -524,6 +614,10 @@
     const hash = (location.hash || "").replace(/^#/, "").toLowerCase();
     if (hash === "pick-up-jobs" || hash === "join" || hash === "crew") joinPro();
     else if (hash === "pick-a-pro" || hash === "post" || hash === "job") postJob();
+    else {
+      const dialog = $("#dialog");
+      if (dialog && dialog.open) dialog.close();
+    }
   }
 
   function act(action, id) {

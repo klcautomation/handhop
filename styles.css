@@ -68,6 +68,8 @@ a:hover { color: var(--red-dark); }
   border-bottom: 1px solid var(--line);
 }
 
+#jobs { scroll-margin-top: 6rem; }
+
 .header-inner {
   max-width: var(--page);
   margin: 0 auto;
@@ -137,6 +139,7 @@ a.btn,
 .actions button,
 .actions a.btn,
 .empty button,
+.job-bottom button,
 .service-shortcuts button {
   appearance: none;
   font: inherit;
@@ -159,11 +162,13 @@ a.btn,
 #account a:hover,
 .route-example button:hover,
 .actions button:hover,
-.empty button:hover {
+.empty button:hover,
+.job-bottom button:hover {
   background: var(--gap);
 }
 
 .btn-primary,
+a.btn-primary,
 #panel button.primary,
 #panel a.button.primary,
 .actions a.btn-primary,
@@ -175,6 +180,7 @@ button.primary {
 }
 
 .btn-primary:hover,
+a.btn-primary:hover,
 #panel button.primary:hover,
 #panel a.button.primary:hover,
 button.primary:hover {
@@ -193,6 +199,29 @@ button.primary:hover {
 }
 
 .btn-block { width: 100%; }
+
+.btn,
+button.btn,
+a.btn,
+.header-actions > button,
+.header-actions > a.btn,
+.actions a.btn,
+.actions button,
+.job-bottom button,
+#panel button,
+#panel a.button,
+.route-example button,
+.empty button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.job-bottom button {
+  flex: none;
+  padding: 0.55rem 0.9rem;
+}
 
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 
@@ -277,11 +306,21 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 }
 
 @media (max-width: 420px) {
-  .header-actions .btn,
-  .header-actions button {
-    font-size: 0.92rem;
-    padding: 0.45rem 0.55rem;
+  .header-actions {
+    max-width: none;
   }
+  .header-actions .btn,
+  .header-actions button,
+  .header-actions a.btn {
+    font-size: 0.9rem;
+    padding: 0.4rem 0.45rem;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 340px) {
+  .brand-text { font-size: 1.15rem; }
+  .header-inner { padding-left: 0.7rem; padding-right: 0.7rem; }
 }
 
 /* View switch */
@@ -799,6 +838,14 @@ h1 em {
 
 /* Footer links */
 .site-footer .footer-links { font-size: 0.92rem; }
+.site-footer .footer-links a,
+.site-footer .footer-contact a,
+.checkout-note a,
+.form-legal a {
+  padding: 0.35rem 0.15rem;
+  margin: -0.35rem -0.15rem;
+  line-height: 1.6;
+}
 .site-footer .footer-links a { color: var(--muted); }
 .site-footer .footer-links a:hover { color: var(--red-dark); }
 
