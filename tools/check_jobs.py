@@ -51,7 +51,7 @@ def check(data):
     if not isinstance(data, list):
         return ["jobs.json must be a list [ ... ] of jobs."]
     if not data:
-        problems.append("jobs.json has no jobs (the site would fall back to its built-in examples).")
+        problems.append("jobs.json has no jobs (the site would show an empty board).")
     seen = set()
     today = datetime.date.today()
     for i, job in enumerate(data, 1):
