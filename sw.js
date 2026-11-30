@@ -1,4 +1,4 @@
-const CACHE = "handhop-shell-v21";
+const CACHE = "handhop-shell-v22";
 const SHELL = [
   "./",
   "./index.html",
@@ -26,6 +26,8 @@ const SHELL = [
 
 const JOBS = "./jobs.json";
 const JOBS_PATH = new URL(JOBS, self.location).pathname;
+// The HandHop Crew app under ./app/ has its own service worker and caches; this one never touches it.
+const APP_PATH = new URL("./app/", self.location).pathname;
 
 self.addEventListener("install", (event) => {
   // Bypass the HTTP cache so a new cache version always starts from fresh files.
@@ -44,7 +46,8 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
-      const old = keys.filter((key) => key !== CACHE);
+      // Only this site's own old caches. Other caches on this origin (e.g. the app's hh-crew-shell-*) are left alone.
+      const old = keys.filter((key) => key.startsWith("handhop-shell-") && key !== CACHE);
       return Promise.all(old.map((key) => caches.delete(key)))
         .then(() => self.clients.claim())
         .then(() => {
@@ -76,6 +79,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith(APP_PATH)) return;
 
   if (url.pathname === JOBS_PATH) {
     // Network-first for the job board so new posts show up; the cached copy
