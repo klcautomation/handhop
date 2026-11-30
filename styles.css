@@ -115,8 +115,11 @@ a:hover { color: var(--red-dark); }
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   flex: none;
+  max-width: 58%;
 }
 
 #account { display: flex; align-items: center; }
@@ -208,6 +211,77 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 @media (min-width: 640px) {
   .banner img { max-height: 18rem; }
+}
+
+/* Free line */
+.free-line {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 0.85rem 1.1rem 0.15rem;
+  font-weight: 700;
+  font-size: 1.12rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.audience {
+  margin: 0 0 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.modal-title { min-width: 0; }
+
+#panel .form-subtitle,
+.modal-head .form-subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.example-note {
+  margin: -0.4rem 0 1rem;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+
+.example-badge {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0.08rem 0.4rem;
+  border: 1px solid var(--red);
+  color: var(--red);
+  letter-spacing: 0.06em;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  vertical-align: 0.05em;
+}
+
+.honey {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+#panel .form-success {
+  margin: 0 0 1rem;
+  font-size: 1.08rem;
+}
+
+@media (max-width: 420px) {
+  .header-actions .btn,
+  .header-actions button {
+    font-size: 0.92rem;
+    padding: 0.45rem 0.55rem;
+  }
 }
 
 /* View switch */
@@ -386,7 +460,7 @@ h1 em {
 .route-list span { color: var(--muted); font-size: 0.95rem; }
 
 .route-gap {
-  background: var(--paper);
+  background: #fff;
   margin: 0 -1.15rem;
   padding-left: 1.15rem !important;
   padding-right: 1.15rem !important;
@@ -437,11 +511,11 @@ h1 em {
   padding: 0.5rem 0.6rem;
   border: 1px solid #c9b8ab;
   border-radius: 3px;
-  background: var(--paper);
+  background: #fff;
   color: var(--ink);
 }
 
-#panel textarea { min-height: 6.5rem; resize: vertical; max-width: none; }
+#panel textarea { min-height: 4.5rem; resize: vertical; max-width: none; }
 
 .browse-tools { margin: 0.9rem 0 1.2rem; }
 
@@ -461,7 +535,7 @@ h1 em {
   font-size: 0.95rem;
   padding: 0.35rem 0.65rem;
   border: 1px solid var(--line);
-  background: var(--paper);
+  background: #fff;
   color: var(--ink);
   border-radius: 4px;
   cursor: pointer;
@@ -485,7 +559,7 @@ h1 em {
 .job-card {
   border: 1px solid var(--line);
   padding: 1rem 1.05rem 1.05rem;
-  background: var(--paper);
+  background: #fff;
 }
 
 .job-label {
@@ -722,25 +796,3 @@ h1 em {
 
 .review-block dt { margin-top: 0.5rem; }
 #panel .actions { flex-wrap: wrap; }
-
-/* Each side of the marketplace has its own palette. */
-:root[data-view="customer"] { --paper: #fff; }
-:root[data-view="contractor"] {
-  color-scheme: dark;
-  --paper: #202124;
-  --cream: #2b2d31;
-  --ink: #f7f5f1;
-  --muted: #c8c5c0;
-  --line: #54565c;
-  --gap: #37393e;
-  --red: #f1a68f;
-  --red-dark: #ffd0c1;
-}
-[data-view="contractor"] :is(.primary, .btn-primary, #panel .primary, .categories button[aria-pressed="true"]) {
-  color: #241713;
-}
-[data-view="contractor"] :is(select, input, textarea) {
-  background: var(--cream);
-  color: var(--ink);
-}
-.site-footer a { font-weight: 700; }

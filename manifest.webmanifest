@@ -2,7 +2,7 @@
   "id": "./",
   "name": "HandHop by KLC",
   "short_name": "HandHop",
-  "description": "Southern Indiana job board for local crews and for people who need a hand around the house.",
+  "description": "Southern Indiana job board for crews and for people who need a hand around the house.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

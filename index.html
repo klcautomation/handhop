@@ -9,14 +9,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="HandHop">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta property="og:title" content="HandHop by KLC">
-  <meta property="og:description" content="Try a sample nearby job or see how to request local help.">
-  <meta property="og:image" content="https://handhop.klcautomation.net/images/banner.jpg">
   <title>HandHop by KLC</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -28,8 +25,8 @@
         <span class="brand-text">HandHop <small>by KLC</small></span>
       </a>
       <div class="header-actions">
-        <button type="button" class="btn btn-quiet" data-action="post">Request help</button>
-        <nav id="account" aria-label="Account"></nav>
+        <button type="button" class="btn btn-quiet" data-action="join">Pick Up Jobs</button>
+        <button type="button" class="btn" data-action="post">Pick a Pro</button>
       </div>
     </div>
   </header>
@@ -39,6 +36,8 @@
       <img src="images/banner.jpg" width="1500" height="500" alt="HandHop: Pick a Pro, or pick up jobs. A Southern Indiana street at dusk, with a pickup truck parked at a porch.">
     </figure>
 
+    <p class="free-line">Free to join for contractors.</p>
+
     <div class="view-switch" role="group" aria-label="HandHop view">
       <button type="button" data-action="view-mode" data-id="contractor" aria-pressed="true" aria-controls="contractor-view">Contractor</button>
       <button type="button" data-action="view-mode" data-id="customer" aria-pressed="false" aria-controls="customer-view">Customer</button>
@@ -47,26 +46,27 @@
     <div class="market-hero" id="contractor-view">
       <section class="intro" aria-labelledby="heading">
         <p class="service-area">Southern Indiana</p>
+        <p class="audience">For contractors</p>
         <h1 id="heading">Find your crew’s <em>next job.</em></h1>
         <p class="intro-copy">See what needs doing nearby and pick a job that fits your day.</p>
         <div class="actions">
           <a class="btn btn-primary" href="#jobs">Find jobs</a>
-          <button type="button" class="btn" data-action="crew">Set up your crew</button>
+          <button type="button" class="btn" data-action="join">Pick Up Jobs</button>
         </div>
       </section>
       <aside class="route-example" aria-labelledby="route-title">
         <div class="route-header">
           <h2 id="route-title">Fill a gap in your day</h2>
-          <span>Interactive demo</span>
+          <span>Example</span>
         </div>
-        <ol class="route-list" aria-label="Sample crew schedule">
+        <ol class="route-list" aria-label="Example crew schedule">
           <li>
             <time>10:00 AM</time>
             <div><strong>Morning job</strong><span>Jeffersonville</span></div>
           </li>
           <li class="route-gap">
             <time>2:00 PM</time>
-            <div><strong>Two hours open</strong><span>Clarksville · Sample opening</span></div>
+            <div><strong>Two hours open</strong><span>Clarksville · Example opening</span></div>
           </li>
         </ol>
         <button type="button" class="btn btn-block" data-action="pilot-demo">Try the contractor demo</button>
@@ -76,10 +76,11 @@
     <div class="market-hero" id="customer-view" hidden>
       <section class="intro" aria-labelledby="customer-title">
         <p class="service-area">Southern Indiana</p>
+        <p class="audience">For homeowners and businesses</p>
         <h1 id="customer-title">Need a hand around the house?</h1>
-        <p class="intro-copy">Tell local crews what you need and when. Home or business, start with the job.</p>
+        <p class="intro-copy">Tell crews nearby what you need and when. Home or business, start with the job.</p>
         <div class="actions">
-          <button type="button" class="btn btn-primary" data-action="post">Request local help</button>
+          <button type="button" class="btn btn-primary" data-action="post">Pick a Pro</button>
         </div>
         <div class="service-shortcuts" role="group" aria-label="Request by service">
           <button type="button" data-action="post" data-id="Cleaning">Cleaning</button>
@@ -96,6 +97,7 @@
         <h2 id="jobs-title">Nearby jobs</h2>
         <span id="job-count" aria-live="polite"></span>
       </div>
+      <p class="example-note" id="example-note">Example jobs shown so you can see how it works.</p>
       <div id="location" class="location"></div>
       <div id="filters"></div>
       <div id="list" aria-live="polite">
@@ -106,9 +108,9 @@
     <section class="how" aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
       <ul>
-        <li>Browsing is open.</li>
-        <li>Posting a job, setting up a crew, or responding requires a sign-in.</li>
-        <li>Requests are reviewed before they appear on the board.</li>
+        <li>Browsing is open to everyone.</li>
+        <li>It is free to join for contractors.</li>
+        <li>We review Pick a Pro requests before they appear on the board.</li>
       </ul>
       <p class="towns-line">Towns currently listed: Jeffersonville, Clarksville, Sellersburg, New Albany, and Charlestown.</p>
       <p class="towns-line">Services on the board: cleaning, gutters, yard work, handyman work, and property maintenance.</p>
@@ -116,8 +118,8 @@
   </main>
 
   <footer class="site-footer">
-    <p>HandHop by KLC. A Southern Indiana job board for local crews and for people who need a hand around the house.</p>
-    <p class="install-hint">This demo uses sample jobs. <a href="https://klc-local-jobs.carr79267.chatgpt.site/">Open the live HandHop job board</a> to post a real request or set up your crew.</p>
+    <p>HandHop by KLC. A Southern Indiana job board for crews and for people who need a hand around the house.</p>
+    <p class="install-hint">On your phone, add this page to your home screen to install the app.</p>
   </footer>
 
   <dialog id="dialog" aria-labelledby="dialog-title">
