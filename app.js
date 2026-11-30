@@ -33,6 +33,12 @@
     description: "entry.1392224662",
     city: "entry.1521947753",
   };
+  // Pick a Pro also saves the request as a lead in the HandHop app (Jobs & Leads). Additive only:
+  // it runs alongside the Jobs-sheet send, never blocks it, and fails silently. The anon key is the
+  // public browser key (same one the /app/ uses); the database only lets it call hh_public_request.
+  const LEAD_RPC_URL = "https://qxyhgtzyvwzjdpreszvk.supabase.co/rest/v1/rpc/hh_public_request";
+  const LEAD_RPC_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4eWhndHp5dnd6amRwcmVzenZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNDY2NzMsImV4cCI6MjExMTYyMjY3M30.TcK_y0fzJZ_uiNqCGtNrVbz_XqlB-MuK5dPpAIA2u8c";
+  const LEAD_TIMEOUT_MS = 8000;
   const PRIVACY_NOTE =
     `<p class="form-legal wide">We use these details only to reply to you. See our <a href="/privacy/">Privacy policy</a> and <a href="/terms/">Terms</a>.</p>`;
   const SEND_ERROR = "We couldn’t send that just now. Please try again in a minute.";
@@ -413,6 +419,32 @@
     }
   }
 
+  function saveLead(payload) {
+    try {
+      if (typeof fetch !== "function") return;
+      const controller = "AbortController" in window ? new AbortController() : null;
+      const timer = window.setTimeout(() => controller && controller.abort(), LEAD_TIMEOUT_MS);
+      fetch(LEAD_RPC_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: LEAD_RPC_KEY,
+          Authorization: "Bearer " + LEAD_RPC_KEY,
+        },
+        signal: controller ? controller.signal : undefined,
+        body: JSON.stringify({
+          p_name: String(payload.Name || "").trim(),
+          p_contact: String(payload["Phone or email"] || "").trim(),
+          p_town: String(payload["Town or ZIP"] || "").trim(),
+          p_service: String(payload.Service || "").trim(),
+          p_details: String(payload["Job description"] || "").trim(),
+        }),
+      })
+        .catch(() => {})
+        .finally(() => window.clearTimeout(timer));
+    } catch {}
+  }
+
   function formValues(form) {
     const payload = {};
     for (const [key, value] of new FormData(form).entries()) {
@@ -503,6 +535,7 @@
         }
         const honey = String(payload._honey || "").trim();
         if (!honey) {
+          if (kind === "pick-a-pro") saveLead(payload);   // not awaited: never blocks or breaks the send below
           if (transport === "jobs-sheet") await sendJobsSheet(payload);
           else await sendCapture(payload);
         }
