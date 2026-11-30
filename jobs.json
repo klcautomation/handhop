@@ -1,0 +1,35 @@
+[
+  {
+    "id": "example-cleaning-clarksville",
+    "title": "Shower glass cleaning",
+    "category": "Cleaning",
+    "town": "Clarksville",
+    "when": "Tomorrow afternoon",
+    "budget": 120,
+    "posted": "2026-11-29",
+    "detail": "Clean the shower glass at a home in Clarksville. This is an example job, shown so you can see how the board works.",
+    "example": true
+  },
+  {
+    "id": "example-gutters-jeffersonville",
+    "title": "Gutter cleaning",
+    "category": "Gutters",
+    "town": "Jeffersonville",
+    "when": "This week",
+    "budget": null,
+    "posted": "2026-11-29",
+    "detail": "Clear the gutters at a house in Jeffersonville. This is an example job, shown so you can see how the board works.",
+    "example": true
+  },
+  {
+    "id": "example-yard-newalbany",
+    "title": "Leaf cleanup",
+    "category": "Yard work",
+    "town": "New Albany",
+    "when": "This weekend",
+    "budget": 80,
+    "posted": "2026-11-29",
+    "detail": "Rake and haul leaves from a yard in New Albany. This is an example job, shown so you can see how the board works.",
+    "example": true
+  }
+]

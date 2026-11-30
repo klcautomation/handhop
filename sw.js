@@ -1,4 +1,4 @@
-const CACHE = "handhop-shell-v8";
+const CACHE = "handhop-shell-v9";
 const SHELL = [
   "./",
   "./index.html",
@@ -15,11 +15,19 @@ const SHELL = [
   "./images/logo.png"
 ];
 
+const JOBS = "./jobs.json";
+const JOBS_PATH = new URL(JOBS, self.location).pathname;
+
 self.addEventListener("install", (event) => {
   // Bypass the HTTP cache so a new cache version always starts from fresh files.
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: "reload" }))))
+      .then((cache) =>
+        cache.addAll(SHELL.map((url) => new Request(url, { cache: "reload" }))).then(() =>
+          // Best effort: a missing jobs.json must never block the install.
+          cache.add(new Request(JOBS, { cache: "reload" })).catch(() => {})
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -59,6 +67,26 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  if (url.pathname === JOBS_PATH) {
+    // Network-first for the job board so new posts show up; the cached copy
+    // is only the offline fallback. If neither works, the app falls back to
+    // its built-in examples.
+    event.respondWith(
+      fetch(request.url, { cache: "no-cache", headers: { Accept: "application/json" } })
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(CACHE).then((cache) => cache.put(JOBS, copy)));
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.open(CACHE).then((cache) => cache.match(JOBS)).then((cached) => cached || Response.error())
+        )
+    );
+    return;
+  }
 
   if (isHtmlRequest(request)) {
     // Network-first for pages (revalidated, not from HTTP cache); cache is only the offline fallback.

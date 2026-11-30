@@ -21,6 +21,8 @@
   const CAPTURE_ENDPOINT = "https://formsubmit.co/ajax/" + encodeURIComponent(CAPTURE_EMAIL);
   const SEND_ERROR = "We couldn’t send that just now. Please try again in a minute.";
 
+  // Built-in copy of the example jobs. The board loads /jobs.json; these are
+  // shown only if jobs.json can't be loaded or has no usable jobs.
   const EXAMPLE_JOBS = [
     {
       id: "example-cleaning-clarksville",
@@ -57,10 +59,90 @@
     },
   ];
 
+  const JOBS_URL = "./jobs.json";
+  const JOBS_TIMEOUT_MS = 4000;
+  // Last line of defence; tools/check_jobs.py is the real gate before publishing.
+  const PRIVATE_TEXT = [
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,
+    /(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/,
+  ];
+
+  const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+
+  function postedTime(job) {
+    const t = Date.parse(job.posted || "");
+    return Number.isNaN(t) ? 0 : t;
+  }
+
+  // Map one jobs.json entry (title, category, town, when, budget in whole
+  // dollars or null, posted, example, optional id and detail) to a board job.
+  function toJob(raw, index) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const title = text(raw.title, 90);
+    const city = text(raw.town, 40);
+    if (!title || !city) return null;
+    const dollars = Number(raw.budget);
+    const job = {
+      id: text(raw.id, 80) || `job-${index + 1}`,
+      title,
+      city,
+      service: text(raw.category, 40) || "Other",
+      timing: text(raw.when, 60),
+      budget: raw.budget == null || raw.budget === "" || !Number.isFinite(dollars) || dollars <= 0 ? "" : Math.round(dollars * 100),
+      detail: text(raw.detail, 400),
+      posted: text(raw.posted, 30),
+      example: raw.example === true,
+    };
+    const all = [job.title, job.city, job.service, job.timing, job.detail].join(" ");
+    if (PRIVATE_TEXT.some((re) => re.test(all))) return null;
+    return job;
+  }
+
+  // Real jobs first (newest first), then examples in file order.
+  function orderJobs(jobs) {
+    const real = jobs.filter((j) => !j.example).sort((a, b) => postedTime(b) - postedTime(a));
+    return real.concat(jobs.filter((j) => j.example));
+  }
+
+  function parseJobs(data) {
+    const list = Array.isArray(data) ? data : data && Array.isArray(data.jobs) ? data.jobs : null;
+    if (!list) return null;
+    const seen = new Set();
+    const jobs = [];
+    list.forEach((raw, i) => {
+      const job = toJob(raw, i);
+      if (!job) return;
+      while (seen.has(job.id)) job.id += "-" + (i + 1);
+      seen.add(job.id);
+      jobs.push(job);
+    });
+    return jobs.length ? orderJobs(jobs) : null;
+  }
+
+  async function fetchJobs() {
+    const controller = "AbortController" in window ? new AbortController() : null;
+    const timer = window.setTimeout(() => controller && controller.abort(), JOBS_TIMEOUT_MS);
+    try {
+      // Network-first: revalidate with the server so new posts show up.
+      const response = await fetch(JOBS_URL, {
+        cache: "no-cache",
+        headers: { Accept: "application/json" },
+        signal: controller ? controller.signal : undefined,
+      });
+      if (!response.ok) return null;
+      return parseJobs(await response.json());
+    } catch {
+      return null;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
   const state = {
     towns: TOWNS,
     services: SERVICES,
     jobs: EXAMPLE_JOBS.slice(),
+    jobsLoaded: false,
   };
 
   let town = "All towns";
@@ -155,6 +237,10 @@
   }
 
   function renderJobs() {
+    if (!state.jobsLoaded) {
+      $("#list").innerHTML = '<p class="loading">Loading jobs…</p>';
+      return;
+    }
     const term = query.trim().toLowerCase();
     const jobs = state.jobs.filter(
       (j) =>
@@ -164,7 +250,7 @@
     );
     const note = $("#example-note");
     if (note) {
-      note.hidden = state.jobs.length === 0;
+      note.hidden = !state.jobs.some((j) => j.example);
     }
     $("#job-count").textContent = "";
     if (jobs.length) {
@@ -352,7 +438,7 @@
       `<div class="panel-body">` +
         (j.example ? `<p class="job-label"><span class="example-badge">Example</span> ${esc(j.service)}</p>` : `<p>${esc(j.city)} · ${esc(j.service)} · ${esc(cash(j.budget))}</p>`) +
         (j.example ? `<p>${esc(j.city)} · ${esc(cash(j.budget))}</p>` : "") +
-        `<p class="detail">${esc(j.detail)}</p>` +
+        (j.detail ? `<p class="detail">${esc(j.detail)}</p>` : "") +
         `<p>${esc(j.timing || "Timing to be arranged")}</p>` +
         exampleNote +
         action +
@@ -486,6 +572,24 @@
 
   render();
   openFromHash();
+
+  // Load the board from jobs.json; fall back to the built-in examples.
+  fetchJobs()
+    .then((jobs) => {
+      state.jobs = jobs || EXAMPLE_JOBS.slice();
+    })
+    .catch(() => {
+      state.jobs = EXAMPLE_JOBS.slice();
+    })
+    .then(() => {
+      state.jobsLoaded = true;
+      try {
+        renderJobs();
+      } catch {
+        state.jobs = EXAMPLE_JOBS.slice();
+        renderJobs();
+      }
+    });
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {
