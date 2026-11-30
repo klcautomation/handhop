@@ -213,7 +213,7 @@
 
     let pay = null;
     if (owner) { // P7: today + anything still unpaid; "see all" for the rest
-      const rows = sorted.filter((j) => j.status !== "cancelled" && j.date <= t && (j.date === t || (j.money && j.money.owed > 0)));
+      const rows = sorted.filter((j) => j.money && j.status !== "cancelled" && j.date <= t && (j.date === t || j.money.owed > 0))   /* N5: admins get money only on jobs that earn for them */;
       pay = h("section", { id: "payments" }, h("h2", {}, "Payment status"),
         rows.length ? h("ul", { class: "team" }, rows.map(payRow)) : h("p", { class: "empty" }, "Nothing due."),
         h("button", { class: "link", id: "pay-all", onclick: () => go("#/payments") }, "See all payments"));
@@ -348,7 +348,7 @@
     if (j.entries && j.entries.length) {
       const reversed = new Set(j.entries.filter((e) => e.kind === "reversal").map((e) => e.reverses));
       add(wrap, h("ul", { class: "team", id: "ledger" }, j.entries.map((e) => h("li", { "data-entry": e.id },
-        h("span", { class: "wrap-any" }, (e.kind === "payment" ? "Collected by " : e.kind === "refund" ? "Refund by " : "Correction (undo) · ") + short(nameOf(e.collectorId))),
+        h("span", { class: "wrap-any" }, (e.kind === "payment" ? "Collected by " : e.kind === "refund" ? "Refund by " : "Correction (undo) · ") + (e.collectorId ? short(nameOf(e.collectorId)) : "someone else")),
         h("span", {}, (e.kind === "payment" ? "" : "−") + C.fmtMoney(e.amount),
           e.kind !== "reversal" && !reversed.has(e.id) ? h("button", { class: "link", "data-reverse": e.id, onclick: (ev) => pay(j, { kind: "reversal", reverses: e.id }, ev.currentTarget, err) }, "Undo") : null,
           reversed.has(e.id) ? h("span", { class: "small muted" }, " undone") : null)))));
@@ -465,7 +465,9 @@
       const r = await client.write("createJob", [wsId, input], { mid, label: "New job · " + C.cleanText(f.customerName, 40) });
       if (r.error && r.error.code === "possible_duplicate") { busy(save, false); return showPossibleDup(r.error.current, mid, err); }
       if (settle(r, mid, err) === "error") return busy(save, false);
-      if (r.result && r.result.duplicate) { toast("Already on the board (same lead number). Opened it."); return go("#/job/" + encodeURIComponent(r.result.job.id)); }
+      if (r.result && r.result.duplicate) {
+        if (!r.result.job) { toast("Already on the board (same lead number). Nothing new was added."); return go("#/"); }
+        toast("Already on the board (same lead number). Opened it."); return go("#/job/" + encodeURIComponent(r.result.job.id)); }
       if (r.result) toast("Job saved");
       go("#/");
     } },
@@ -575,7 +577,7 @@
       btns.push(disc);
       const cur = op.error.current;
       const detail = c === "conflict" && cur ? "Now on the board: " + (STATUS_TXT[cur.status] || cur.status) + (cur.notes ? " · notes \"" + C.cleanText(cur.notes, 60) + "\"" : "")
-        : c === "possible_duplicate" && cur ? "Looks like: " + cur.customerName + " · " + fmtDay(cur.date) : null;
+        : c === "possible_duplicate" && cur && cur.customerName ? "Looks like: " + cur.customerName + " · " + fmtDay(cur.date) : null;
       return h("article", { class: "card", "data-op": op.id }, h("b", { class: "wrap-any" }, op.label), h("p", { class: "err" }, op.error.message),
         detail ? h("p", { class: "small wrap-any" }, detail) : null, h("div", { class: "row" }, btns));
     };

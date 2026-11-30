@@ -83,14 +83,30 @@
       // payments carry their own id inside args; everything else gets the op id as mutation id
       return op.method === "recordPayment" ? op.args : [...op.args, op.id];
     }
-    async flush() {
+    // N2: ONE flush at a time. Callers that arrive while a flush is running share it, and the running
+    // flush picks up their op (it re-reads the outbox every turn). Ops leave the outbox by id, never by position.
+    flush() {
+      if (this._inflight) { this._again = true; return this._inflight; }
+      const run = (async () => {
+        const all = []; let last;
+        try {
+          do { this._again = false; last = await this._flushOnce(); all.push(...last.results); } while (this._again && !last.stopped);
+        } finally { this._inflight = null; }
+        return { ...last, results: all };
+      })();
+      this._inflight = run;
+      return run;
+    }
+    _drop(name, id) { this._set(name, this._get(name).filter((o) => o.id !== id)); }
+    async _flushOnce() {
       const results = [];
       if (!this.online || !this.token || !this.userId) return { results, stopped: "offline" };
+      const tried = new Set();
       for (;;) {
-        const box = this.outbox; if (!box.length) break;
-        const op = box[0];
+        const op = this.outbox.find((o) => !tried.has(o.id)); if (!op) break;
+        tried.add(op.id);
         if (op.userId !== this.userId) { // never replay as someone else; park it, never drop it
-          box.shift(); this._set("hh-outbox", box);
+          this._drop("hh-outbox", op.id);
           const f = this.failed; f.push({ ...op, error: { code: "wrong_user", message: "Saved by a different person on this phone. Not sent.", current: null }, failedAt: Date.now() }); this._set("hh-failed", f);
           continue; }
         let res, err;
@@ -98,8 +114,8 @@
         catch (e) { err = e; }
         if (err && err.code === "network") return { results, stopped: "network" };
         if (err && err.code === "unauthenticated") { this.needsSignIn = true; this.token = null; this.kv.set("hh-session", ""); return { results, stopped: "signin" }; }
-        const b2 = this.outbox; b2.shift(); this._set("hh-outbox", b2);
-        if (res && res.possibleDuplicate) err = new AuthError("Looks like this job is already on the board", "possible_duplicate", { current: res.possibleDuplicate });
+        this._drop("hh-outbox", op.id);   // acked (or rejected): remove THIS op only
+        if (res && res.possibleDuplicate) err = new AuthError("Looks like this job is already on the board", "possible_duplicate", { current: typeof res.possibleDuplicate === "object" ? res.possibleDuplicate : null });
         if (err) {
           const f = this.failed; f.push({ ...op, error: { code: err.code, message: err.message, current: err.current || null }, failedAt: Date.now() }); this._set("hh-failed", f);
           results.push({ id: op.id, error: { code: err.code, message: err.message, current: err.current || null } });
@@ -113,7 +129,8 @@
       const op = f.splice(i, 1)[0]; this._set("hh-failed", f);
       const fresh = { id: op.id + "_r" + Date.now().toString(36), userId: op.userId, method: op.method, args: JSON.parse(JSON.stringify(op.args)), at: Date.now(), label: op.label, jobId: op.jobId };
       if (opts && opts.force) {
-        if (op.method === "updateJob" && fresh.args[1]) delete fresh.args[1].expectedVersion;           // "use mine"
+        // "use mine": re-send against the version the server just showed (the server requires a version)
+        if (op.method === "updateJob" && fresh.args[1]) { const v = op.error && op.error.current && op.error.current.version; if (Number.isInteger(v)) fresh.args[1].expectedVersion = v; }
         if (op.method === "createJob" && fresh.args[1]) fresh.args[1].confirmNew = true;                // "save anyway"
         if (op.method === "recordPayment" && fresh.args[1]) fresh.args[1].allowOver = true;
       }

@@ -54,11 +54,15 @@
     const s = String(v == null ? "" : v).replace(CTRL, "").replace(BIDI, "").trim();
     return Array.from(s).slice(0, max || 200).join("").trim(); // code points: never splits an emoji
   }
-  // Money in, integer cents out. Plain decimal only: no hex, exponent, sign, >2 decimals.
+  // Money in, integer cents out. Optional leading $, commas ONLY as thousands separators (1,200 ok; 1,0,0 no),
+  // up to 2 decimals. No hex, exponent, sign. Same rule as the database (hh_cents).
   function parseCents(v) {
     if (v == null || v === "") return null;
-    const s = typeof v === "number" ? String(v) : String(v).trim().replace(/^\$/, "").replace(/,/g, "");
-    if (!/^\d{1,7}(\.\d{1,2})?$/.test(s)) return NaN;
+    const t = typeof v === "number" ? String(v) : String(v).trim();
+    if (t === "") return null;
+    if (!/^\$?(\d{1,7}|\d{1,3}(,\d{3}){1,2})(\.\d{1,2})?$/.test(t)) return NaN;
+    const s = t.replace(/^\$/, "").replace(/,/g, "");
+    if (s.split(".")[0].length > 7) return NaN;
     const [w, f = ""] = s.split(".");
     return Number(w) * 100 + Number((f + "00").slice(0, 2));
   }
