@@ -6,7 +6,6 @@
   <meta name="description" content="Continue to HandHop founding-crew checkout. 90-day free trial, then $49/mo.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#99331F">
-  <meta http-equiv="refresh" content="0; url=https://buy.stripe.com/dRm00dbTlax81IsgKfes009">
   <title>Founding crew checkout · HandHop by KLC</title>
   <link rel="canonical" href="https://handhop.klcautomation.net/checkout/founding/">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -32,9 +31,11 @@
   <main id="main" class="page">
     <div class="page-body">
       <h1>Join as a founding crew</h1>
-      <p class="lead">You’ll continue to a secure checkout card form. No charge during the 90-day trial. After the trial, founding crews lock in $49/mo for as long as they stay subscribed. No per-lead fees. Homeowners stay free.</p>
+      <p class="lead" id="lead">You’ll continue to a secure checkout card form. No charge during the 90-day trial. After the trial, founding crews lock in $49/mo for as long as they stay subscribed. No per-lead fees. Homeowners stay free.</p>
       <p>By continuing to checkout you agree to our <a href="/terms/">Terms</a>.</p>
-      <p class="actions"><a class="btn btn-primary" href="https://buy.stripe.com/dRm00dbTlax81IsgKfes009" rel="noopener"> Continue to checkout</a></p>
+      <p class="actions" id="actions">
+        <a class="btn btn-primary" id="continue" href="/join/?next=founding">Continue to checkout</a>
+      </p>
       <p>If nothing happens, use the button above. You can also go <a href="/">back to HandHop</a>.</p>
     </div>
   </main>
@@ -44,5 +45,26 @@
     <p class="footer-contact">Questions? Email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
     <p class="footer-links"><a href="/privacy/">Privacy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
   </footer>
+  <script>
+    (function () {
+      var STRIPE = 'https://buy.stripe.com/dRm00dbTlax81IsgKfes009';
+      var PLAN = 'founding';
+      var ws = new URLSearchParams(location.search).get("ws") || "";
+      var btn = document.getElementById("continue");
+      var lead = document.getElementById("lead");
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ws)) {
+        var dest = STRIPE + (STRIPE.indexOf("?") >= 0 ? "&" : "?") + "client_reference_id=" + encodeURIComponent(ws);
+        btn.setAttribute("href", dest);
+        btn.setAttribute("rel", "noopener");
+        btn.textContent = 'Continue to checkout';
+        lead.textContent = 'You’ll continue to a secure checkout card form. No charge during the 90-day trial. After the trial, founding crews lock in $49/mo for as long as they stay subscribed. No per-lead fees. Homeowners stay free.';
+        location.replace(dest);
+      } else {
+        btn.setAttribute("href", "/join/?next=" + PLAN);
+        btn.textContent = "Create your login first";
+        lead.textContent = "Create your HandHop login, then continue to checkout so your trial is tied to your workspace.";
+      }
+    })();
+  </script>
 </body>
 </html>
