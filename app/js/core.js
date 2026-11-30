@@ -174,7 +174,50 @@
     return "https://maps.apple.com/?daddr=" + encodeURIComponent(q || "") + "&dirflg=d";
   }
 
+
+  // ---------- Jobs & Leads list (#/list): pure filters, run on the phone over the cached listJobs result ----------
+  const LIST_STATUS = { new: ["new"], scheduled: ["scheduled", "on_the_way", "in_progress"], done: ["done"], closed: ["cancelled", "declined"] };
+  const LIST_PRESETS = ["today", "this_week", "next_week", "past_30", "custom"];
+  const isDay = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
+  function zipOf(address) { const m = String(address || "").match(/\b\d{5}\b/g); return m ? m[m.length - 1] : ""; }
+  function weekStart(day) { const dow = new Date(day + "T12:00:00Z").getUTCDay(); return addDays(day, -((dow + 6) % 7)); } // Monday
+  // today = Louisville day string (louDay). Returns { from, to } inclusive.
+  function listRange(preset, today, from, to) {
+    if (preset === "today") return { from: today, to: today };
+    if (preset === "next_week") { const m = addDays(weekStart(today), 7); return { from: m, to: addDays(m, 6) }; }
+    if (preset === "past_30") return { from: addDays(today, -29), to: today };
+    if (preset === "custom") {
+      let a = isDay(from) ? from : "", b = isDay(to) ? to : "";
+      if (!a && !b) return { from: today, to: today };
+      if (!a) a = b; if (!b) b = a; if (a > b) [a, b] = [b, a];
+      return { from: a, to: b };
+    }
+    const m = weekStart(today); return { from: m, to: addDays(m, 6) }; // this_week (default)
+  }
+  function listStatusOk(status, groups) { return (groups || []).some((g) => (LIST_STATUS[g] || []).includes(status)); }
+  function listSearchOk(j, q) {
+    q = String(q || "").trim().toLowerCase(); if (!q) return true;
+    const digits = q.replace(/\D/g, "");
+    const hay = [j.customerName, j.customerPhone, j.service, j.address].map((x) => String(x || "").toLowerCase()).join(" \n ");
+    return hay.includes(q) || (digits.length >= 3 && String(j.customerPhone || "").replace(/\D/g, "").includes(digits));
+  }
+  // opts: { range:{from,to}, statuses:[group], zips:[zip or "none"] (empty = all), q }
+  // Returns { rows, zipCounts: [{zip, n}] (ZIPs in the date range; n honours status + search, not the ZIP pick), noZip }
+  function filterJobsList(jobs, opts) {
+    const r = opts.range, inDate = (jobs || []).filter((j) => isDay(j.date) && j.date >= r.from && j.date <= r.to);
+    const pre = inDate.filter((j) => listStatusOk(j.status, opts.statuses) && listSearchOk(j, opts.q));
+    const counts = new Map(); let noZip = 0;
+    for (const j of inDate) { const z = zipOf(j.address); if (z && !counts.has(z)) counts.set(z, 0); }
+    for (const j of pre) { const z = zipOf(j.address); if (z) counts.set(z, (counts.get(z) || 0) + 1); else noZip++; }
+    const pick = opts.zips || [];
+    const rows = pre.filter((j) => !pick.length || pick.includes(zipOf(j.address) || "none"))
+      .sort((a, b) => (a.date + " " + (a.start || "")).localeCompare(b.date + " " + (b.start || "")) || String(a.customerName).localeCompare(String(b.customerName)));
+    const zipCounts = [...counts.entries()].map(([zip, n]) => ({ zip, n })).sort((a, b) => b.n - a.n || a.zip.localeCompare(b.zip));
+    return { rows, zipCounts, noZip };
+  }
+  function mapUrl(address) { return "https://maps.google.com/?q=" + encodeURIComponent(String(address || "")); }
   return { TZ, SOURCES, STATUSES, PERMS, memberRole, can, canReadEarnings, requiresSubscription, cleanText, parseCents, fmtMoney,
     louDay, addDays, normPhone, realLeadRef, leadKey, similarKey, notificationKey, signed, earnerOf, jobMoney, summary,
-    validLatLng, distanceMiles, navUrl };
+    validLatLng, distanceMiles, navUrl,
+    LIST_STATUS, LIST_PRESETS, zipOf, weekStart, listRange, listStatusOk, listSearchOk, filterJobsList, mapUrl };
 });

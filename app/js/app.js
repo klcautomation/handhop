@@ -23,7 +23,7 @@
   const client = new window.HHSync.LocalClient(server, kv, { online: navigator.onLine });
   let me = null, ws = null, wsId = null, here = null, lastRouteDay = null;
   const today = () => C.louDay(Date.now());
-  const STATUS_TXT = { scheduled: "Scheduled", on_the_way: "On the way", in_progress: "Working", done: "Done", cancelled: "Cancelled" };
+  const STATUS_TXT = { new: "New lead", declined: "Declined", scheduled: "Scheduled", on_the_way: "On the way", in_progress: "Working", done: "Done", cancelled: "Cancelled" };
   const TAG_TXT = { paid: "Paid", unpaid: "Unpaid", partial: "Part paid", overpaid: "Overpaid", refunded: "Refunded", "no charge": "No charge" };
   const BUMPS = ["updateJob", "recordPayment", "addPhoto", "assignJob"]; // ops that raise the job version
 
@@ -195,7 +195,8 @@
       h("button", { id: "q-new", onclick: () => go("#/new") }, "+ New job"),
       h("button", { id: "q-near", onclick: () => go("#/near") }, "Jobs near me"),
       h("button", { id: "q-exp", onclick: () => go("#/expense") }, "Add expense"),
-      h("button", { id: "q-alerts", onclick: () => go("#/alerts") }, "Alerts" + (unseen ? " (" + unseen + ")" : "")));
+      h("button", { id: "q-alerts", onclick: () => go("#/alerts") }, "Alerts" + (unseen ? " (" + unseen + ")" : "")),
+      h("button", { id: "q-list", class: "wide", onclick: () => go("#/list") }, "Jobs & Leads"));
 
     const section = (id, title, list, empty, extra) => h("section", { id }, h("h2", {}, title), extra || null, list.map(jobCard),
       !list.length && !(extra && extra.length) ? h("p", { class: "empty" }, empty) : null);
@@ -514,6 +515,87 @@
     locate(() => render(), (m) => { render(); list.prepend(h("p", { class: "err", id: "geo-err" }, m)); });
   }
 
+
+  // ---------- Jobs & Leads (#/list): date + ZIP + status + search, filtered on the phone from the cached list ----------
+  const LIST_PRESET_TXT = { today: "Today", this_week: "This week", next_week: "Next week", past_30: "Past 30 days", custom: "Custom" };
+  const LIST_STATUS_TXT = { new: "New leads", scheduled: "Scheduled", done: "Done", closed: "Closed" };
+  const LIST_DEFAULT = () => ({ preset: "this_week", from: "", to: "", statuses: ["new", "scheduled"], zips: [], favs: [] });
+  function listPrefsKey() { return "hh-list:" + (me && me.id); }
+  function loadListPrefs() {
+    const d = LIST_DEFAULT();
+    try {
+      const v = JSON.parse(kv.get(listPrefsKey()) || "null"); if (!v || typeof v !== "object") return d;
+      const zipOk = (z) => z === "none" || /^\d{5}$/.test(z), arr = (a) => Array.isArray(a) ? a.map(String) : [];
+      return { preset: C.LIST_PRESETS.includes(v.preset) ? v.preset : d.preset, from: /^\d{4}-\d{2}-\d{2}$/.test(v.from || "") ? v.from : "", to: /^\d{4}-\d{2}-\d{2}$/.test(v.to || "") ? v.to : "",
+        statuses: arr(v.statuses).filter((x) => x in C.LIST_STATUS), zips: arr(v.zips).filter(zipOk).slice(0, 20), favs: arr(v.favs).filter((z) => /^\d{5}$/.test(z)).slice(0, 20) };
+    } catch (e) { return d; }
+  }
+  function saveListPrefs(p) { try { kv.set(listPrefsKey(), JSON.stringify({ preset: p.preset, from: p.from, to: p.to, statuses: p.statuses, zips: p.zips, favs: p.favs })); } catch (e) { /* private mode / full: filters just aren't remembered */ } }
+  function fmtShort(d) { return new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
+  function chip(label, on, attrs) { return h("button", Object.assign({ type: "button", class: "chip" + (on ? " on" : ""), "aria-pressed": String(!!on) }, attrs), label); }
+  async function viewList() {
+    const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
+    const P = loadListPrefs(); let q = "";
+    const dateRow = h("div", { class: "chips", id: "list-dates", role: "group", "aria-label": "Dates" });
+    const custom = h("div", { class: "row", id: "list-custom" });
+    const zipRow = h("div", { class: "chips", id: "list-zips", role: "group", "aria-label": "ZIP codes" });
+    const statusRow = h("div", { class: "chips", id: "list-status", role: "group", "aria-label": "Status" });
+    const count = h("p", { class: "count", id: "list-count", "aria-live": "polite" });
+    const results = h("div", { id: "list-results" });
+    const search = h("input", { id: "list-search", type: "search", placeholder: "Search name, phone, job, address", autocomplete: "off", "aria-label": "Search" });
+    search.addEventListener("input", () => { q = search.value; render(); });
+    const zipIn = h("input", { id: "list-zip-in", inputmode: "numeric", maxlength: 5, placeholder: "ZIP", "aria-label": "Add a favorite ZIP" });
+    const zipErr = h("p", { class: "err small", id: "list-zip-err", role: "alert" });
+    const addZip = h("button", { type: "button", id: "list-zip-add", onclick: () => {
+      const z = zipIn.value.trim(); zipErr.textContent = "";
+      if (!/^\d{5}$/.test(z)) { zipErr.textContent = "Type a 5-digit ZIP."; return; }
+      if (!P.favs.includes(z)) P.favs.push(z); if (!P.zips.includes(z)) P.zips.push(z); zipIn.value = ""; saveListPrefs(P); render();
+    } }, "+ ZIP");
+    const from = h("input", { id: "list-from", type: "date", value: P.from, "aria-label": "From" });
+    const to = h("input", { id: "list-to", type: "date", value: P.to, "aria-label": "To" });
+    const onDate = () => { P.from = from.value; P.to = to.value; saveListPrefs(P); render(); };
+    from.addEventListener("change", onDate); to.addEventListener("change", onDate);
+    custom.append(h("label", { class: "inline" }, "From", from), h("label", { class: "inline" }, "To", to));
+    const toggle = (arr, v) => { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); };
+    function render() {
+      const range = C.listRange(P.preset, today(), P.from, P.to);
+      const res = C.filterJobsList(jobs, { range, statuses: P.statuses, zips: P.zips, q });
+      dateRow.replaceChildren(...C.LIST_PRESETS.map((k) => chip(LIST_PRESET_TXT[k], P.preset === k, { "data-preset": k, onclick: () => { P.preset = k; saveListPrefs(P); render(); } })));
+      custom.hidden = P.preset !== "custom";
+      const seen = new Map(res.zipCounts.map((x) => [x.zip, x.n]));
+      const zips = [...P.favs.filter((z) => !seen.has(z)).map((z) => ({ zip: z, n: 0 })), ...res.zipCounts];
+      zips.sort((a, b) => (P.favs.includes(b.zip) - P.favs.includes(a.zip)) || b.n - a.n || a.zip.localeCompare(b.zip));
+      zipRow.replaceChildren(chip("All", !P.zips.length, { "data-zip": "all", onclick: () => { P.zips = []; saveListPrefs(P); render(); } }),
+        ...zips.map(({ zip, n }) => chip((P.favs.includes(zip) ? "★ " : "") + zip + " (" + n + ")", P.zips.includes(zip), { "data-zip": zip, onclick: () => { toggle(P.zips, zip); saveListPrefs(P); render(); } })),
+        res.noZip || P.zips.includes("none") ? chip("No ZIP (" + res.noZip + ")", P.zips.includes("none"), { "data-zip": "none", onclick: () => { toggle(P.zips, "none"); saveListPrefs(P); render(); } }) : null);
+      statusRow.replaceChildren(...Object.keys(C.LIST_STATUS).map((g) => chip(LIST_STATUS_TXT[g], P.statuses.includes(g), { "data-status": g, onclick: () => { toggle(P.statuses, g); saveListPrefs(P); render(); } })));
+      const zipTxt = P.zips.length ? P.zips.map((z) => z === "none" ? "No ZIP" : z).join(", ") : "All ZIPs";
+      const dateTxt = range.from === range.to ? fmtShort(range.from) : fmtShort(range.from) + " – " + fmtShort(range.to);
+      count.textContent = res.rows.length + (res.rows.length === 1 ? " job" : " jobs") + " · " + zipTxt + " · " + dateTxt;
+      if (!jobs.length) return results.replaceChildren(h("p", { class: "empty", id: "list-empty" }, "No jobs or leads yet."));
+      if (!P.statuses.length) return results.replaceChildren(h("p", { class: "empty", id: "list-empty" }, "Pick at least one status above."));
+      if (!res.rows.length) return results.replaceChildren(h("p", { class: "empty", id: "list-empty" }, "Nothing matches. Try another date range, ZIP or status."),
+        h("button", { type: "button", class: "block", id: "list-reset", onclick: () => { const d = LIST_DEFAULT(); Object.assign(P, d, { favs: P.favs }); q = ""; search.value = ""; from.value = ""; to.value = ""; saveListPrefs(P); render(); } }, "Reset filters"));
+      results.replaceChildren(...res.rows.map(listRow));
+    }
+    show(back(), syncBar(), h("h1", { id: "list-title" }, "Jobs & Leads"),
+      h("h2", { class: "sub" }, "Dates"), dateRow, custom,
+      h("h2", { class: "sub" }, "ZIP"), zipRow, h("div", { class: "zip-add" }, zipIn, addZip), zipErr,
+      h("h2", { class: "sub" }, "Status"), statusRow, search, count, results, bottomBar());
+    render();
+  }
+  function listRow(j) {
+    const card = jobCard(j);
+    card.classList.add("tappable");
+    card.addEventListener("click", (e) => { if (e.target.closest("a, button")) return; go("#/job/" + encodeURIComponent(j.id)); });
+    const when = card.querySelector(".when"); if (when) when.textContent = fmtDay(j.date) + " · " + when.textContent;
+    card.querySelectorAll(".tag").forEach((t) => { if (t.textContent && Object.values(TAG_TXT).includes(t.textContent)) t.remove(); }); // no money on this list
+    add(card, h("div", { class: "actions list-links" },
+      j.customerPhone && C.normPhone(j.customerPhone) ? h("a", { class: "btn", "data-act": "call", href: "tel:" + C.normPhone(j.customerPhone), "aria-label": "Call " + j.customerPhone }, "Call") : null,
+      j.address ? h("a", { class: "btn", "data-act": "map", href: C.mapUrl(j.address), target: "_blank", rel: "noopener" }, "Map") : null));
+    return card;
+  }
+
   // ---------- expense ----------
   function viewExpense() {
     const err = inlineErr("exp-err"); const mid = window.HHSync.rid("m_");
@@ -627,6 +709,7 @@
       if (r === "job" && a) return await viewJob(a);
       if (r === "new") return viewNew();
       if (r === "near") return await viewNear();
+      if (r === "list") return await viewList();
       if (r === "expense") return viewExpense();
       if (r === "money") return await viewMoney(a, b === "week");
       if (r === "payments") return await viewPayments();
