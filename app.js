@@ -37,7 +37,7 @@
   // it runs alongside the Jobs-sheet send, never blocks it, and fails silently. The anon key is the
   // public browser key (same one the /app/ uses); the database only lets it call hh_public_request.
   const LEAD_RPC_URL = "https://qxyhgtzyvwzjdpreszvk.supabase.co/rest/v1/rpc/hh_public_request";
-  const LEAD_RPC_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4eWhndHp5dnd6amRwcmVzenZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNDY2NzMsImV4cCI6MjExMTYyMjY3M30.TcK_y0fzJZ_uiNqCGtNrVbz_XqlB-MuK5dPpAIA2u8c";
+  const LEAD_RPC_KEY = "sb_publishable_T_SN-bIc6ZPVczlbVlIvGg_C53uDkGU";
   const LEAD_TIMEOUT_MS = 8000;
   const PRIVACY_NOTE =
     `<p class="form-legal wide">We use these details only to reply to you. See our <a href="/privacy/">Privacy policy</a> and <a href="/terms/">Terms</a>.</p>`;
