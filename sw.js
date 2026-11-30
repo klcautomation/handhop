@@ -1,4 +1,4 @@
-const CACHE = "handhop-shell-v10";
+const CACHE = "handhop-shell-v11";
 const SHELL = [
   "./",
   "./index.html",
@@ -12,7 +12,11 @@ const SHELL = [
   "./icons/apple-touch-icon.png",
   "./icons/favicon-32.png",
   "./images/banner.jpg",
-  "./images/logo.png"
+  "./images/logo.png",
+  "./favicon.ico",
+  "./privacy/",
+  "./terms/",
+  "./thanks/"
 ];
 
 const JOBS = "./jobs.json";
