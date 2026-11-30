@@ -187,7 +187,7 @@
     $("#list").innerHTML =
       `<div class="empty"><h3>${nonePosted ? "No jobs on the board yet" : "No jobs match this view"}</h3>` +
       `<p>${nonePosted
-        ? "Nothing is listed right now. It is free to join for contractors, so you can be ready when work opens up."
+        ? "Nothing is listed right now. Contractors: try it free for 90 days, so you can be ready when work opens up."
         : "Try another town or service, or pick a pro."}</p>` +
       button("Pick a Pro", "post", "", "primary") +
       " " +
@@ -281,7 +281,7 @@
         input("Town or ZIP", "Town or ZIP", "", "text", true, 40) +
         select("Trade", "What kind of work do you do?", state.services, state.services[0]) +
         honeyField() +
-        `<p class="notice wide">Free to join for contractors. We’ll review your sign-up and get back to you.</p>` +
+        `<p class="notice wide">Contractors: try it free for 90 days. We’ll review your sign-up and get back to you.</p>` +
         `</div><p class="error" role="alert"></p>` +
         `<button class="primary" type="submit">Send sign-up</button></form>`,
       "For contractors"
@@ -316,7 +316,7 @@
         select("Service", "What kind of help?", state.services, category) +
         textarea("Job description", "What needs doing?", 600) +
         honeyField() +
-        `<p class="notice wide">We’ll review your request and get back to you.</p>` +
+        `<p class="notice wide">Always free for homeowners. Post what you need, no cost. We’ll review your request and get back to you.</p>` +
         `</div><p class="error" role="alert"></p>` +
         `<button class="primary" type="submit">Send request</button></form>`,
       "For homeowners and businesses"
@@ -342,7 +342,7 @@
     const j = state.jobs.find((x) => x.id === id);
     if (!j) return;
     const exampleNote = j.example
-      ? `<p class="notice">This is an example job, shown so you can see how the board works. If you want work like this, you can pick up jobs — it is free to join for contractors.</p>`
+      ? `<p class="notice">This is an example job, shown so you can see how the board works. If you want work like this, you can pick up jobs — try it free for 90 days.</p>`
       : "";
     const action = j.example
       ? button("Pick Up Jobs", "join", "", "primary")
