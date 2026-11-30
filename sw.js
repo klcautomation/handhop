@@ -1,4 +1,4 @@
-const CACHE = "handhop-shell-v7";
+const CACHE = "handhop-shell-v8";
 const SHELL = [
   "./",
   "./index.html",
@@ -16,35 +16,84 @@ const SHELL = [
 ];
 
 self.addEventListener("install", (event) => {
+  // Bypass the HTTP cache so a new cache version always starts from fresh files.
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))
-    ).then(() => self.clients.claim())
+    caches.keys().then((keys) => {
+      const old = keys.filter((key) => key !== CACHE);
+      return Promise.all(old.map((key) => caches.delete(key)))
+        .then(() => self.clients.claim())
+        .then(() => {
+          // Upgrading from an older cache: reload open pages once so they are
+          // not left showing the old cached page. Not awaited on purpose: the
+          // reload's fetch can't be handled until activation has finished.
+          if (old.length > 0) reloadOpenPages();
+        });
+    })
   );
 });
 
+function reloadOpenPages() {
+  self.clients.matchAll({ type: "window" }).then((clients) => {
+    clients.forEach((client) => {
+      client.navigate(client.url).catch(() => {});
+    });
+  });
+}
+
+function isHtmlRequest(request) {
+  if (request.mode === "navigate") return true;
+  const accept = request.headers.get("accept") || "";
+  return accept.includes("text/html");
+}
+
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request)
-        .then((response) => response)
-        .catch(() => {
-          if (event.request.mode === "navigate") {
-            return caches.match("./index.html");
+  if (isHtmlRequest(request)) {
+    // Network-first for pages (revalidated, not from HTTP cache); cache is only the offline fallback.
+    event.respondWith(
+      fetch(request, { cache: "no-cache" })
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
           }
-          return undefined;
-        });
-    })
+          return response;
+        })
+        .catch(() =>
+          caches.match(request).then((cached) => cached || caches.match("./index.html"))
+        )
+    );
+    return;
+  }
+
+  // Static assets: serve from cache, refresh in the background.
+  event.respondWith(
+    caches.open(CACHE).then((cache) =>
+      cache.match(request).then((cached) => {
+        const network = fetch(request)
+          .then((response) => {
+            if (response && response.ok) cache.put(request, response.clone());
+            return response;
+          })
+          .catch(() => undefined);
+        if (cached) {
+          event.waitUntil(network);
+          return cached;
+        }
+        return network.then((response) => response || Response.error());
+      })
+    )
   );
 });
