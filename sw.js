@@ -1,4 +1,4 @@
-const CACHE = "handhop-shell-v12";
+const CACHE = "handhop-shell-v14";
 const SHELL = [
   "./",
   "./index.html",
@@ -16,7 +16,8 @@ const SHELL = [
   "./favicon.ico",
   "./privacy/",
   "./terms/",
-  "./thanks/"
+  "./thanks/",
+  "./404.html"
 ];
 
 const JOBS = "./jobs.json";
