@@ -80,6 +80,8 @@
   const SEND_TIMEOUT_MS = 30000;
   const DUPLICATE_WINDOW_MS = 2 * 60 * 1000;
   const REQUEST_SENT = "Thanks, your request was sent. If you don’t hear back within a day, email handhop@klcautomation.net.";
+  const CONTACT_SENT = "Thanks, we got your details. We’ll be in touch. This doesn’t start your free trial. Use Start 90-day free trial for that.";
+  const sentMessage = (kind) => (kind === "contractor-contact" ? CONTACT_SENT : REQUEST_SENT);
   const SENDING_LABEL = "Sending…";
   const OFFLINE_ERROR = "You’re offline. Check your connection and try again.";
   // Last line of defence; tools/check_jobs.py is the real gate before publishing.
@@ -444,13 +446,13 @@
     } catch {}
   }
 
-  function paintRequestSent() {
+  function paintRequestSent(kind) {
     const dialog = $("#dialog");
     const panel = dialog ? dialog.querySelector("#panel") : $("#panel");
     if (!dialog || !panel) return;
     panel.innerHTML =
       `<div class="modal-head"><div class="modal-title"><h2 id="dialog-title">Request sent</h2></div>${button("Close", "close")}</div>` +
-      `<div class="panel-body"><p class="form-success">${esc(REQUEST_SENT)}</p>${button("Close", "close", "", "primary")}</div>`;
+      `<div class="panel-body"><p class="form-success">${esc(sentMessage(kind))}</p>${button("Close", "close", "", "primary")}</div>`;
     dialog.dataset.state = "sent";
     if (!dialog.open) dialog.showModal();
     const heading = panel.querySelector("h2");
@@ -460,12 +462,12 @@
     }
   }
 
-  function showRequestSent() {
-    paintRequestSent();
+  function showRequestSent(kind) {
+    paintRequestSent(kind);
     // Re-apply only if something immediately puts the form back (hash, reset, or a late paint).
     const again = () => {
       const dialog = $("#dialog");
-      if (dialog && dialog.dataset.state === "sent" && !dialog.querySelector(".form-success")) paintRequestSent();
+      if (dialog && dialog.dataset.state === "sent" && !dialog.querySelector(".form-success")) paintRequestSent(kind);
     };
     requestAnimationFrame(again);
     window.setTimeout(again, 0);
@@ -489,7 +491,7 @@
       const submitBtn = form.querySelector("[type='submit']");
       const key = sendKey(kind, payload);
       if (recentlySent(key)) {
-        showRequestSent();
+        showRequestSent(kind);
         return;
       }
       const idleLabel = submitBtn.textContent;
@@ -507,7 +509,7 @@
         markSent(key);
         rememberSubmission(kind, payload);
         submitBtn.disabled = true;
-        showRequestSent();
+        showRequestSent(kind);
       } catch (err) {
         if (!form.isConnected) return;
         errorEl.textContent = (err && err.message) || SEND_ERROR;
