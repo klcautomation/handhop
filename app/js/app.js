@@ -768,6 +768,33 @@
   }
   function viewNotFound() { show(back(), h("h1", { id: "not-found" }, "Job not found"), h("p", {}, "That link doesn't match anything you can see."), h("button", { class: "primary block", onclick: () => go("#/") }, "Go to today")); }
 
+
+  function workspaceAccessAllowed(w, membership) {
+    if (membership && membership.accessAllowed === true) return true;
+    if (membership && membership.accessAllowed === false && !(w && (w.accessAllowed || (w.billing && w.billing.exempt)))) return false;
+    if (!w) return membership ? membership.accessAllowed !== false : false;
+    if (w.accessAllowed === true) return true;
+    const b = w.billing || {};
+    if (b.exempt || b.founder) return true;
+    const st = b.status || membership && membership.billingStatus;
+    return st === "trialing" || st === "active";
+  }
+  function checkoutUrl(plan, wsId) {
+    return "https://handhop.klcautomation.net/checkout/" + (plan === "founding" ? "founding" : "contractor") + "/?ws=" + encodeURIComponent(wsId);
+  }
+  function viewPaywall(w) {
+    const id = (w && w.id) || wsId;
+    show(
+      h("h1", { id: "paywall-title" }, "Start your trial to use HandHop"),
+      h("p", {}, "Your login is ready. Start the 90-day free trial to see jobs and leads."),
+      h("p", {}, h("a", { class: "primary block", id: "paywall-trial", href: checkoutUrl("contractor", id) }, "Start 90-day free trial")),
+      h("p", {}, h("a", { class: "block", id: "paywall-founding", href: checkoutUrl("founding", id) }, "Join as a founding crew, $49/mo")),
+      h("p", { class: "muted" }, "By continuing to checkout you agree to our Terms. After the trial, the plan is $99/mo, or $49/mo for founding crews."),
+      me.memberships && me.memberships.length > 1 ? h("p", {}, h("button", { class: "link", onclick: () => go("#/ws") }, "Switch workspace")) : null,
+      h("p", {}, h("button", { class: "link", onclick: () => signOut() }, "Sign out"))
+    );
+  }
+
   // ---------- router ----------
   async function route() {
     try {
@@ -776,7 +803,7 @@
       if (!me) me = await client.me().catch((e) => { if (e && e.code === "network") return null; throw e; });
       if (!me) return viewLogin(client.needsSignIn ? "Please sign in again." : "");
       if (me.mustSetPassword) return viewSetPassword("required");
-      if (!me.memberships.length) return show(h("h1", {}, "No workspace yet"), h("p", {}, "Ask your owner to add you."), h("button", { class: "link", onclick: () => signOut() }, "Sign out"));
+      if (!me.memberships.length) return show(h("h1", {}, "No workspace yet"), h("p", {}, "Ask your owner to add you. If you just signed up, open the newest email link, or create your login at HandHop."), h("p", {}, h("a", { class: "primary block", href: "https://handhop.klcautomation.net/join/" }, "Create your login")), h("button", { class: "link", onclick: () => signOut() }, "Sign out"));
       const saved = kv.get("hh-ws:" + me.id);
       const pick = me.memberships.find((m) => m.workspaceId === saved) || me.memberships[0];
       if (!ws || ws.id !== pick.workspaceId) { wsId = pick.workspaceId; ws = await client.call("workspace", wsId); }
@@ -784,6 +811,8 @@
       try { parts = (location.hash.replace(/^#\/?/, "") || "").split("/").map((p) => decodeURIComponent(p)); }
       catch (e) { return viewNotFound(); } // bad %-encoding in a link
       const [r, a, b] = parts;
+      if (r === "ws") return viewWorkspaces();
+      if (!workspaceAccessAllowed(ws, pick)) return viewPaywall(ws);
       if (!r) return await viewDashboard();
       if (r === "job" && a) return await viewJob(a, b === "accept");
       if (r === "new") return viewNew();
@@ -796,11 +825,11 @@
       if (r === "attention") return viewAttention();
       if (r === "leads") return await viewLeads();
       if (r === "admin") return await viewAdmin();
-      if (r === "ws") return viewWorkspaces();
       return viewNotFound();
     } catch (e) {
       if (e && e.code === "unauthenticated") { me = null; return viewLogin("Please sign in again."); }
       if (e && e.code === "network") return viewOffline();
+      if (e && e.code === "payment_required") return viewPaywall(ws);
       if (e && e.code === "forbidden") return viewNotFound();
       show(h("h1", { id: "error-screen" }, "Something went wrong"), h("p", {}, "Your saved changes are safe on this phone."), h("button", { class: "primary block", onclick: () => go("#/") }, "Go to today"));
     }

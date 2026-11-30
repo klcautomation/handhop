@@ -10,7 +10,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   class BackendError extends Error { constructor(m, code, extra) { super(m); this.code = code; if (extra) Object.assign(this, extra); } }
-  const CODES = ["forbidden", "invalid", "conflict", "overpay", "step_up", "unauthenticated"];
+  const CODES = ["forbidden", "invalid", "conflict", "overpay", "step_up", "unauthenticated", "payment_required", "exists"];
   const NET = () => new BackendError("No signal. Saved on this phone and will send when you're back online.", "network");
 
   class SupabaseServer {
@@ -142,6 +142,11 @@
       return { token: SupabaseServer._pack(s, t.em) };
     }
     // ---- reads ----
+    registerContractor(token, name, services, towns, termsAccepted) {
+      return this._rpc(token, "hh_register_contractor", {
+        p_name: name, p_services: services || [], p_towns: towns || [], p_terms_accepted: !!termsAccepted
+      });
+    }
     workspace(token, ws) { return this._rpc(token, "hh_workspace", { ws }); }
     listJobs(token, ws) { return this._rpc(token, "hh_list_jobs", { ws }); }
     getJob(token, id) { return this._rpc(token, "hh_get_job", { job: id }); }
