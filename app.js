@@ -994,6 +994,18 @@
     return null;
   }
 
+  function fmtDisplayPhone(p) {
+    if (p == null) return "";
+    const raw = String(p).trim();
+    if (!raw || raw === "undefined" || raw === "null") return "";
+    const d = raw.replace(/\D/g, "");
+    if (!d) return "";
+    let n = d;
+    if (n.length === 11 && n.charAt(0) === "1") n = n.slice(1);
+    if (n.length === 10) return "(" + n.slice(0, 3) + ") " + n.slice(3, 6) + "-" + n.slice(6);
+    return raw;
+  }
+
   function isKlcFrontDesk(raw) {
     const d = String(raw || "").replace(/\D/g, "");
     const n = (d.length === 11 && d.charAt(0) === "1") ? d.slice(1) : d;
@@ -1115,9 +1127,11 @@
     const phone = (slot.allow_call || slot.allow_text) ? slotPhone(slot.contact_phone) : null;
     const idAttr = UUID_RE.test(String(slot.id || "")) ? esc(String(slot.id)) : "";
     let actions = "";
+    const shownPhone = phone ? fmtDisplayPhone(slot.contact_phone) : "";
     if (slot.allow_call && phone) {
       const tap = idAttr ? ' data-slot-id="' + idAttr + '" data-slot-tap="call"' : "";
-      actions += '<a class="btn" href="tel:' + esc(phone) + '"' + tap + ">" + t("Call now") + "</a>";
+      const callLabel = shownPhone ? t("Call now") + " " + shownPhone : t("Call now");
+      actions += '<a class="btn" href="tel:' + esc(phone) + '"' + tap + ">" + esc(callLabel) + "</a>";
     }
     if (slot.allow_text && phone) {
       const sms = slotSmsHref(slot.contact_phone, { when: slot.when, window: slot.window, area: slot.area });
@@ -1138,6 +1152,7 @@
         '<p class="open-slot-copy">' + esc(slot.description) + "</p>" +
         '<p class="open-slot-badge">' + esc(verifiedBadge(slot.completed_jobs_count)) + "</p>" +
         (ratingLine(slot) ? '<p class="open-slot-rating">' + esc(ratingLine(slot)) + "</p>" : "") +
+        (shownPhone ? '<p class="open-slot-phone">' + esc(shownPhone) + "</p>" : "") +
         codeNote +
         '<div class="open-slot-actions">' + actions + "</div>" +
       "</article>"

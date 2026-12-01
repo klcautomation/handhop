@@ -61,6 +61,19 @@
   function short(n) { return String(n).replace(/ \(TEST.*?\)/, ""); }
   function fmtTime(time) { if (!time) return ""; const [H, M] = time.split(":").map(Number); return ((H + 11) % 12 + 1) + ":" + String(M).padStart(2, "0") + (H < 12 ? " " + t("AM") : " " + t("PM")); }
   function fmtDay(d) { return new Date(d + "T12:00:00").toLocaleDateString(loc(), { weekday: "short", month: "short", day: "numeric" }); }
+  function displayPhone(p) { return C.fmtDisplayPhone(p); }
+  function phoneLine(p, tag) {
+    const shown = displayPhone(p);
+    if (!shown) return null;
+    return h(tag || "div", { class: "meta wrap-any phone-line", "data-contact": "phone" }, shown);
+  }
+  function callBtn(phone, attrs) {
+    const shown = displayPhone(phone);
+    const digits = C.normPhone(phone);
+    if (!shown || !digits) return null;
+    const text = t("Call") + " " + shown;
+    return h("a", Object.assign({ class: "btn btn-call", href: "tel:" + digits, "aria-label": text }, attrs || {}), text);
+  }
   function can(action, job) { return C.can(me, action, wsId, job); }
   function inlineErr(id) { return h("p", { class: "err", id, role: "alert" }); }
   async function guard(fn) {
@@ -288,20 +301,23 @@
       h("div", { class: "when" }, (j.start ? fmtTime(j.start) : t("Any time")) + " · " + j.service),
       h("div", { class: "cust wrap-any" }, j.customerName),
       h("div", { class: "meta wrap-any" }, j.address || t("No address")),
+      phoneLine(j.customerPhone),
       h("div", { class: "meta" }, "Assigned: " + short(nameOf(j.assignedTo))), tags,
       h("div", { class: "actions" },
         h("button", { class: "primary", onclick: () => go("#/job/" + encodeURIComponent(j.id)) }, t("Open")),
-        j.address || j.lat != null ? h("a", { class: "btn", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions") : null));
+        j.address || j.lat != null ? h("a", { class: "btn", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions") : null,
+        callBtn(j.customerPhone)));
   }
   function leadCard(j) {
     return h("article", { class: "card job lead", "data-lead": j.id },
       h("div", { class: "when" }, j.source + " lead · " + fmtDay(j.date)),
       h("div", { class: "cust wrap-any" }, j.customerName),
       h("div", { class: "meta wrap-any" }, (j.service || t("No job description")) + (j.address ? " · " + j.address : "")),
+      phoneLine(j.customerPhone),
       h("span", { class: "tag lead" }, statusLabel(j.status)),
       h("div", { class: "actions" },
         h("button", { class: "primary", onclick: () => go("#/job/" + encodeURIComponent(j.id)) }, t("Open lead")),
-        j.customerPhone ? h("a", { class: "btn", href: "tel:" + C.normPhone(j.customerPhone) }, t("Call")) : null));
+        callBtn(j.customerPhone)));
   }
   function relPublicTime(iso) {
     const ms = Date.parse(iso);
@@ -447,9 +463,10 @@
       h("p", { class: "muted wrap-any" }, j.service + " · " + fmtDay(j.date) + (j.start ? " · " + fmtTime(j.start) : "")),
       pend.length ? h("p", { class: "tag pending", id: "job-pending" }, pend.length + " change" + (pend.length > 1 ? "s" : "") + " · Pending sync") : null,
       h("p", { class: "wrap-any" }, j.address || t("No address")),
+      displayPhone(j.customerPhone) ? h("p", { class: "wrap-any phone-line", id: "cust-phone", "data-contact": "phone" }, t("Phone") + ": " + displayPhone(j.customerPhone)) : null,
       h("div", { class: "row" },
         j.address || j.lat != null ? h("a", { class: "btn", id: "nav-link", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions") : null,
-        j.customerPhone ? h("a", { class: "btn", href: "tel:" + C.normPhone(j.customerPhone) }, t("Call")) : null),
+        callBtn(j.customerPhone)),
       j.customerEmail ? h("p", { class: "small wrap-any", id: "cust-email" }, "Email: " + j.customerEmail) : null,
       h("p", { class: "small muted" }, "Source: " + j.source + (j.externalRef ? " · Lead " + j.externalRef : "") + " · Assigned: " + nameOf(j.assignedTo)),
       err];
@@ -764,9 +781,12 @@
     card.addEventListener("click", (e) => { if (e.target.closest("a, button")) return; go("#/job/" + encodeURIComponent(j.id)); });
     const when = card.querySelector(".when"); if (when) when.textContent = fmtDay(j.date) + " · " + when.textContent;
     card.querySelectorAll(".tag").forEach((t) => { if (t.textContent && Object.values(TAG_TXT).includes(t.textContent)) t.remove(); }); // no money on this list
-    add(card, h("div", { class: "actions list-links" },
-      j.customerPhone && C.normPhone(j.customerPhone) ? h("a", { class: "btn", "data-act": "call", href: "tel:" + C.normPhone(j.customerPhone), "aria-label": "Call " + j.customerPhone }, t("Call")) : null,
-      j.address ? h("a", { class: "btn", "data-act": "map", href: C.mapUrl(j.address), target: "_blank", rel: "noopener" }, "Map") : null));
+    if (j.address) {
+      const actions = card.querySelector(".actions");
+      const map = h("a", { class: "btn", "data-act": "map", href: C.mapUrl(j.address), target: "_blank", rel: "noopener" }, "Map");
+      if (actions) actions.append(map);
+      else add(card, h("div", { class: "actions list-links" }, map));
+    }
     if (C.isLead(j) && can("lead:decide")) add(card, leadButtons(j));
     return card;
   }
@@ -1184,12 +1204,14 @@
     if (mine) {
       if (r.customerName) lines.push(h("p", { class: "meta wrap-any", "data-contact": "name" }, r.customerName));
       if (r.customerEmail) lines.push(h("p", { class: "meta wrap-any" }, h("a", { href: "mailto:" + r.customerEmail }, r.customerEmail)));
-      if (r.customerPhone) lines.push(h("p", { class: "meta wrap-any", "data-contact": "phone" }, telHref(r.customerPhone) ? h("a", { href: telHref(r.customerPhone) }, r.customerPhone) : r.customerPhone));
+      const shownPhone = displayPhone(r.customerPhone);
+      if (shownPhone) lines.push(h("p", { class: "meta wrap-any phone-line", "data-contact": "phone" }, telHref(r.customerPhone) ? h("a", { href: telHref(r.customerPhone) }, shownPhone) : shownPhone));
       if (r.streetAddress) lines.push(h("p", { class: "meta wrap-any", "data-contact": "street" }, r.streetAddress));
       lines.push(requestPhoto(r));
       if (telHref(r.customerPhone) || textHomeownerHref(r)) {
+        const callLabel = shownPhone ? t("Call") + " " + shownPhone : t("Call");
         lines.push(h("div", { class: "row request-contact-actions" },
-          telHref(r.customerPhone) ? h("a", { class: "btn", id: "req-call-" + r.id, href: telHref(r.customerPhone) }, t("Call")) : null,
+          telHref(r.customerPhone) ? h("a", { class: "btn btn-call", id: "req-call-" + r.id, href: telHref(r.customerPhone), "aria-label": callLabel }, callLabel) : null,
           textHomeownerHref(r) ? h("a", { class: "btn", id: "req-text-" + r.id, href: textHomeownerHref(r) }, "Text homeowner") : null
         ));
       }

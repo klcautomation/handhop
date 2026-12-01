@@ -584,6 +584,13 @@ h1 em {
   font-size: 0.98rem;
   font-weight: 650;
 }
+.open-slot-phone {
+  margin: 0 0 0.7rem;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 1.08rem;
+  letter-spacing: 0.01em;
+}
 .open-slot-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.15rem; }
 .open-slot-actions .btn { margin: 0; }
 

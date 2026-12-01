@@ -87,6 +87,20 @@
 
   // ---- Dedupe ---------------------------------------------------------------
   function normPhone(p) { return String(p || "").replace(/\D/g, "").slice(-10); }
+  // Pretty phone for on-screen display. 10-digit (or 1+10) numbers become
+  // (812) 555-1234. Anything else with digits is shown trimmed, as entered.
+  // Missing, null, or punctuation-only values return "" (never "undefined").
+  function fmtDisplayPhone(p) {
+    if (p == null) return "";
+    const raw = String(p).trim();
+    if (!raw || raw === "undefined" || raw === "null") return "";
+    const d = raw.replace(/\D/g, "");
+    if (!d) return "";
+    let n = d;
+    if (n.length === 11 && n.charAt(0) === "1") n = n.slice(1);
+    if (n.length === 10) return "(" + n.slice(0, 3) + ") " + n.slice(3, 6) + "-" + n.slice(6);
+    return raw;
+  }
   function normText(s) {
     return String(s || "").toLowerCase().replace(/\b(street)\b/g, "st").replace(/\b(avenue)\b/g, "ave")
       .replace(/\b(road)\b/g, "rd").replace(/\b(drive)\b/g, "dr").replace(/[^a-z0-9]/g, "");
@@ -232,7 +246,7 @@
   }
   function mapUrl(address) { return "https://maps.google.com/?q=" + encodeURIComponent(String(address || "")); }
   return { TZ, SOURCES, STATUSES, LEAD_STATUSES, isLead, PERMS, memberRole, can, canReadEarnings, requiresSubscription, cleanText, parseCents, fmtMoney,
-    louDay, addDays, normPhone, realLeadRef, leadKey, similarKey, notificationKey, signed, earnerOf, jobMoney, summary,
+    louDay, addDays, normPhone, fmtDisplayPhone, realLeadRef, leadKey, similarKey, notificationKey, signed, earnerOf, jobMoney, summary,
     validLatLng, distanceMiles, navUrl,
     LIST_STATUS, LIST_PRESETS, zipOf, weekStart, listRange, listStatusOk, listSearchOk, filterJobsList, mapUrl };
 });
