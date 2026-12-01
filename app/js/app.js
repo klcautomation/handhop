@@ -351,6 +351,7 @@
           h("button", { class: "primary", id: "signout-force", onclick: () => signOut(true) }, "Sign out anyway")));
       $app.prepend(box); window.scrollTo(0, 0); return;
     }
+    stopIncomingAlerts();
     me = null; ws = null; wsId = null; location.hash = "#/"; route();
   }
 
@@ -828,6 +829,14 @@
     if (n >= 1) return "Verified local crew · " + n + " completed job" + (n === 1 ? "" : "s");
     return "Local crew · Verified";
   }
+  function ratingLine(s) {
+    const countRaw = s && (s.reviewCount != null ? s.reviewCount : s.review_count);
+    const avgRaw = s && (s.reviewAvg != null ? s.reviewAvg : s.review_avg);
+    const count = parseInt(countRaw, 10);
+    const avg = avgRaw == null || avgRaw === "" ? NaN : parseFloat(avgRaw);
+    if (!(count >= 1) || !Number.isFinite(avg)) return "";
+    return "★ " + avg.toFixed(1) + " · " + count + (count === 1 ? " review" : " reviews");
+  }
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text).then(() => true).catch(() => copyFallback(text));
@@ -959,6 +968,7 @@
         h("div", { class: "cust wrap-any" }, slotAreaLine(s)),
         refLine,
         h("p", { class: "meta slot-verified", "data-verified": s.id }, verifiedBadge(count)),
+        ratingLine(s) ? h("p", { class: "meta slot-rating", "data-rating": s.id }, ratingLine(s)) : null,
         s.note ? h("p", { class: "meta wrap-any" }, s.note) : null,
         h("p", { class: "meta slot-taps", "data-taps": s.id }, slotTapLine(s)),
         badges.length ? h("div", {}, badges) : null,
@@ -1003,7 +1013,7 @@
     return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? fmtDay(day) : "";
   }
   function requestStatusLabel(status) {
-    return ({ pending_review: "Needs review", approved: "On the board", claimed: "Booked", closed: "Passed" })[status] || status;
+    return ({ pending_review: "Needs review", approved: "On the board", claimed: "Booked", completed: "Completed", closed: "Passed" })[status] || status;
   }
   function telHref(phone) {
     const d = String(phone || "").replace(/\D/g, "");
@@ -1066,13 +1076,20 @@
       if (settle(res, mid, err) === "error") return busy(btn, false, "Pass");
       toast("Passed"); route();
     } }, "Pass") : null;
-    const release = can("request:release") && mine ? h("button", { type: "button", id: "req-release-" + r.id, onclick: async (e) => {
+    const release = can("request:release") && mine && r.status === "claimed" ? h("button", { type: "button", id: "req-release-" + r.id, onclick: async (e) => {
       const btn = e.currentTarget; busy(btn, true, "Releasing…");
       const mid = window.HHSync.rid("m_");
       const res = await client.write("releaseJobRequest", [wsId, r.id], { mid, label: "Release back to pool" });
-      if (settle(res, mid, err) === "error") return busy(btn, false, "Release back to pool");
+      if (settle(res, mid, err) === "error") return busy(btn, false, "Release back to the pool");
       toast("Released back to the pool"); route();
     } }, "Release back to pool") : null;
+    const complete = canAct && mine && r.status === "claimed" ? h("button", { class: "primary", type: "button", id: "req-complete-" + r.id, onclick: async (e) => {
+      const btn = e.currentTarget; busy(btn, true, "Saving…");
+      const mid = window.HHSync.rid("m_");
+      const res = await client.write("completeJobRequest", [wsId, r.id], { mid, label: "Mark completed" });
+      if (settle(res, mid, err) === "error") return busy(btn, false, "Mark completed");
+      toast("Marked completed"); route();
+    } }, "Mark completed") : null;
     const slot = r.sourceSlot;
     const slotLine = slot ? [fmtStamp(slot.date), slot.area, slot.window].filter(Boolean).join(" · ") : "";
     const lines = [
@@ -1081,7 +1098,7 @@
       h("p", { class: "meta wrap-any" }, [r.townOrZip, r.timing, r.budgetNote].filter(Boolean).join(" · ")),
       r.description ? h("p", { class: "meta wrap-any", "data-desc": "1" }, r.description) : null,
       slotLine ? h("span", { class: "tag slot-badge" }, "Open slot · " + slotLine) : null,
-      h("span", { class: "tag" }, requestStatusLabel(r.status)),
+      h("span", { class: "tag" + (r.status === "completed" ? " completed" : "") }, requestStatusLabel(r.status)),
     ];
     if (mine) {
       if (r.customerName) lines.push(h("p", { class: "meta wrap-any", "data-contact": "name" }, r.customerName));
@@ -1095,7 +1112,7 @@
           textHomeownerHref(r) ? h("a", { class: "btn", id: "req-text-" + r.id, href: textHomeownerHref(r) }, "Text homeowner") : null
         ));
       }
-      lines.push(h("div", { class: "actions request-actions" }, release));
+      lines.push(h("div", { class: "actions request-actions" }, complete, release));
     } else {
       if (r.hasPhoto) {
         lines.push(h("p", { class: "meta", "data-photo-note": "1" }, "Photo attached — unlocks when you book"));
@@ -1127,6 +1144,9 @@
       h("label", { for: "alert-email" }, "Alert email"),
       emailInput,
       h("div", { class: "actions alert-actions" }, saveAlerts),
+      h("div", { class: "chime-row", id: "alert-chime-row" },
+        h("button", { type: "button", id: "alert-chime-toggle", "aria-pressed": isChimeOn() ? "true" : "false", onclick: onChimeToggle }, chimeToggleLabel()),
+        h("button", { type: "button", id: "alert-chime-test", onclick: () => playAlertChime(true) }, "Test chime")),
       savedNote,
       alertErr);
     const loadPrefs = () => client.call("getCrewAlertPrefs", wsId).then((prefs) => {
@@ -1160,6 +1180,173 @@
       h("section", { id: "incoming-requests" },
         ordered.length ? ordered.map((r) => requestCard(r, err))
           : h("p", { class: "empty", id: "requests-empty" }, "No incoming requests right now.")));
+    if (incomingFocusId) {
+      const card = document.querySelector('[data-request="' + incomingFocusId + '"]');
+      incomingFocusId = null;
+      if (card && card.scrollIntoView) card.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+  }
+
+
+  // ---------- in-app incoming job-request alerts (free, no email/SMS key) ----------
+  const CHIME_KEY = "hh-alert-chime";
+  let incomingPollTimer = 0;
+  let incomingPollBusy = false;
+  let incomingSeen = new Set();
+  let incomingSeenWs = null;
+  let incomingFocusId = null;
+  let incomingAudio = null;
+
+  function isUnclaimedIncoming(r) {
+    return !!(r && !r.claimedByWorkspaceId && (r.status === "pending_review" || r.status === "approved"));
+  }
+  function seenStorageKey(id) { return "hh-seen-requests:" + (id || ""); }
+  function seenReadyKey(id) { return "hh-seen-requests-ready:" + (id || ""); }
+  function loadIncomingSeen(id) {
+    incomingSeen = new Set();
+    incomingSeenWs = id || null;
+    try {
+      const raw = sessionStorage.getItem(seenStorageKey(id));
+      if (raw) JSON.parse(raw).forEach((x) => incomingSeen.add(String(x)));
+    } catch (e) { incomingSeen = new Set(); }
+  }
+  function saveIncomingSeen() {
+    if (!incomingSeenWs) return;
+    try { sessionStorage.setItem(seenStorageKey(incomingSeenWs), JSON.stringify([...incomingSeen])); } catch (e) {}
+  }
+  function markSeenReady() {
+    if (!incomingSeenWs) return;
+    try { sessionStorage.setItem(seenReadyKey(incomingSeenWs), "1"); } catch (e) {}
+  }
+  function isSeenReady() {
+    try { return sessionStorage.getItem(seenReadyKey(incomingSeenWs)) === "1"; } catch (e) { return false; }
+  }
+  function isChimeOn() {
+    try { return localStorage.getItem(CHIME_KEY) !== "off"; } catch (e) { return true; }
+  }
+  function setChimeOn(on) {
+    try { localStorage.setItem(CHIME_KEY, on ? "on" : "off"); } catch (e) {}
+  }
+  function chimeToggleLabel() { return isChimeOn() ? "Alert chime: On" : "Alert chime: Off"; }
+  function onChimeToggle() {
+    setChimeOn(!isChimeOn());
+    const btn = document.getElementById("alert-chime-toggle");
+    if (btn) {
+      btn.textContent = chimeToggleLabel();
+      btn.setAttribute("aria-pressed", isChimeOn() ? "true" : "false");
+    }
+    const bannerBtn = document.getElementById("incoming-alert-chime");
+    if (bannerBtn) bannerBtn.textContent = chimeToggleLabel();
+  }
+  function playAlertChime(force) {
+    if (!force && !isChimeOn()) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!incomingAudio) incomingAudio = new Ctx();
+      const ctx = incomingAudio;
+      if (ctx.state === "suspended") ctx.resume();
+      const tone = (freq, start, dur) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(freq, start);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.exponentialRampToValueAtTime(0.07, start + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(start);
+        o.stop(start + dur + 0.02);
+      };
+      const now = ctx.currentTime;
+      tone(660, now, 0.16);
+      tone(880, now + 0.14, 0.2);
+    } catch (e) { /* autoplay or Web Audio unavailable */ }
+  }
+  function ensureIncomingBanner() {
+    let el = document.getElementById("incoming-alert");
+    if (el) return el;
+    el = h("div", { id: "incoming-alert", class: "incoming-alert", hidden: true, role: "status", "aria-live": "polite" },
+      h("p", { class: "incoming-alert-text", id: "incoming-alert-text" }),
+      h("div", { class: "incoming-alert-actions" },
+        h("button", { type: "button", class: "primary", id: "incoming-alert-view" }, "View & claim"),
+        h("button", { type: "button", id: "incoming-alert-chime", onclick: onChimeToggle }, chimeToggleLabel()),
+        h("button", { type: "button", class: "incoming-alert-dismiss", id: "incoming-alert-dismiss", "aria-label": "Dismiss" }, "×")));
+    document.body.appendChild(el);
+    el.querySelector("#incoming-alert-view").addEventListener("click", () => {
+      const id = el.dataset.requestId || "";
+      hideIncomingBanner();
+      if (id) incomingFocusId = id;
+      go("#/requests");
+    });
+    el.querySelector("#incoming-alert-dismiss").addEventListener("click", hideIncomingBanner);
+    return el;
+  }
+  function hideIncomingBanner() {
+    const el = document.getElementById("incoming-alert");
+    if (el) { el.hidden = true; el.removeAttribute("data-request-id"); }
+  }
+  function showIncomingBanner(r) {
+    const el = ensureIncomingBanner();
+    const title = (r && (r.title || r.category)) || "Job request";
+    const place = (r && r.townOrZip) || "";
+    const line = "Incoming job request nearby: " + title + (place ? " · " + place : "") + " — claim first";
+    const text = document.getElementById("incoming-alert-text");
+    if (text) text.textContent = line;
+    const chimeBtn = document.getElementById("incoming-alert-chime");
+    if (chimeBtn) {
+      chimeBtn.textContent = chimeToggleLabel();
+      chimeBtn.setAttribute("aria-pressed", isChimeOn() ? "true" : "false");
+    }
+    el.dataset.requestId = r && r.id ? String(r.id) : "";
+    el.hidden = false;
+  }
+  async function pollIncomingRequests() {
+    if (incomingPollBusy) return;
+    if (!me || !wsId || !client.token || !client.online) return;
+    if (!can("request:read")) return;
+    if (document.visibilityState && document.visibilityState !== "visible") return;
+    incomingPollBusy = true;
+    try {
+      if (incomingSeenWs !== wsId) loadIncomingSeen(wsId);
+      const res = await client.call("listJobRequests", wsId);
+      const list = Array.isArray(res) ? res : [];
+      const open = list.filter(isUnclaimedIncoming);
+      const ready = isSeenReady();
+      const fresh = [];
+      open.forEach((r) => {
+        const id = String(r.id || "");
+        if (!id) return;
+        if (!incomingSeen.has(id)) {
+          if (ready) fresh.push(r);
+          incomingSeen.add(id);
+        }
+      });
+      markSeenReady();
+      saveIncomingSeen();
+      if (fresh.length) {
+        const newest = fresh.slice().sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))[0];
+        showIncomingBanner(newest);
+        playAlertChime(false);
+      }
+    } catch (e) {
+      /* stay quiet — never interrupt the crew app */
+    } finally {
+      incomingPollBusy = false;
+    }
+  }
+  function stopIncomingAlerts() {
+    if (incomingPollTimer) { clearInterval(incomingPollTimer); incomingPollTimer = 0; }
+    incomingPollBusy = false;
+    hideIncomingBanner();
+  }
+  function startIncomingAlerts() {
+    if (!me || !wsId || !can("request:read")) { stopIncomingAlerts(); return; }
+    if (incomingSeenWs !== wsId) loadIncomingSeen(wsId);
+    ensureIncomingBanner();
+    if (!incomingPollTimer) incomingPollTimer = setInterval(pollIncomingRequests, 25000);
+    pollIncomingRequests();
   }
 
   // ---------- router ----------
@@ -1168,7 +1355,7 @@
       lastRouteDay = today();
       const link = bootLink || takeLink(); bootLink = null; if (link) return await handleLink(link);
       if (!me) me = await client.me().catch((e) => { if (e && e.code === "network") return null; throw e; });
-      if (!me) return viewLogin(client.needsSignIn ? "Please sign in again." : "");
+      if (!me) { stopIncomingAlerts(); return viewLogin(client.needsSignIn ? "Please sign in again." : ""); }
       if (me.mustSetPassword) return viewSetPassword("required");
       if (!me.memberships.length) return show(h("h1", {}, "No workspace yet"), h("p", {}, "Ask your owner to add you. If you just signed up, open the newest email link, or create your login at HandHop."), h("p", {}, h("a", { class: "primary block", href: "https://handhop.klcautomation.net/join/" }, "Create your login")), h("button", { class: "link", onclick: () => signOut() }, "Sign out"));
       const saved = kv.get("hh-ws:" + me.id);
@@ -1180,6 +1367,7 @@
       const [r, a, b] = parts;
       if (r === "ws") return viewWorkspaces();
       if (!workspaceAccessAllowed(ws, pick)) return viewPaywall(ws);
+      startIncomingAlerts();
       if (!r) return await viewDashboard();
       if (r === "job" && a) return await viewJob(a, b === "accept");
       if (r === "new") return viewNew();
@@ -1209,7 +1397,8 @@
   window.addEventListener("online", async () => { client.online = true; await syncNow(); route(); });
   window.addEventListener("offline", () => { client.online = false; route(); });
   window.addEventListener("hashchange", route);
-  document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible") { await syncNow(); route(); } });
+  document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible") { await syncNow(); pollIncomingRequests(); route(); } });
+  window.addEventListener("focus", () => { pollIncomingRequests(); });
   setInterval(async () => { const changed = await syncNow(); if (changed || today() !== lastRouteDay) { if (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) route(); } }, 30000);
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
   (async () => { if (B && B.ready) await B.ready; await syncNow(); route(); })();

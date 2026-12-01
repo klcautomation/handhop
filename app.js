@@ -942,6 +942,18 @@
       contact_phone: (allowCall || allowText) ? (row.contact_phone || row.contactPhone || "") : "",
       slot_code: slotCodeOf(row),
       completed_jobs_count: Math.max(0, parseInt(row.completed_jobs_count != null ? row.completed_jobs_count : (row.completedJobsCount || 0), 10) || 0),
+      review_count: (function () {
+        const raw = row.review_count != null ? row.review_count : row.reviewCount;
+        if (raw == null || raw === "") return 0;
+        const n = parseInt(raw, 10);
+        return Number.isFinite(n) && n > 0 ? n : 0;
+      })(),
+      review_avg: (function () {
+        const raw = row.review_avg != null ? row.review_avg : row.reviewAvg;
+        if (raw == null || raw === "") return null;
+        const n = parseFloat(raw);
+        return Number.isFinite(n) ? n : null;
+      })(),
       cta: row.cta || "Grab this afternoon slot",
       href: UUID_RE.test(String(row.id || ""))
         ? (SLOT_HREF + "?slot=" + String(row.id).toLowerCase())
@@ -991,6 +1003,15 @@
     return "Local crew · Verified";
   }
 
+  function ratingLine(slot) {
+    const count = slot && slot.review_count;
+    const avg = slot && slot.review_avg;
+    if (!(count >= 1) || avg == null || !Number.isFinite(Number(avg))) return "";
+    const stars = "★ " + Number(avg).toFixed(1);
+    const word = count === 1 ? "review" : "reviews";
+    return stars + " · " + count + " " + word;
+  }
+
   function slotArticle(slot) {
     const areaLine = slotAreaLine(slot);
     const meta = [slot.when, areaLine, slot.window].map(function (x) { return esc(x); }).join(" · ");
@@ -1021,6 +1042,7 @@
         '<p class="open-slot-meta">' + meta + "</p>" +
         '<p class="open-slot-copy">' + esc(slot.description) + "</p>" +
         '<p class="open-slot-badge">' + esc(verifiedBadge(slot.completed_jobs_count)) + "</p>" +
+        (ratingLine(slot) ? '<p class="open-slot-rating">' + esc(ratingLine(slot)) + "</p>" : "") +
         codeNote +
         '<div class="open-slot-actions">' + actions + "</div>" +
       "</article>"

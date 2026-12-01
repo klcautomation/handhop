@@ -154,6 +154,32 @@
         <p class="lead" id="status-message"></p>
         <dl class="status-summary" id="status-summary" hidden></dl>
         <p class="trust-line" id="status-trust">Only one local crew can claim your job — we never sell your number.</p>
+        <div class="review-box" id="review-box" hidden>
+          <form class="review-form" id="review-form">
+            <p class="review-prompt" id="review-prompt">How did your local crew do?</p>
+            <div class="star-picker" id="star-picker" role="group" aria-label="Star rating">
+              <button type="button" class="star-btn" data-rating="1" aria-label="1 star" aria-pressed="false">★</button>
+              <button type="button" class="star-btn" data-rating="2" aria-label="2 stars" aria-pressed="false">★</button>
+              <button type="button" class="star-btn" data-rating="3" aria-label="3 stars" aria-pressed="false">★</button>
+              <button type="button" class="star-btn" data-rating="4" aria-label="4 stars" aria-pressed="false">★</button>
+              <button type="button" class="star-btn" data-rating="5" aria-label="5 stars" aria-pressed="false">★</button>
+            </div>
+            <p>
+              <label for="review-comment">Short comment <span class="optional">(optional)</span></label>
+              <textarea id="review-comment" name="review-comment" maxlength="400" rows="3"></textarea>
+            </p>
+            <p class="error" id="review-error" hidden></p>
+            <p class="actions">
+              <button type="submit" class="btn btn-primary" id="review-submit">Submit review</button>
+            </p>
+          </form>
+          <div class="review-received" id="review-received" hidden>
+            <p class="review-heading" id="review-heading">Review received</p>
+            <p class="review-stars" id="review-stars" aria-label="Your rating"></p>
+            <p class="review-comment-out" id="review-comment-out" hidden></p>
+            <p class="review-thanks" id="review-thanks">Thanks for reviewing your local crew.</p>
+          </div>
+        </div>
         <p class="error" id="status-error" hidden></p>
         <p class="actions" id="status-actions">
           <button type="button" class="btn btn-primary" id="status-refresh">Refresh status</button>

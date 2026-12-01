@@ -216,6 +216,7 @@
     claimJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_claim_job_request", { p_workspace_id: ws, p_request_id: id }); }
     dismissJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_dismiss_job_request", { p_workspace_id: ws, p_request_id: id }); }
     releaseJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_release_job_request", { p_workspace_id: ws, p_request_id: id }); }
+    completeJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_complete_job_request", { ws, p_id: id }); }
     getCrewAlertPrefs(token, ws) { return this._rpc(token, "hh_get_crew_alert_prefs", { ws }); }
     saveCrewAlertPrefs(token, ws, emailEnabled, alertEmail, categories) {
       return this._rpc(token, "hh_save_crew_alert_prefs", {

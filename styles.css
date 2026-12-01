@@ -1169,6 +1169,7 @@ h1 em {
 }
 .status-badge.is-waiting { background: #efe4d8; }
 .status-badge.is-claimed { background: #2f6b3a; color: #fff; }
+.status-badge.is-completed { background: #99331F; color: #fff; }
 .status-badge.is-closed, .status-badge.is-unknown { background: #d9cfc4; }
 .status-summary {
   display: grid;
@@ -1203,6 +1204,77 @@ h1 em {
   font-size: 0.95rem;
   font-weight: 650;
 }
+.open-slot-rating {
+  margin: -0.35rem 0 0.7rem;
+  color: var(--ink, #2b2118);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.open-slot-rating .rating-star { color: #c47b14; }
+
+/* Phase 5: homeowner 1-tap review on the receipt */
+.review-box {
+  margin: 1.1rem 0 0.4rem;
+  padding: 1rem 1rem 0.85rem;
+  border: 1px solid var(--line, #e4d5c8);
+  border-radius: 14px;
+  background: #fff8f3;
+}
+.review-box[hidden] { display: none; }
+.review-prompt, .review-heading {
+  margin: 0 0 0.7rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.star-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.9rem;
+}
+.star-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 0;
+  border: 1px solid var(--line, #e4d5c8);
+  border-radius: 12px;
+  background: #fff;
+  color: #c4b6a8;
+  font-size: 1.85rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.star-btn[aria-pressed="true"], .star-btn.is-on {
+  background: #fff6e8;
+  border-color: #c47b14;
+  color: #c47b14;
+}
+.star-btn:focus-visible {
+  outline: 3px solid var(--red, #99331F);
+  outline-offset: 2px;
+}
+.review-form label { display: block; font-weight: 650; margin: 0 0 0.35rem; }
+.review-form textarea {
+  width: 100%;
+  min-height: 5.5rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line, #e4d5c8);
+  border-radius: 10px;
+  font: inherit;
+}
+.review-stars {
+  margin: 0 0 0.45rem;
+  color: #c47b14;
+  font-size: 1.55rem;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+.review-comment-out { margin: 0 0 0.55rem; font-weight: 600; }
+.review-thanks { margin: 0; }
+.review-received[hidden], .review-form[hidden] { display: none; }
 
 
 /* Phase 4: weather triggers — calm, light, never alarmist */

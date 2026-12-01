@@ -196,7 +196,8 @@
 
   function queryStatusToken() {
     try {
-      const tok = (new URLSearchParams(location.search).get("status") || "").trim().toLowerCase();
+      const q = new URLSearchParams(location.search);
+      const tok = (q.get("status") || q.get("ref") || "").trim().toLowerCase();
       return TOKEN_RE.test(tok) ? tok : null;
     } catch (e) {
       return null;
@@ -208,6 +209,7 @@
       return "Request received — waiting on 1 local crew to claim";
     }
     if (status === "claimed") return "Claimed by a local crew — expect a message shortly";
+    if (status === "completed") return "Job completed";
     if (status === "closed") return "This request is closed.";
     return "Request received.";
   }
@@ -229,20 +231,21 @@
     if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
     const status = String((row && row.status) || "");
     const kind = (status === "pending_review" || status === "approved") ? "waiting"
-      : (status === "claimed" ? "claimed" : (status === "closed" ? "closed" : "unknown"));
+      : (status === "claimed" ? "claimed" : (status === "completed" ? "completed" : (status === "closed" ? "closed" : "unknown")));
     if (badge) {
       badge.hidden = false;
       badge.className = "status-badge is-" + kind;
-      badge.textContent = kind === "waiting" ? "Waiting" : (kind === "claimed" ? "Claimed" : (kind === "closed" ? "Closed" : "Status"));
+      badge.textContent = kind === "waiting" ? "Waiting" : (kind === "claimed" ? "Claimed" : (kind === "completed" ? "Completed" : (kind === "closed" ? "Closed" : "Status")));
     }
-    if (heading) heading.textContent = kind === "claimed" ? "Your request was claimed" : (kind === "closed" ? "Request closed" : "Request received");
+    if (heading) heading.textContent = kind === "claimed" ? "Your request was claimed" : (kind === "completed" ? "Job completed" : (kind === "closed" ? "Request closed" : "Request received"));
     if (msg) msg.textContent = receiptMessage(status);
     if (summary) {
       const bits = [
         ["Job", [row && row.title, row && row.category].filter(Boolean).join(" · ")],
         ["Town or ZIP", row && row.town_or_zip],
         ["When", row && row.timing],
-        ["Claimed", status === "claimed" ? formatStamp(row && row.claimed_at) : ""]
+        ["Claimed", (status === "claimed" || status === "completed") ? formatStamp(row && row.claimed_at) : ""],
+        ["Completed", status === "completed" ? formatStamp(row && row.completed_at) : ""]
       ].filter(function (pair) { return pair[1]; });
       summary.hidden = bits.length === 0;
       summary.innerHTML = bits.map(function (pair) {
@@ -250,6 +253,7 @@
       }).join("");
     }
     if (trust) trust.hidden = kind === "closed";
+    paintReview(row);
   }
 
   function paintReceiptUnknown() {
@@ -265,6 +269,7 @@
     if (summary) { summary.hidden = true; summary.innerHTML = ""; }
     if (trust) trust.hidden = true;
     if (refresh) refresh.hidden = true;
+    paintReview(null);
   }
 
   function showReceiptView() {
@@ -296,7 +301,7 @@
         return null;
       }
       paintReceipt(row);
-      if (row.status === "pending_review" || row.status === "approved") startStatusPoll(token);
+      if (row.status === "pending_review" || row.status === "approved" || row.status === "claimed") startStatusPoll(token);
       else stopStatusPoll();
       return row;
     });
@@ -314,6 +319,139 @@
     }, 30000);
   }
 
+
+  function starLabel(n) {
+    const r = Math.max(0, Math.min(5, parseInt(n, 10) || 0));
+    return "★".repeat(r) + "☆".repeat(5 - r);
+  }
+
+  function canReview(row) {
+    return !!(row && row.status === "completed" && (row.can_review === true || row.can_review === "true"));
+  }
+
+  function reviewRatingOf(row) {
+    const n = parseInt(row && (row.review_rating != null ? row.review_rating : row.reviewRating), 10);
+    return (n >= 1 && n <= 5) ? n : 0;
+  }
+
+  function showReviewedState(rating, comment, justSubmitted) {
+    const box = document.getElementById("review-box");
+    const form = document.getElementById("review-form");
+    const rec = document.getElementById("review-received");
+    const heading = document.getElementById("review-heading");
+    const stars = document.getElementById("review-stars");
+    const out = document.getElementById("review-comment-out");
+    const thanks = document.getElementById("review-thanks");
+    if (!box) return;
+    box.hidden = false;
+    if (form) form.hidden = true;
+    if (rec) rec.hidden = false;
+    if (heading) heading.textContent = justSubmitted ? "Thanks for reviewing your local crew." : "Review received";
+    if (stars) {
+      stars.textContent = starLabel(rating);
+      stars.setAttribute("aria-label", rating + (rating === 1 ? " star" : " stars"));
+    }
+    const cmt = (comment || "").trim();
+    if (out) {
+      out.hidden = !cmt;
+      out.textContent = cmt;
+    }
+    if (thanks) thanks.hidden = !!justSubmitted;
+  }
+
+  function setStarSelection(n) {
+    const picker = document.getElementById("star-picker");
+    if (!picker) return;
+    picker.querySelectorAll(".star-btn").forEach(function (btn) {
+      const v = parseInt(btn.getAttribute("data-rating"), 10);
+      const on = v <= n && n >= 1;
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", v === n ? "true" : "false");
+    });
+  }
+
+  function bindReviewForm(token, cfg) {
+    const form = document.getElementById("review-form");
+    const picker = document.getElementById("star-picker");
+    if (!form || form.dataset.bound) return;
+    form.dataset.bound = "1";
+    let chosen = 0;
+    if (picker) {
+      picker.addEventListener("click", function (e) {
+        const btn = e.target && e.target.closest && e.target.closest(".star-btn");
+        if (!btn) return;
+        chosen = parseInt(btn.getAttribute("data-rating"), 10) || 0;
+        setStarSelection(chosen);
+      });
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const errEl = document.getElementById("review-error");
+      const submit = document.getElementById("review-submit");
+      const commentEl = document.getElementById("review-comment");
+      if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
+      if (!(chosen >= 1 && chosen <= 5)) {
+        if (errEl) { errEl.hidden = false; errEl.textContent = "Please choose a rating from 1 to 5 stars."; }
+        return;
+      }
+      const comment = commentEl ? commentEl.value.trim() : "";
+      if (submit) { submit.disabled = true; submit.textContent = "Sending…"; }
+      fetch(cfg.url + "/rest/v1/rpc/hh_submit_job_review", {
+        method: "POST",
+        cache: "no-cache",
+        headers: rpcHeaders(cfg.key),
+        body: JSON.stringify({ p_token: token, p_rating: chosen, p_comment: comment || null })
+      }).then(function (res) {
+        return res.text().then(function (txt) {
+          let data = null;
+          try { data = txt ? JSON.parse(txt) : null; } catch (err) { data = null; }
+          if (!res.ok) {
+            const msg = (data && (data.message || data.error || data.hint)) || "Review could not be sent.";
+            throw new Error(msg);
+          }
+          return data;
+        });
+      }).then(function (data) {
+        const row = data && !Array.isArray(data) ? data : (data && data[0]) || {};
+        showReviewedState(row.rating || chosen, row.comment || comment, true);
+      }).catch(function (err) {
+        const msg = String((err && err.message) || "");
+        if (/already reviewed/i.test(msg)) {
+          showReviewedState(chosen, comment, false);
+          return;
+        }
+        if (errEl) {
+          errEl.hidden = false;
+          errEl.textContent = msg || "Review could not be sent.";
+        }
+      }).finally(function () {
+        if (submit) { submit.disabled = false; submit.textContent = "Submit review"; }
+      });
+    });
+  }
+
+  function paintReview(row) {
+    const box = document.getElementById("review-box");
+    const form = document.getElementById("review-form");
+    const rec = document.getElementById("review-received");
+    if (!box) return;
+    if (canReview(row)) {
+      box.hidden = false;
+      if (form) form.hidden = false;
+      if (rec) rec.hidden = true;
+      setStarSelection(0);
+      return;
+    }
+    const rating = reviewRatingOf(row);
+    if (row && row.status === "completed" && rating) {
+      showReviewedState(rating, row.review_comment || row.reviewComment || "", false);
+      return;
+    }
+    box.hidden = true;
+    if (form) form.hidden = true;
+    if (rec) rec.hidden = true;
+  }
+
   function openStatusView(token) {
     showReceiptView();
     const refresh = document.getElementById("status-refresh");
@@ -329,7 +467,10 @@
       });
     }
     readPublicSupabase()
-      .then(function (cfg) { return loadReceipt(token, cfg); })
+      .then(function (cfg) {
+        bindReviewForm(token, cfg);
+        return loadReceipt(token, cfg);
+      })
       .catch(function () { paintReceiptUnknown(); });
   }
 

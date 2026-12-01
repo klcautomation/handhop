@@ -190,3 +190,58 @@ label.toggle input { width: 1.25rem; height: 1.25rem; min-height: 0; flex: none;
 #os-weather-rescue { margin: 0 0 1rem; }
 #os-weather-rescue[hidden] { display: none; }
 #os-weather-preset { margin: 0; }
+
+
+/* Phase 5: verified rating, mark completed, in-app incoming alerts */
+.slot-rating { font-weight: 700; color: var(--ink); }
+.tag.completed { background: var(--ok-tint); color: var(--ok); }
+.chime-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chime-row button { flex: 1 1 140px; }
+
+.incoming-alert {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 12px;
+  background: #7a2818;
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(40, 16, 8, 0.28);
+}
+.incoming-alert[hidden] { display: none; }
+.incoming-alert-text {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.incoming-alert-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.incoming-alert button, .incoming-alert .btn {
+  min-height: 44px;
+  border-color: rgba(255,255,255,.45);
+  background: #fff;
+  color: var(--brand-dark);
+}
+.incoming-alert .primary {
+  background: #fff;
+  border-color: #fff;
+  color: var(--brand-dark);
+}
+.incoming-alert-dismiss {
+  min-width: 44px;
+  padding: 8px 12px;
+  background: transparent;
+  border-color: rgba(255,255,255,.55);
+  color: #fff;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+body:has(#incoming-alert:not([hidden])) #app {
+  padding-top: 4.75rem;
+}
