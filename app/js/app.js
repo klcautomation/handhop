@@ -300,7 +300,7 @@
       if (settle(r, mid, err) === "error") return busy(e.currentTarget, false);
       if (who.value) { const m2 = window.HHSync.rid("m_"); settle(await client.write("assignJob", [j.id, who.value], { mid: m2, label: "Assign " + j.customerName, jobId: j.id }), m2, err); }
       toast("Lead accepted · on the schedule"); go("#/");
-    } }, "Accept → put on schedule");
+    } }, "Book job → put on schedule");
     const decline = h("button", { class: "block", id: "lead-decline", onclick: async (e) => {
       err.textContent = ""; busy(e.currentTarget, true);
       const mid = window.HHSync.rid("m_");
@@ -308,7 +308,7 @@
       if (r.error && r.error.code === "conflict") return showConflict(r, mid, err, { status: "declined" });
       if (settle(r, mid, err) === "error") return busy(e.currentTarget, false);
       toast("Lead declined"); go("#/");
-    } }, "Decline lead");
+    } }, "Pass on lead");
     const kids = [h("h2", {}, j.status === "new" ? "New lead" : "Declined lead"),
       h("p", { class: "small muted" }, j.status === "new" ? "Pick a day (and time) to put it on the schedule, or decline it. Crew can't see leads." : "This lead was declined. You can still accept it."),
       h("label", { for: "lead-date" }, "Day"), d, h("label", { for: "lead-time" }, "Time (optional)"), tm,
@@ -650,16 +650,16 @@
   }
   function leadButtons(j) {
     const err = h("p", { class: "err small", role: "alert" });
-    const acc = h("button", { class: "primary", "data-act": "accept", onclick: () => go("#/job/" + encodeURIComponent(j.id) + "/accept") }, j.status === "declined" ? "Accept again" : "Accept");
+    const acc = h("button", { class: "primary", "data-act": "accept", onclick: () => go("#/job/" + encodeURIComponent(j.id) + "/accept") }, "Book job");
     const dec = j.status === "new" ? h("button", { "data-act": "decline", onclick: async (e) => {
       const b = e.currentTarget; err.textContent = "";
-      if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to decline"; b.classList.add("attn"); return; }
+      if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to pass"; b.classList.add("attn"); return; }
       busy(b, true); const mid = window.HHSync.rid("m_");
       const r = await client.write("updateJob", [j.id, { status: "declined", expectedVersion: expectedVersion(j) }], { mid, label: "Decline lead · " + j.customerName, jobId: j.id });
       if (r.error && r.error.code === "conflict") return showConflict(r, mid, err, { status: "declined" });
       if (settle(r, mid, err) === "error") return busy(b, false);
       toast("Lead declined"); route();
-    } }, "Decline") : null;
+    } }, "Pass") : null;
     return [h("div", { class: "actions lead-actions" }, acc, dec), err];
   }
   function listRow(j) {
