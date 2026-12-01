@@ -1802,3 +1802,117 @@ html.hh-rates-ticker-on:not([data-view="contractor"]) #hh-handhoppie-drawer {
     scrollbar-width: thin;
   }
 }
+
+/* Phase 10: public Live Crew Map (21-mile service zones) */
+.crew-map {
+  max-width: var(--page);
+  margin: 0 auto 1.4rem;
+  padding: 1.1rem 1rem 1rem;
+  background: var(--paper, #fffdf9);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.crew-map-title { margin: 0 0 0.25rem; font-family: var(--serif); font-size: 1.35rem; line-height: 1.2; color: var(--ink); }
+.crew-map-sub { margin: 0 0 0.8rem; color: var(--muted); font-size: 1rem; line-height: 1.45; }
+.crew-map-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0 0 0.65rem; }
+.crew-map-chips button {
+  min-height: 2.75rem;
+  padding: 0.3rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.96rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.crew-map-chips button[aria-pressed="true"] { background: #a33b20; border-color: #a33b20; color: #fff; }
+.crew-map-chips button:focus-visible { outline: 3px solid #15803d; outline-offset: 2px; }
+.crew-map-count { margin: 0 0 0.55rem; color: var(--ink); font-size: 0.95rem; font-weight: 650; }
+.crew-map-canvas {
+  width: 100%;
+  height: 26rem;
+  border: 1px solid var(--line);
+  background: #efe7da;
+  position: relative;
+  z-index: 0;
+}
+.crew-map-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin: 0.7rem 0 0.2rem;
+  padding: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.crew-map-legend li { display: flex; align-items: center; gap: 0.45rem; }
+.crew-dot { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; flex: none; }
+.crew-dot-live { background: #15803d; box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.22); }
+.crew-dot-week { background: #a33b20; box-shadow: 0 0 0 3px rgba(163, 59, 32, 0.18); }
+.crew-map-privacy, .crew-map-note { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+.crew-map-note { color: var(--ink); font-weight: 600; padding: 0.55rem 0.7rem; background: var(--cream); border: 1px solid var(--line); }
+.crew-map-note[hidden], .crew-map-count[hidden] { display: none; }
+html[data-view="contractor"] .crew-map { display: none; }
+#open-slots[data-no-slots="1"] .open-slots-list { display: none; }
+
+/* Leaflet markers: pulsing center dots */
+.hh-crew-dot { background: transparent; border: 0; }
+.hh-crew-dot span {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 4px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.hh-crew-dot-live span { background: #15803d; animation: hh-crew-pulse 1.8s ease-out infinite; }
+.hh-crew-dot-week span { background: #a33b20; }
+@keyframes hh-crew-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.55), 0 1px 4px rgba(0, 0, 0, 0.35); }
+  100% { box-shadow: 0 0 0 14px rgba(21, 128, 61, 0), 0 1px 4px rgba(0, 0, 0, 0.35); }
+}
+@media (prefers-reduced-motion: reduce) { .hh-crew-dot-live span { animation: none; } }
+
+/* Popup */
+.crew-popup .leaflet-popup-content { margin: 0.7rem 0.75rem; box-sizing: border-box; max-width: 245px; font-family: var(--sans); color: var(--ink); max-height: 15.5rem; overflow-y: auto; }
+.crew-pop-crew + .crew-pop-crew { margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
+.crew-pop-head { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0 0 0.4rem; }
+.crew-pop-status, .crew-pop-trade { padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; border: 1px solid var(--line); background: #fff; }
+.crew-pop-status.is-live { background: #e7f5ec; border-color: #15803d; color: #0f5f2e; }
+.crew-pop-status.is-week { background: #fbeee9; border-color: #a33b20; color: #8a2f18; }
+.crew-pop p { margin: 0 0 0.35rem; line-height: 1.4; }
+.crew-pop-area { font-weight: 700; font-size: 0.95rem; }
+.crew-pop-date, .crew-pop-zone { color: var(--muted); font-size: 0.9rem; }
+.crew-pop-review { font-weight: 700; font-size: 0.92rem; }
+.crew-pop a.crew-pop-cta { display: block; margin: 0.45rem 0 0; padding: 0.55rem 0.8rem; text-align: center; color: #fff; text-decoration: none; }
+
+@media (max-width: 480px) {
+  .crew-map { margin-left: -0.1rem; margin-right: -0.1rem; padding: 0.9rem 0.8rem 0.9rem; }
+  .crew-map-canvas { height: 26rem; }
+  .crew-map-chips button { padding: 0.3rem 0.8rem; font-size: 0.92rem; }
+}
+.crew-map-community {
+  margin: 0.85rem 0 0;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--serif);
+  font-size: 1rem;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+/* Phase 10 popup fit: compact popup that stays inside the map at 390px */
+.crew-popup .leaflet-popup-content-wrapper { max-width: 275px; }
+.crew-popup .crew-pop { max-width: 100%; }
+.hh-crew-popup .crew-pop-head { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.hh-crew-popup .crew-pop-area,
+.hh-crew-popup .crew-pop-zone,
+.hh-crew-popup .crew-pop-review,
+.hh-crew-popup .crew-pop-date { overflow-wrap: anywhere; word-break: normal; }
+.hh-crew-popup a.crew-pop-cta { box-sizing: border-box; width: 100%; max-width: 100%; white-space: normal; padding: 0.55rem 0.6rem; }

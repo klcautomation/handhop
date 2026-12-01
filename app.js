@@ -790,7 +790,8 @@
       section.hidden = true;
       return;
     }
-    section.hidden = section.dataset.noSlots === "1";
+    // Phase 10: with no slots the section stays visible so the public crew map shows its honest coverage note.
+    section.hidden = false;
   }
 
   function switchView(viewName, opts) {
@@ -1049,6 +1050,8 @@
       allow_text: allowText,
       contact_phone: (allowCall || allowText) ? (row.contact_phone || row.contactPhone || "") : "",
       slot_code: slotCodeOf(row),
+      trade: row.trade || row.trades || row.category || "",
+      live: row.live === true || row.available_now === true || row.availableNow === true || row.available_today === true,
       completed_jobs_count: Math.max(0, parseInt(row.completed_jobs_count != null ? row.completed_jobs_count : (row.completedJobsCount || 0), 10) || 0),
       review_count: (function () {
         const raw = row.review_count != null ? row.review_count : row.reviewCount;
@@ -1165,9 +1168,15 @@
     const section = $("#open-slots");
     const list = $("#open-slots-list");
     if (!section || !list) return;
+    // Phase 10: share the real public slots with the public crew map (crew-map.js).
+    try {
+      window.HH_OPEN_SLOTS = slots.slice();
+      window.dispatchEvent(new CustomEvent("hh:openslots", { detail: { slots: window.HH_OPEN_SLOTS } }));
+    } catch (e) { /* the map is optional */ }
     if (!slots.length) {
       section.dataset.noSlots = "1";
-      section.hidden = true;
+      list.innerHTML = "";
+      section.hidden = isContractorView();
       return;
     }
     delete section.dataset.noSlots;

@@ -97,6 +97,29 @@
         <h2 data-i18n="Crews in your area" id="open-slots-title">Crews in your area</h2>
       </div>
       <p class="open-slots-trust" data-i18n="Reviews come only from completed HandHop jobs.">Reviews come only from completed HandHop jobs.</p>
+      <div class="crew-map" id="crew-map" aria-labelledby="crew-map-title">
+        <h3 class="crew-map-title" id="crew-map-title" data-i18n="Live crew map">Live crew map</h3>
+        <p class="crew-map-sub" data-i18n="See which local crews are open near you, then tap a zone to grab one.">See which local crews are open near you, then tap a zone to grab one.</p>
+        <div class="crew-map-chips" id="crew-map-chips" role="group" aria-label="Filter crews by trade" data-i18n-aria="Filter crews by trade">
+          <button type="button" data-crew-trade="all" aria-pressed="true" data-i18n="All">All</button>
+          <button type="button" data-crew-trade="handyman" aria-pressed="false" data-i18n="Handyman">Handyman</button>
+          <button type="button" data-crew-trade="gutters" aria-pressed="false" data-i18n="Gutters">Gutters</button>
+          <button type="button" data-crew-trade="cleaning" aria-pressed="false" data-i18n="Cleaning">Cleaning</button>
+          <button type="button" data-crew-trade="yard" aria-pressed="false" data-i18n="Yard work">Yard work</button>
+          <button type="button" data-crew-trade="property" aria-pressed="false" data-i18n="Property maintenance">Property maintenance</button>
+        </div>
+        <p class="crew-map-count" id="crew-map-count" aria-live="polite" hidden></p>
+        <div class="crew-map-canvas" id="crew-map-canvas" role="region" aria-label="Crew map" data-i18n-aria="Crew map"></div>
+        <ul class="crew-map-legend" aria-label="Map legend">
+          <li><span class="crew-dot crew-dot-live" aria-hidden="true"></span><span data-i18n="Available today (21-mi zone)">Available today (21-mi zone)</span></li>
+          <li><span class="crew-dot crew-dot-week" aria-hidden="true"></span><span data-i18n="Open this week (21-mi zone)">Open this week (21-mi zone)</span></li>
+        </ul>
+        <p class="crew-map-privacy" data-i18n="Approximate 21-mile service zones — exact addresses stay private.">Approximate 21-mile service zones — exact addresses stay private.</p>
+        <p class="crew-map-community" id="crew-map-community" data-i18n="Buy local. Proudly supporting local veterans and independent crews across Southern Indiana and Louisville — real neighbors doing honest work, helping out, and making a living.">Buy local. Proudly supporting local veterans and independent crews across Southern Indiana and Louisville — real neighbors doing honest work, helping out, and making a living.</p>
+        <p class="crew-map-note" id="crew-map-empty" hidden data-i18n="Live crew zones appear here whenever a local crew opens a slot.">Live crew zones appear here whenever a local crew opens a slot.</p>
+        <p class="crew-map-note" id="crew-map-nomatch" hidden data-i18n="No crews match this trade right now.">No crews match this trade right now.</p>
+        <p class="crew-map-note" id="crew-map-offline" hidden data-i18n="The map could not load. You can still grab a crew below.">The map could not load. You can still grab a crew below.</p>
+      </div>
       <script id="open-slots-data" type="application/json">
 {
   "slots": [
@@ -259,6 +282,7 @@
   <script src="i18n.js" defer></script>
   <script src="weather.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="crew-map.js" defer></script>
   <script src="rates-ticker.js" defer></script>
   <script src="/handhoppie.js" defer></script>
 </body>

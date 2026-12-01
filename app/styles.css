@@ -422,3 +422,23 @@ body:has(#incoming-alert:not([hidden])) #app {
 .pw-field .pw-toggle:hover { background: var(--brand-tint); }
 .pw-field .pw-toggle:active { transform: translateY(-50%); } /* keep centered; override global button:active nudge */
 .pw-field .pw-toggle:focus-visible { outline: 3px solid var(--brand); outline-offset: 0; }
+
+/* Phase 9: quiet trip lines (miles + fuel + avg. insurance) and collapsible Trip settings. Muted, small, never loud. */
+.trip-lines { margin: 4px 0 6px; }
+.trip-lines p { margin: 0; font-size: 0.9375rem; line-height: 1.4; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+.trip-lines .trip-cost { font-size: 0.875rem; }
+.trip-slot:empty { display: none; }
+.trip-slot { margin: 0 16px 10px; }
+.trip-note { margin: 6px 0 0; font-size: 0.875rem; line-height: 1.4; color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
+.trip-note:empty { display: none; }
+.trip-gps { margin: 8px 0 0; }
+.trip-gps-btn { min-height: 44px; padding: 8px 14px; font-size: 1rem; font-weight: 600; }
+.trip-settings { margin: 10px 0 0; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--soft); padding: 0 14px; min-width: 0; }
+.trip-settings > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 1rem; font-weight: 600; color: var(--muted); }
+.trip-settings[open] { padding-bottom: 14px; }
+.trip-settings label { font-size: 0.9375rem; font-weight: 600; margin: 12px 0 4px; color: var(--muted); }
+.trip-settings input, .trip-settings select { min-height: 44px; padding: 8px 10px; }
+.trip-row { gap: 8px; align-items: flex-start; }
+.trip-row > div { flex: 1 1 0; min-width: 0; }
+.trip-row > button { flex: 1 1 0; min-width: 0; min-height: 44px; }
+.near-item { min-width: 0; }

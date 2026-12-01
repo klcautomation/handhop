@@ -1,0 +1,467 @@
+/* HandHop public Live Crew Map (Phase 10).
+ * Plots ONLY real crews from the existing public open-slots data as approximate
+ * 21-mile service zones centered on a town/ZIP center. It never shows or stores a
+ * street address, exact pin, name, phone, or email, and makes ZERO geocoding calls:
+ * the town/ZIP centers below are built in. Leaflet + OpenStreetMap tiles, $0.
+ */
+(function () {
+  "use strict";
+
+  var RADIUS_MILES = 21;
+  var RADIUS_M = 33796.2; // 21 * 1609.344 meters, rounded to 0.1 m
+  var CENTER = [38.285, -85.745];
+  var ZOOM = 9;
+  var GREEN = "#15803d";
+  var TERRA = "#a33b20";
+  var TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+  var LEAFLET_JS = "./app/vendor/leaflet/leaflet.js";
+  var LEAFLET_CSS = "./app/vendor/leaflet/leaflet.css";
+  var LOUISVILLE = [38.2527, -85.7585];
+
+  /* ---------- Built-in town / ZIP centers (approximate, no network) ---------- */
+  var ZIPS = {
+    "47130": [38.2776, -85.7372], "47131": [38.2776, -85.7372],
+    "47129": [38.2965, -85.7599],
+    "47150": [38.2856, -85.8241], "47151": [38.2856, -85.8241],
+    "47172": [38.3995, -85.7552],
+    "47111": [38.4509, -85.6699],
+    "47119": [38.3264, -85.8886],
+    "47122": [38.2950, -85.9764],
+    "47112": [38.2120, -86.1219],
+    "47126": [38.5384, -85.7677],
+    "47124": [38.3708, -85.9873],
+    "47136": [38.2325, -86.0200],
+    "40202": [38.2527, -85.7490], "40203": [38.2371, -85.7708],
+    "40204": [38.2420, -85.7080], "40205": [38.2310, -85.6750],
+    "40206": [38.2650, -85.6840], "40207": [38.2580, -85.6370],
+    "40208": [38.2150, -85.7600], "40209": [38.2050, -85.7300],
+    "40210": [38.2390, -85.8020], "40211": [38.2560, -85.8120],
+    "40212": [38.2740, -85.8130], "40213": [38.1830, -85.7000],
+    "40214": [38.1530, -85.7840], "40215": [38.1950, -85.7780],
+    "40216": [38.1830, -85.8300], "40217": [38.2180, -85.7330],
+    "40218": [38.1960, -85.6600], "40219": [38.1480, -85.7000],
+    "40220": [38.2000, -85.6250], "40222": [38.2770, -85.5990],
+    "40223": [38.2570, -85.5330], "40228": [38.1370, -85.6190],
+    "40229": [38.0900, -85.6980], "40241": [38.3200, -85.5890],
+    "40242": [38.2910, -85.5960], "40243": [38.2380, -85.5010],
+    "40245": [38.2380, -85.4490], "40258": [38.1360, -85.8570],
+    "40272": [38.1020, -85.8580], "40291": [38.1700, -85.5380],
+    "40299": [38.1900, -85.5100],
+    "40059": [38.3450, -85.6130],
+    "40014": [38.3290, -85.4770],
+    "40023": [38.1700, -85.4300]
+  };
+
+  var TOWNS = [
+    ["jeffersonville", [38.2776, -85.7372]],
+    ["clarksville", [38.2965, -85.7599]],
+    ["new albany", [38.2856, -85.8241]],
+    ["sellersburg", [38.3995, -85.7552]],
+    ["charlestown", [38.4509, -85.6699]],
+    ["floyds knobs", [38.3264, -85.8886]],
+    ["georgetown", [38.2950, -85.9764]],
+    ["corydon", [38.2120, -86.1219]],
+    ["henryville", [38.5384, -85.7677]],
+    ["greenville", [38.3708, -85.9873]],
+    ["lyndon", [38.2770, -85.5990]],
+    ["st. matthews", [38.2580, -85.6370]],
+    ["st matthews", [38.2580, -85.6370]],
+    ["saint matthews", [38.2580, -85.6370]],
+    ["highlands", [38.2420, -85.7080]],
+    ["middletown", [38.2380, -85.5010]],
+    ["prospect", [38.3450, -85.6130]],
+    ["anchorage", [38.2570, -85.5330]],
+    ["crestwood", [38.3290, -85.4770]],
+    ["jeffersontown", [38.1940, -85.5640]],
+    ["okolona", [38.1430, -85.6900]],
+    ["fern creek", [38.1600, -85.5860]],
+    ["shively", [38.1990, -85.8160]],
+    ["pleasure ridge park", [38.1470, -85.8570]],
+    ["valley station", [38.1100, -85.8660]],
+    ["louisville", LOUISVILLE]
+  ];
+
+  function norm(s) {
+    var x = String(s == null ? "" : s);
+    try { x = x.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) { /* old browser */ }
+    return x.toLowerCase();
+  }
+
+  /* Returns { key, center } or null. Never uses anything but ZIP / town names. */
+  function resolveLocation(area) {
+    var text = norm(area);
+    var zips = text.match(/\b(?:40|47)\d{3}\b/g) || [];
+    for (var i = 0; i < zips.length; i++) {
+      if (ZIPS[zips[i]]) return { key: "zip:" + zips[i], center: ZIPS[zips[i]] };
+    }
+    for (var j = 0; j < TOWNS.length; j++) {
+      var name = TOWNS[j][0];
+      var re = new RegExp("(^|[^a-z])" + name.replace(/[.]/g, "\\.") + "([^a-z]|$)");
+      if (re.test(text)) return { key: "town:" + name, center: TOWNS[j][1] };
+    }
+    for (var k = 0; k < zips.length; k++) {
+      if (/^402\d\d$/.test(zips[k])) return { key: "zip:" + zips[k], center: LOUISVILLE };
+    }
+    return null;
+  }
+
+  /* ---------- Trades ---------- */
+  var TRADES = ["handyman", "gutters", "cleaning", "yard", "property"];
+  var TRADE_LABEL = {
+    handyman: "Handyman", gutters: "Gutters", cleaning: "Cleaning",
+    yard: "Yard work", property: "Property maintenance"
+  };
+  var TRADE_RE = {
+    handyman: /handyman|odd jobs?|home repairs?|small repairs?/,
+    gutters: /gutter/,
+    cleaning: /\bclean(ing|ers?)?\b|\bhousekeeping\b|\bmaid\b/,
+    yard: /\byard\b|\blawn\b|\bmow(ing)?\b|\bleaf\b|\bleaves\b|landscap|mulch/,
+    property: /property maintenance|\bmaintenance\b|turnover|\blandlord\b|\brentals?\b/
+  };
+
+  function tradesOf(slot) {
+    var found = {};
+    var explicit = slot.trade;
+    var list = Array.isArray(explicit) ? explicit : (explicit ? String(explicit).split(/[,/|;]/) : []);
+    list.forEach(function (x) {
+      var v = norm(x).trim();
+      if (!v) return;
+      TRADES.forEach(function (id) { if (TRADE_RE[id].test(v)) found[id] = true; });
+    });
+    if (!Object.keys(found).length) {
+      var hay = norm(slot.description);
+      TRADES.forEach(function (id) { if (TRADE_RE[id].test(hay)) found[id] = true; });
+    }
+    return TRADES.filter(function (id) { return found[id]; });
+  }
+
+  /* ---------- Helpers ---------- */
+  function t(key, vars) {
+    return (window.HH_I18N && window.HH_I18N.t) ? window.HH_I18N.t(key, vars) : String(key).replace(/\{(\w+)\}/g, function (_, k) { return vars && vars[k] != null ? vars[k] : ""; });
+  }
+  function lang() { return (window.HH_I18N && window.HH_I18N.getLang && window.HH_I18N.getLang()) || "en"; }
+  function $(sel) { return document.querySelector(sel); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function todayStr() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+  var STREET_RE = /\d+\s+(?:[a-z0-9.'-]+\s+){0,3}(?:st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|ct|court|way|pl|place|pike|hwy|highway|cir|circle|pkwy|parkway)\b\.?/i;
+  var PII_RE = /@|\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b|\b\d{10}\b|https?:\/\//i;
+
+  /* Public label for a slot: town / ZIP only. Anything street-like or contact-like is dropped. */
+  function safeArea(slot, loc) {
+    var raw = String(slot.area || "").trim();
+    if (raw && !STREET_RE.test(raw) && !PII_RE.test(raw)) return raw;
+    var zip = (raw.match(/\b(?:40|47)\d{3}\b/) || [])[0] || "";
+    var text = norm(raw);
+    var name = "";
+    for (var i = 0; i < TOWNS.length && !name; i++) {
+      var re = new RegExp("(^|[^a-z])" + TOWNS[i][0].replace(/[.]/g, "\\.") + "([^a-z]|$)");
+      if (re.test(text)) name = TOWNS[i][0].replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
+    }
+    if (!name && /^40\d{3}$/.test(zip)) name = "Louisville";
+    return (name + (zip ? " " + zip : "")).trim() || "Louisville";
+  }
+  function safeWindow(w) {
+    var raw = String(w || "").trim();
+    if (!raw || PII_RE.test(raw) || STREET_RE.test(raw)) return "";
+    var m;
+    if ((m = raw.match(/^open after\s+(.+)$/i))) return t("Open after {time}", { time: m[1] });
+    if ((m = raw.match(/^open before\s+(.+)$/i))) return t("Open before {time}", { time: m[1] });
+    if (/^open all day$/i.test(raw)) return t("Open all day");
+    return raw;
+  }
+  function dateLabel(slot) {
+    var m = String(slot.date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return slot.when || "";
+    return new Date(+m[1], +m[2] - 1, +m[3], 12).toLocaleDateString(lang() === "es" ? "es-US" : "en-US", { weekday: "short", month: "short", day: "numeric" });
+  }
+  function isLive(slot) {
+    if (slot.live === true) return true;
+    return !!slot.date && slot.date === todayStr();
+  }
+
+  /* ---------- State ---------- */
+  var state = {
+    slots: [],
+    filter: "all",
+    map: null,
+    layer: null,
+    zones: [],
+    shown: 0,
+    liveShown: 0,
+    openKey: null,
+    leafletPromise: null
+  };
+
+  function entries() {
+    var out = [];
+    state.slots.forEach(function (slot) {
+      var loc = resolveLocation(slot.area);
+      if (!loc) return;
+      var trades = tradesOf(slot);
+      out.push({ slot: slot, loc: loc, trades: trades, live: isLive(slot), area: safeArea(slot, loc) });
+    });
+    return out;
+  }
+
+  function visibleEntries() {
+    var all = entries();
+    if (state.filter === "all") return all;
+    return all.filter(function (e) { return e.trades.indexOf(state.filter) !== -1; });
+  }
+
+  /* ---------- Popup ---------- */
+  function ctaHref(slot, area) {
+    var id = String(slot.id || "");
+    var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    var code = slot.slot_code || "";
+    var q = [];
+    if (UUID.test(id)) q.push("slot=" + encodeURIComponent(id.toLowerCase()));
+    else if (code) q.push("slot=" + encodeURIComponent(code));
+    q.push("area=" + encodeURIComponent(area));
+    return "./post-a-job/?" + q.join("&");
+  }
+
+  function crewBlock(entry) {
+    var slot = entry.slot;
+    var box = el("div", "crew-pop-crew");
+    var head = el("div", "crew-pop-head");
+    head.appendChild(el("span", "crew-pop-status " + (entry.live ? "is-live" : "is-week"), entry.live ? t("Available today") : t("Open this week")));
+    (entry.trades.length ? entry.trades : [null]).forEach(function (id) {
+      head.appendChild(el("span", "crew-pop-trade", id ? t(TRADE_LABEL[id]) : t("Local crew")));
+    });
+    box.appendChild(head);
+    var win = safeWindow(slot.window);
+    var line = entry.area + (win ? " · " + win : "");
+    box.appendChild(el("p", "crew-pop-area", line));
+    if (!entry.live) {
+      var dl = dateLabel(slot);
+      if (dl) box.appendChild(el("p", "crew-pop-date", dl));
+    }
+    var n = slot.review_count;
+    var avg = slot.review_avg;
+    if (n >= 1 && avg != null && isFinite(Number(avg))) {
+      box.appendChild(el("p", "crew-pop-review", t(n === 1 ? "★ {avg} · {n} HandHop Verified review" : "★ {avg} · {n} HandHop Verified reviews", { avg: Number(avg).toFixed(1), n: n })));
+    }
+    box.appendChild(el("p", "crew-pop-zone", t("21-mile service zone · no trip charge")));
+    var a = el("a", "btn btn-primary crew-pop-cta", t("Grab this nearby crew"));
+    a.href = ctaHref(slot, entry.area);
+    box.appendChild(a);
+    return box;
+  }
+
+  function popupFor(group) {
+    var wrap = el("div", "crew-pop");
+    group.forEach(function (entry) { wrap.appendChild(crewBlock(entry)); });
+    return wrap;
+  }
+
+  /* ---------- Chrome (chips / count / notes) ---------- */
+  function renderChrome(vis, total) {
+    var chips = document.querySelectorAll("#crew-map-chips [data-crew-trade]");
+    Array.prototype.forEach.call(chips, function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-crew-trade") === state.filter ? "true" : "false");
+    });
+    var live = vis.filter(function (e) { return e.live; }).length;
+    state.shown = vis.length;
+    state.liveShown = live;
+    var count = $("#crew-map-count");
+    if (count) {
+      count.textContent = total ? t("Crews shown: {n} · Available today: {live}", { n: vis.length, live: live }) : "";
+      count.hidden = !total;
+      count.setAttribute("data-count", String(vis.length));
+    }
+    var empty = $("#crew-map-empty");
+    if (empty) {
+      empty.hidden = !!total;
+    }
+    var none = $("#crew-map-nomatch");
+    if (none) none.hidden = !(total && !vis.length);
+    var root = $("#crew-map");
+    if (root) root.setAttribute("data-empty", total ? "0" : "1");
+  }
+
+  /* ---------- Map layers ---------- */
+  function renderLayers(vis) {
+    state.zones = [];
+    if (!state.map || !state.layer) return;
+    state.reflowing = true;
+    state.layer.clearLayers();
+    state.reflowing = false;
+    var groups = {};
+    var order = [];
+    vis.forEach(function (e) {
+      if (!groups[e.loc.key]) { groups[e.loc.key] = []; order.push(e.loc.key); }
+      groups[e.loc.key].push(e);
+    });
+    var reopen = null;
+    order.forEach(function (key) {
+      var group = groups[key];
+      var center = group[0].loc.center;
+      var live = group.some(function (e) { return e.live; });
+      var cls = live ? "hh-zone hh-zone-live" : "hh-zone hh-zone-week";
+      var circle = L.circle(center, live
+        ? { radius: RADIUS_M, color: GREEN, weight: 2, fillColor: GREEN, fillOpacity: 0.12, className: cls }
+        : { radius: RADIUS_M, color: TERRA, weight: 1.5, dashArray: "6 6", fillColor: TERRA, fillOpacity: 0.09, className: cls });
+      var icon = L.divIcon({
+        className: "hh-crew-dot " + (live ? "hh-crew-dot-live" : "hh-crew-dot-week"),
+        html: "<span></span>",
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+        popupAnchor: [0, -10]
+      });
+      var marker = L.marker(center, { icon: icon, keyboard: true, title: group[0].area, alt: group[0].area, riseOnHover: true });
+      marker.bindPopup(popupFor(group), { maxWidth: 245, minWidth: 210, autoPan: true, autoPanPaddingTopLeft: [16, 16], autoPanPaddingBottomRight: [16, 16], className: "crew-popup hh-crew-popup" });
+      marker.on("popupopen", function () { state.openKey = key; });
+      marker.on("popupclose", function () { if (state.openKey === key && !state.reflowing) state.openKey = null; });
+      circle.on("click", function () { marker.openPopup(); });
+      circle.addTo(state.layer);
+      marker.addTo(state.layer);
+      state.zones.push({
+        key: key,
+        status: live ? "live" : "week",
+        radius: circle.getRadius(),
+        center: center.slice(),
+        crews: group.length
+      });
+      if (state.openKey === key) reopen = marker;
+    });
+    if (reopen) {
+      state.reflowing = true;
+      reopen.openPopup();
+      state.reflowing = false;
+    }
+  }
+
+  function render() {
+    var all = entries();
+    var vis = visibleEntries();
+    renderChrome(vis, all.length);
+    renderLayers(vis);
+  }
+
+  /* ---------- Leaflet loading ---------- */
+  function loadLeaflet() {
+    if (window.L && window.L.map) return Promise.resolve();
+    if (state.leafletPromise) return state.leafletPromise;
+    state.leafletPromise = new Promise(function (resolve, reject) {
+      var css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = LEAFLET_CSS;
+      document.head.appendChild(css);
+      var s = document.createElement("script");
+      s.src = LEAFLET_JS;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error("leaflet")); };
+      document.head.appendChild(s);
+    });
+    return state.leafletPromise;
+  }
+
+  function initMap() {
+    var canvas = $("#crew-map-canvas");
+    if (!canvas || state.map) return Promise.resolve();
+    return loadLeaflet().then(function () {
+      if (state.map) return;
+      var map = L.map(canvas, {
+        center: CENTER,
+        zoom: ZOOM,
+        minZoom: 7,
+        maxZoom: 13,
+        scrollWheelZoom: false,
+        zoomSnap: 0.5,
+        zoomControl: false,
+        attributionControl: true
+      });
+      L.tileLayer(TILE_URL, {
+        maxZoom: 18,
+        subdomains: "abc",
+        attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors"
+      }).addTo(map);
+      L.control.zoom({ position: "bottomright" }).addTo(map);
+      state.map = map;
+      state.layer = L.layerGroup().addTo(map);
+      canvas.setAttribute("data-ready", "1");
+      render();
+      if (window.ResizeObserver) {
+        try { new ResizeObserver(function () { map.invalidateSize(); }).observe(canvas); } catch (e) { /* ignore */ }
+      }
+      window.addEventListener("resize", function () { map.invalidateSize(); });
+    }).catch(function () {
+      canvas.setAttribute("data-failed", "1");
+      var note = $("#crew-map-offline");
+      if (note) note.hidden = false;
+    });
+  }
+
+  /* ---------- Wiring ---------- */
+  function setSlots(slots) {
+    state.slots = Array.isArray(slots) ? slots.slice() : [];
+    render();
+  }
+
+  function bindChips() {
+    var box = $("#crew-map-chips");
+    if (!box || box.dataset.bound) return;
+    box.dataset.bound = "1";
+    box.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest && e.target.closest("[data-crew-trade]");
+      if (!b) return;
+      state.filter = b.getAttribute("data-crew-trade") || "all";
+      state.openKey = null;
+      render();
+    });
+  }
+
+  function start() {
+    var root = $("#crew-map");
+    if (!root) return;
+    bindChips();
+    setSlots(window.HH_OPEN_SLOTS || []);
+    window.addEventListener("hh:openslots", function (e) {
+      setSlots(e && e.detail && e.detail.slots);
+    });
+    document.addEventListener("hh:langchange", function () { render(); });
+    var go = function () { initMap(); };
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (items) {
+        if (items.some(function (i) { return i.isIntersecting; })) { io.disconnect(); go(); }
+      }, { rootMargin: "600px 0px" });
+      io.observe(root);
+    } else {
+      go();
+    }
+  }
+
+  window.HH_CREW_MAP = {
+    RADIUS_M: RADIUS_M,
+    RADIUS_MILES: RADIUS_MILES,
+    resolveLocation: resolveLocation,
+    tradesOf: tradesOf,
+    setSlots: setSlots,
+    init: initMap,
+    state: function () {
+      return {
+        radius: RADIUS_M,
+        filter: state.filter,
+        shown: state.shown,
+        liveShown: state.liveShown,
+        zones: state.zones.slice(),
+        ready: !!state.map,
+        zoom: state.map ? state.map.getZoom() : null,
+        center: state.map ? [state.map.getCenter().lat, state.map.getCenter().lng] : null
+      };
+    }
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();

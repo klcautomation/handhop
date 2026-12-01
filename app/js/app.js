@@ -503,7 +503,7 @@
       h("p", { class: "small muted", id: "money-rule" }, note || "Earned = jobs assigned to you (unassigned jobs count for the owner). Cash I'm holding = money you took in. Default rule, waiting for Jacob's OK."),
       p === "m" ? h("button", { class: "link", id: "money-more", onclick: () => go("#/money") }, t("Other days and this week")) : null);
   }
-  function jobCard(j) {
+  function jobCard(j, tripBox) {
     const pend = pendingOps(j.id).length;
     const pp = pendingPay(j.id);
     const tags = [h("span", { class: "tag " + (j.status === "done" ? "done" : "") }, statusLabel(j.status))];
@@ -516,6 +516,7 @@
       h("div", { class: "when" }, (j.start ? fmtTime(j.start) : t("Any time")) + " · " + j.service),
       titleRow(j.customerName, "cust"),
       h("div", { class: "meta wrap-any" }, j.address || t("No address")),
+      tripBox || null,
       phoneLine(j.customerPhone),
       h("div", { class: "meta" }, "Assigned: " + short(nameOf(j.assignedTo))), tags,
       h("div", { class: "actions" }, open, dir, call)), "job", j.id);
@@ -694,7 +695,22 @@
     return h("section", { class: "card job-map-card", id: "job-map-card" },
       h("div", { class: "map-embed" }, frame),
       h("p", { class: "map-addr wrap-any", id: "job-address" }, j.address || (t("Saved location") + ": " + loc)),
+      jobTripSlot(j),
       h("a", { class: "btn primary block", id: "open-gmaps", href: window.HHMap.mapsUrl(loc), target: "_blank", rel: "noopener noreferrer" }, t("Open in Google Maps")));
+  }
+  // quiet distance + fuel/avg. insurance lines under the address on a job (filled in as soon as the address is located; nothing shows when no distance applies)
+  function jobTripSlot(j) {
+    const slot = h("div", { class: "trip-slot", id: "job-trip" });
+    const T = window.HHTrip; if (!T) return slot;
+    (async () => {
+      let all = []; try { all = (await client.call("listJobs", wsId)) || []; } catch (e) { all = []; }
+      const day = today(), todayJobs = all.filter((o) => o.date === day && !["done", "cancelled"].includes(o.status) && !C.isLead(o));
+      const paint = () => { const box = T.lines(j, { here, settings: T.load(), todayJobs }); slot.replaceChildren(...(box ? [box] : [])); };
+      paint();
+      if (!here && await T.geoGranted()) { await new Promise((r) => locate(r, r)); paint(); }
+      await T.locateJobs([j, ...todayJobs], paint); paint();
+    })().catch(() => {});
+    return slot;
   }
   // ---------- one job ----------
   async function viewJob(id, focusLead) {
@@ -899,7 +915,7 @@
       field(t("Customer name *"), "customerName", { required: true, maxlength: 80, autocomplete: "off" }),
       field(t("Phone"), "customerPhone", { type: "tel", maxlength: 25, inputmode: "tel" }),
       field(t("Address"), "address", { maxlength: 160 }),
-      h("div", { class: "row" }, h("button", { type: "button", id: "use-loc", onclick: () => locate((p) => { lat.value = p.lat; lng.value = p.lng; locMsg.textContent = t("Location saved (") + p.lat.toFixed(4) + ", " + p.lng.toFixed(4) + ")"; }, (m) => (locMsg.textContent = m)) }, "Use my location"), locMsg),
+      h("div", { class: "row" }, h("button", { type: "button", id: "use-loc", onclick: () => locate((p) => { lat.value = p.lat; lng.value = p.lng; locMsg.textContent = t("Location saved (") + p.lat.toFixed(4) + ", " + p.lng.toFixed(4) + ")"; }, (m) => (locMsg.textContent = m)) }, t("Use my location")), locMsg),
       lat, lng,
       field(t("Service"), "service", { maxlength: 60 }),
       h("label", { for: "f-source" }, t("Source")), h("select", { id: "f-source", name: "source" }, C.SOURCES.map((s) => h("option", { value: s }, s))),
@@ -923,22 +939,98 @@
       (e) => bad(e.code === 1 ? t("Location is off for this app. You can still type the address.") : t("Couldn't get a location. Type the address instead.")), { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   }
 
-  // ---------- near me ----------
+  // ---------- near me: geocoded jobs, quiet miles (from you / from office / out of route) + quiet fuel & avg. insurance ($0, crew app only) ----------
+  function fmtFuelDate(iso) {
+    const [y, m, d] = String(iso).split("-").map(Number);
+    try { return new Date(y, m - 1, d).toLocaleDateString(((window.HH_I18N && HH_I18N.getLang && HH_I18N.getLang()) === "es") ? "es-US" : "en-US", { month: "short", day: "numeric", year: "numeric" }); } catch (e) { return iso; }
+  }
+  function tripSettingsBox(onChange) {
+    const T = window.HHTrip, s0 = T.load();
+    const officeIn = h("input", { id: "trip-office", type: "text", autocomplete: "off", maxlength: 200, placeholder: t("Street, city, state"), value: s0.office ? s0.office.address : "" });
+    const officeMsg = h("p", { class: "trip-note", id: "trip-office-msg", "aria-live": "polite" }, s0.office ? (s0.office.approx ? t("Office saved (approximate town location).") : t("Office saved.")) : "");
+    const saveOffice = h("button", { type: "button", id: "trip-office-save", onclick: async () => {
+      const addr = officeIn.value.trim();
+      if (!addr) { T.patch({ office: null }); officeMsg.textContent = t("Office cleared."); onChange(); return; }
+      saveOffice.disabled = true; officeMsg.textContent = t("Looking up address…");
+      const r = await T.geocodeAddress(addr).catch(() => null);
+      saveOffice.disabled = false;
+      if (!r) { officeMsg.textContent = t("Couldn't find that address. Try street, city and state."); return; }
+      T.patch({ office: { address: addr, lat: r.lat, lng: r.lng, approx: !!r.approx } });
+      officeMsg.textContent = r.approx ? t("Office saved (approximate town location).") : t("Office saved.");
+      onChange();
+    } }, t("Save office"));
+    const clearOffice = h("button", { type: "button", id: "trip-office-clear", onclick: () => { officeIn.value = ""; T.patch({ office: null }); officeMsg.textContent = t("Office cleared."); onChange(); } }, t("Clear"));
+    const fuel = h("select", { id: "trip-fuel", onchange: () => { T.patch({ fuel: fuel.value }); onChange(); } },
+      h("option", { value: "gas" }, t("Gas")), h("option", { value: "diesel" }, t("Diesel")));
+    fuel.value = s0.fuel;
+    const numIn = (id, key, step, val, ph, nullable) => {
+      const inp = h("input", { id, type: "number", inputmode: "decimal", step, min: "0", value: val == null ? "" : String(val), placeholder: ph || "",
+        oninput: () => { const raw = inp.value.trim(); if (raw === "" && nullable) { T.patch({ [key]: null }); onChange(); return; } const n = Number(raw); if (raw !== "" && isFinite(n) && n > 0) { T.patch({ [key]: n }); onChange(); } },
+        onblur: () => { const c = T.load()[key]; if (inp.value.trim() !== "" || !nullable) inp.value = c == null ? "" : String(c); } });
+      return inp;
+    };
+    const mpg = numIn("trip-mpg", "mpg", "0.1", s0.mpg), ins = numIn("trip-ins", "ins", "0.01", s0.ins);
+    const gasOv = numIn("trip-gas-price", "gasPrice", "0.001", s0.gasPrice, String(T.FUEL.gas), true);
+    const dslOv = numIn("trip-diesel-price", "dieselPrice", "0.001", s0.dieselPrice, String(T.FUEL.diesel), true);
+    const note = h("p", { class: "trip-note", id: "trip-fuel-note" });
+    const paintNote = () => {
+      const s = T.load();
+      note.textContent = t("Fuel and insurance are rough estimates. Miles are estimated driving miles (straight line × 1.25). Prices in use: Regular gas ${gas}/gal · Diesel ${diesel}/gal. U.S. national average from the {source}, week of {date}; enter your own price above to override.",
+        { gas: T.priceFor(s, "gas").toFixed(3), diesel: T.priceFor(s, "diesel").toFixed(3), source: t("U.S. Energy Information Administration (EIA)"), date: fmtFuelDate(T.FUEL.asOf) });
+    };
+    paintNote();
+    const origChange = onChange; onChange = () => { paintNote(); origChange(); };
+    const box = h("details", { class: "trip-settings", id: "trip-settings" },
+      h("summary", { id: "trip-settings-sum" }, t("Trip settings")),
+      h("label", { for: "trip-office" }, t("Home office address")),
+      officeIn, h("div", { class: "row trip-row" }, saveOffice, clearOffice), officeMsg,
+      h("div", { class: "row trip-row" },
+        h("div", {}, h("label", { for: "trip-fuel" }, t("Fuel type")), fuel),
+        h("div", {}, h("label", { for: "trip-mpg" }, t("Vehicle MPG")), mpg)),
+      h("div", { class: "row trip-row" },
+        h("div", {}, h("label", { for: "trip-ins" }, t("Avg. insurance ($/mi)")), ins),
+        h("div", {}, h("label", { for: "trip-gas-price" }, t("Gas $/gal (optional)")), gasOv)),
+      h("div", { class: "row trip-row" }, h("div", {}, h("label", { for: "trip-diesel-price" }, t("Diesel $/gal (optional)")), dslOv), h("div", {})),
+      note);
+    return box;
+  }
   async function viewNear() {
     const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
+    const T = window.HHTrip;
     const day = today(); const open = jobs.filter((j) => j.date >= day && !["done", "cancelled"].includes(j.status) && !C.isLead(j));
-    const list = h("div", { id: "near-list" }, h("p", { class: "muted" }, "Finding you…"));
-    show(back(), h("h1", {}, t("Jobs near me")), list);
-    const render = () => {
-      const withLoc = open.filter((j) => j.lat != null).map((j) => ({ j, d: here ? C.distanceMiles(here, j) : null })).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
-      const noLoc = open.filter((j) => j.lat == null);
-      list.replaceChildren(...[...withLoc.map(({ j, d }) => h("div", {}, d != null ? h("p", { class: "dist" }, d.toFixed(1) + " mi") : null, jobCard(j))),
-        noLoc.length ? h("h2", { id: "no-loc" }, t("No location saved")) : null, ...noLoc.map(jobCard)].filter(Boolean));
-      if (!list.children.length) list.append(h("p", { class: "empty" }, "No open jobs."));
+    const list = h("div", { id: "near-list" });
+    const status = h("p", { class: "trip-note", id: "near-status", "aria-live": "polite" });
+    const gpsRow = h("div", { class: "trip-gps", id: "near-gps" });
+    const gpsErr = h("div", { id: "near-gps-err" });
+    const paintGps = () => {
+      gpsRow.replaceChildren(here
+        ? h("p", { class: "trip-note", id: "near-gps-on" }, t("Using your current location."))
+        : h("button", { type: "button", class: "trip-gps-btn", id: "near-use-loc", onclick: () => { gpsErr.replaceChildren(); locate(() => { paintGps(); render(); }, (m) => gpsErr.replaceChildren(h("p", { class: "err", id: "geo-err" }, m))); } }, t("Use my location")));
     };
-    locate(() => render(), (m) => { render(); list.prepend(h("p", { class: "err", id: "geo-err" }, m)); });
+    const render = () => {
+      const settings = T ? T.load() : null;
+      const opts = { here, settings, todayJobs: open.filter((j) => j.date === day) };
+      const located = T ? open.filter((j) => T.posNow(j)) : [];
+      const pend = T ? T.pendingJobs(open) : [];
+      const noLoc = open.filter((j) => !located.includes(j) && !pend.includes(j));
+      const anchor = here || (settings && settings.office) || null;
+      const dist = (j) => (anchor ? T.roadMiles(anchor, T.posNow(j)) : null);
+      const when = (a, b) => (a.date + (a.start || "")).localeCompare(b.date + (b.start || ""));
+      located.sort((a, b) => (anchor ? dist(a) - dist(b) : 0) || when(a, b));
+      list.replaceChildren(...[
+        ...located.map((j) => h("div", { class: "near-item", "data-near": j.id }, jobCard(j, T.lines(j, opts)))),
+        ...pend.map((j) => h("div", { class: "near-item", "data-near": j.id, "data-pending-loc": "1" }, jobCard(j))),
+        noLoc.length ? h("h2", { id: "no-loc" }, t("No location saved")) : null,
+        ...noLoc.map((j) => jobCard(j))].filter(Boolean));
+      if (!list.children.length) list.append(h("p", { class: "empty" }, "No open jobs."));
+      status.textContent = pend.length ? (pend.length === 1 ? t("Locating 1 address…") : t("Locating {n} addresses…", { n: pend.length })) : "";
+    };
+    show(back(), h("h1", {}, t("Jobs near me")), T ? tripSettingsBox(render) : null, gpsRow, gpsErr, status, list);
+    paintGps(); render();
+    if (!T) return;
+    T.locateJobs(open, () => render()).then(render, render);
+    if (!here && await T.geoGranted()) locate(() => { paintGps(); render(); }, () => {});
   }
-
 
   // ---------- Jobs & Leads (#/list): date + ZIP + status + search, filtered on the phone from the cached list ----------
   const LIST_PRESET_TXT = () => ({ today: t("Today"), this_week: t("This week"), next_week: t("Next week"), past_30: t("Past 30 days"), custom: t("Custom") });
