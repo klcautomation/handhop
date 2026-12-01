@@ -191,6 +191,30 @@
     return "ok";
   }
 
+  // ---------- show / hide password (every type=password field in /app/) ----------
+  function pwField(input) {
+    const shown = () => input.type === "text";
+    const sync = () => {
+      const on = shown();
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.setAttribute("aria-label", on ? t("Hide password") : t("Show password"));
+      btn.textContent = on ? t("Hide") : t("Show");
+    };
+    const btn = h("button", { type: "button", class: "pw-toggle", id: input.id ? input.id + "-toggle" : null, "data-pw-toggle": "",
+      onclick: (e) => {
+        e.preventDefault();
+        const start = input.selectionStart, end = input.selectionEnd, val = input.value, had = document.activeElement === input;
+        input.type = shown() ? "password" : "text";
+        if (input.value !== val) input.value = val; // iOS Safari can drop the value when flipping type
+        sync();
+        try {
+          if (had) input.focus({ preventScroll: true });
+          if (had && typeof start === "number" && input.setSelectionRange) input.setSelectionRange(start, end);
+        } catch (err) {}
+      } });
+    sync();
+    return h("div", { class: "pw-field" }, input, btn);
+  }
   // ---------- sign in ----------
   function wantsLoginScreen() {
     try {
@@ -215,7 +239,7 @@
       h("label", { for: "username" }, B ? t("Username") : t("Email")),
       email,
       h("label", { for: "password" }, t("Password")),
-      h("input", { id: "password", name: "password", type: "password", autocomplete: "current-password", required: true, maxlength: 100 }),
+      pwField(h("input", { id: "password", name: "password", type: "password", autocomplete: "current-password", required: true, maxlength: 100 })),
       B ? null : h("button", { type: "button", class: "link forgot-link", id: "forgot-password", onclick: () => viewForgotPassword(email.value || "", false, "") }, t("Forgot password?")),
       h("div", { class: "gap" }), btn, err);
     const tabs = h("div", { class: "auth-tabs", role: "tablist", "aria-label": t("Log In") },
@@ -348,8 +372,8 @@
       // the email field lets iPhone Passwords / iCloud Keychain save the new login
       h("label", { for: "setpw-email" }, t("Email")),
       h("input", { id: "setpw-email", name: "email", autocomplete: "username", readonly: true, value: client.email() || "" }),
-      h("label", { for: "new-password" }, t("New password (10+ characters)")), pw1,
-      h("label", { for: "new-password2" }, t("Type it again")), pw2,
+      h("label", { for: "new-password" }, t("New password (10+ characters)")), pwField(pw1),
+      h("label", { for: "new-password2" }, t("Type it again")), pwField(pw2),
       h("div", { class: "gap" }), btn, err);
     show(h("section", { class: "login" }, h("img", { class: "logo", src: "icons/icon-192.png", alt: "" }),
       h("h1", { id: "setpw-title" }, kind === "recovery" ? t("Set a new password") : t("Set your password")),
@@ -417,6 +441,7 @@
       h("button", { id: "q-exp", onclick: () => go("#/expense") }, t("Add expense")),
       h("button", { id: "q-alerts", onclick: () => go("#/alerts") }, t("Alerts") + (unseen ? " (" + unseen + ")" : "")),
       h("button", { id: "q-list", class: "wide", onclick: () => go("#/list") }, t("Jobs & Leads")),
+      h("button", { id: "q-map", class: "wide", onclick: () => go("#/map") }, t("Job map")),
       can("slot:read") ? h("button", { id: "q-open-slot", class: "wide", onclick: () => go("#/open-slot") }, can("slot:write") ? t("Post open slot") : t("Open slots")) : null,
       can("request:read") ? h("button", { id: "q-requests", class: pendingRequests ? "attn wide" : "wide", onclick: () => go("#/requests") },
         pendingRequests ? h("span", { class: "badge", id: "requests-badge" }, String(pendingRequests)) : null,
@@ -657,6 +682,20 @@
     me = null; ws = null; wsId = null; location.hash = "#/"; route();
   }
 
+  // ---------- job address map: embedded Google Map + one-tap Open in Google Maps ($0, no API key; crew app only) ----------
+  function jobMapCard(j) {
+    const loc = window.HHMap ? window.HHMap.locString(j) : (j.address || "");
+    if (!loc || !window.HHMap) return h("div", { id: "job-address-box" }, h("p", { class: "wrap-any", id: "job-address" }, t("No address")),
+      h("p", { class: "muted small", id: "job-map-empty" }, t("Add a job address to see it on the map.")));
+    const frame = navigator.onLine === false
+      ? h("p", { class: "map-note", id: "job-map-offline" }, t("The map needs an internet connection."))
+      : h("iframe", { id: "job-map-frame", class: "map-frame", loading: "lazy", referrerpolicy: "no-referrer-when-downgrade", title: t("Map of {address}", { address: loc }),
+        sandbox: "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox", src: window.HHMap.embedSrc(loc) });
+    return h("section", { class: "card job-map-card", id: "job-map-card" },
+      h("div", { class: "map-embed" }, frame),
+      h("p", { class: "map-addr wrap-any", id: "job-address" }, j.address || (t("Saved location") + ": " + loc)),
+      h("a", { class: "btn primary block", id: "open-gmaps", href: window.HHMap.mapsUrl(loc), target: "_blank", rel: "noopener noreferrer" }, t("Open in Google Maps")));
+  }
   // ---------- one job ----------
   async function viewJob(id, focusLead) {
     const j = await guard(() => client.call("getJob", id));
@@ -670,7 +709,7 @@
       readToggleBtn("job", j.id),
       h("p", { class: "muted wrap-any" }, j.service + " · " + fmtDay(j.date) + (j.start ? " · " + fmtTime(j.start) : "")),
       pend.length ? h("p", { class: "tag pending", id: "job-pending" }, pend.length + " change" + (pend.length > 1 ? "s" : "") + " · Pending sync") : null,
-      h("p", { class: "wrap-any" }, j.address || t("No address")),
+      jobMapCard(j),
       displayPhone(j.customerPhone) ? h("p", { class: "wrap-any phone-line", id: "cust-phone", "data-contact": "phone" }, t("Phone") + ": " + displayPhone(j.customerPhone)) : null,
       h("div", { class: "row" },
         j.address || j.lat != null ? onUseMarkRead("job", j.id, h("a", { class: "btn", id: "nav-link", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions")) : null,
@@ -968,11 +1007,30 @@
         h("button", { type: "button", class: "block", id: "list-reset", onclick: () => { const d = LIST_DEFAULT(); Object.assign(P, d, { favs: P.favs }); q = ""; search.value = ""; from.value = ""; to.value = ""; unreadOnlyList = false; saveListPrefs(P); render(); } }, "Reset filters"));
       results.replaceChildren(...shown.map(listRow));
     }
-    show(back(), syncBar(), h("h1", { id: "list-title" }, t("Jobs & Leads")),
+    show(back(), syncBar(), h("h1", { id: "list-title" }, t("Jobs & Leads")), viewSwitch("list"),
       h("h2", { class: "sub" }, t("Dates")), dateRow, custom,
       h("h2", { class: "sub" }, "ZIP"), zipRow, h("div", { class: "zip-add" }, zipIn, addZip), zipErr,
       h("h2", { class: "sub" }, t("Status")), statusRow, search, count, results, bottomBar());
     render();
+  }
+  function viewSwitch(cur) {
+    return h("div", { class: "view-switch", id: "view-switch", role: "group", "aria-label": t("View") },
+      h("button", { type: "button", id: "view-list", "aria-pressed": String(cur === "list"), class: cur === "list" ? "on" : "", onclick: () => go("#/list") }, t("List")),
+      h("button", { type: "button", id: "view-map", "aria-pressed": String(cur === "map"), class: cur === "map" ? "on" : "", onclick: () => go("#/map") }, t("Map")));
+  }
+  // ---------- Job map (#/map): Leaflet + OpenStreetMap, all of the crew's jobs ----------
+  async function viewMap() {
+    const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
+    if (!window.HHMap) return viewNotFound();
+    const day = today(), wk = C.listRange("this_week", day, "", "");
+    let saved = "all_open"; try { const v = kv.get("hh-map:" + (me && me.id)); if (v === "today" || v === "this_week" || v === "all_open") saved = v; } catch (e) {}
+    const view = window.HHMap.createView({
+      jobs, today: day, weekRange: wk, filter: saved,
+      onFilter: (k) => { try { kv.set("hh-map:" + (me && me.id), k); } catch (e) {} },
+      fmtDay, fmtTime, statusLabel, isLead: (j) => C.isLead(j),
+      onOpen: (j) => go("#/job/" + encodeURIComponent(j.id)) });
+    show(back(), syncBar(), h("h1", { id: "map-title" }, t("Job map")), viewSwitch("map"), view.el, bottomBar());
+    view.start();
   }
   function leadButtons(j) {
     const err = h("p", { class: "err small", role: "alert" });
@@ -997,7 +1055,7 @@
     card.querySelectorAll(".tag").forEach((t) => { if (t.textContent && Object.values(TAG_TXT).includes(t.textContent)) t.remove(); }); // no money on this list
     if (j.address) {
       const actions = card.querySelector(".actions");
-      const map = onUseMarkRead("job", j.id, h("a", { class: "btn", "data-act": "map", href: C.mapUrl(j.address), target: "_blank", rel: "noopener" }, "Map"));
+      const map = onUseMarkRead("job", j.id, h("a", { class: "btn", "data-act": "map", href: C.mapUrl(j.address), target: "_blank", rel: "noopener" }, t("Map")));
       if (actions) actions.append(map);
       else add(card, h("div", { class: "actions list-links" }, map));
     }
@@ -1099,7 +1157,7 @@
       const btn = h("button", { class: "primary block", type: "submit", id: "admin-unlock" }, t("Unlock"));
       show(back(), h("h1", {}, t("KLC admin")), h("p", {}, "Enter your password again to open KLC admin."),
         h("form", { id: "admin-form", onsubmit: async (ev) => { ev.preventDefault(); busy(btn, true); try { await client.unlockAdmin(pw.value); route(); } catch (x) { err.textContent = x.message; busy(btn, false); } } },
-          h("label", { for: "admin-pw" }, t("Password")), pw, h("div", { class: "gap" }), btn, err));
+          h("label", { for: "admin-pw" }, t("Password")), pwField(pw), h("div", { class: "gap" }), btn, err));
     }
   }
   function viewWorkspaces() {
@@ -1779,6 +1837,7 @@
   // ---------- router ----------
   async function route() {
     try {
+      if (window.HHMap) window.HHMap.destroy();
       lastRouteDay = today();
       const link = bootLink || takeLink(); bootLink = null; if (link) return await handleLink(link);
       if (!me) me = await client.me().catch((e) => { if (e && e.code === "network") return null; throw e; });
@@ -1802,6 +1861,7 @@
       if (r === "new") return viewNew();
       if (r === "near") return await viewNear();
       if (r === "list") return await viewList();
+      if (r === "map") return await viewMap();
       if (r === "expense") return viewExpense();
       if (r === "money") return await viewMoney(a, b === "week");
       if (r === "payments") return await viewPayments();
@@ -1828,7 +1888,7 @@
   window.addEventListener("hashchange", route);
   document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible") { await syncNow(); pollIncomingRequests(); route(); } });
   window.addEventListener("focus", () => { pollIncomingRequests(); });
-  setInterval(async () => { const changed = await syncNow(); if (changed || today() !== lastRouteDay) { if (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) route(); } }, 30000);
+  setInterval(async () => { const changed = await syncNow(); if (changed || today() !== lastRouteDay) { if (!/^#\/map/.test(location.hash) && (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) route(); } }, 30000);
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
   (async () => { if (B && B.ready) await B.ready; await syncNow(); route(); })();
 

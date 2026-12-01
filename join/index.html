@@ -25,6 +25,19 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles.css">
+  <style>
+    /* Show / Hide password (same pattern as the crew app) */
+    .page #join-form .pw-field { position: relative; display: block; max-width: 22rem; }
+    .page #join-form .pw-field input { max-width: none; width: 100%; min-height: 44px; padding-right: 5.25rem; }
+    .page #join-form .pw-field .pw-toggle {
+      position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
+      min-width: 44px; height: 40px; padding: 0 0.75rem; margin: 0;
+      border: 0; border-radius: 3px; background: transparent; color: #99331f;
+      font: inherit; font-weight: 700; font-size: 1rem; line-height: 1; cursor: pointer; touch-action: manipulation;
+    }
+    .page #join-form .pw-field .pw-toggle:hover { background: #f8ece9; }
+    .page #join-form .pw-field .pw-toggle:focus-visible { outline: 3px solid #99331f; outline-offset: 0; }
+  </style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -57,7 +70,7 @@
           </p>
           <p>
             <label for="password">Password (10 or more characters)</label>
-            <input id="password" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="72">
+            <span class="pw-field"><input id="password" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="72"><button type="button" class="pw-toggle" id="password-toggle" aria-pressed="false" aria-label="Show password" aria-controls="password">Show</button></span>
           </p>
         </div>
 
@@ -106,6 +119,25 @@
       var btn = document.getElementById("submit");
       var next = (new URLSearchParams(location.search).get("next") === "founding") ? "founding" : "contractor";
 
+      var pwInput = document.getElementById("password");
+      var pwBtn = document.getElementById("password-toggle");
+      if (pwInput && pwBtn) {
+        pwBtn.addEventListener("click", function (e) {
+          e.preventDefault();
+          var val = pwInput.value, had = document.activeElement === pwInput;
+          var s0 = pwInput.selectionStart, s1 = pwInput.selectionEnd;
+          var show = pwInput.type === "password";
+          pwInput.type = show ? "text" : "password";
+          if (pwInput.value !== val) pwInput.value = val; // iOS Safari can drop the value when the type flips
+          pwBtn.textContent = show ? "Hide" : "Show";
+          pwBtn.setAttribute("aria-pressed", show ? "true" : "false");
+          pwBtn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+          try {
+            if (had) pwInput.focus({ preventScroll: true });
+            if (had && typeof s0 === "number" && pwInput.setSelectionRange) pwInput.setSelectionRange(s0, s1);
+          } catch (err) {}
+        });
+      }
       function showErr(m) { err.hidden = false; err.textContent = m; }
       function checked(name) {
         return Array.prototype.map.call(form.querySelectorAll('input[name="'+name+'"]:checked'), function (el) { return el.value; });
