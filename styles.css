@@ -1633,3 +1633,172 @@ a.btn-login:hover,
   border-color: var(--red-dark);
   color: #fffdf9;
 }
+
+/* Customer-side typical job rate ranges ticker (WDRB / Dow Jones style) */
+.hh-rates-ticker {
+  --rates-bg: #14110f;
+  --rates-fg: #fdf7e7;
+  --rates-muted: #d9cbb8;
+  --rates-gold: #f0d78c;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  display: flex;
+  align-items: stretch;
+  background: var(--rates-bg);
+  color: var(--rates-fg);
+  border-top: 2px solid var(--red);
+  box-shadow: 0 -4px 18px rgb(26 18 16 / 0.32);
+  min-height: 2.55rem;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  font-family: var(--sans);
+  font-size: 0.84rem;
+  line-height: 1.2;
+}
+.hh-rates-ticker-badge {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--red);
+  color: #fffdf9;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  padding: 0 0.75rem;
+  white-space: nowrap;
+  box-shadow: 3px 0 0 rgb(0 0 0 / 0.18);
+}
+.hh-rates-badge-short { display: none; }
+@media (max-width: 420px) {
+  .hh-rates-badge-full { display: none; }
+  .hh-rates-badge-short { display: inline; }
+  .hh-rates-ticker { font-size: 0.8rem; }
+  .hh-rates-ticker-badge { font-size: 0.62rem; padding: 0 0.55rem; letter-spacing: 0.07em; }
+}
+.hh-rates-ticker-clip {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+.hh-rates-ticker-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  animation: hh-rates-ticker 48s linear infinite;
+  will-change: transform;
+}
+.hh-rates-ticker:hover .hh-rates-ticker-track,
+.hh-rates-ticker:focus-within .hh-rates-ticker-track {
+  animation-play-state: paused;
+}
+.hh-rates-ticker-list {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: none;
+}
+.hh-rates-ticker-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: none;
+  padding: 0.48rem 1rem;
+  white-space: nowrap;
+  border-right: 1px solid rgb(253 247 231 / 0.16);
+}
+.hh-rates-job {
+  color: var(--rates-muted);
+  font-weight: 600;
+}
+.hh-rates-range {
+  color: var(--rates-gold);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+.hh-rates-ticker-list li.hh-rates-note {
+  gap: 0;
+  margin: 0.35rem 0.7rem;
+  padding: 0.2rem 0.75rem;
+  border: 1px solid rgb(253 247 231 / 0.22);
+  border-radius: 999px;
+  background: rgb(253 247 231 / 0.08);
+  color: var(--rates-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.hh-rates-ticker-dismiss {
+  flex: none;
+  align-self: stretch;
+  width: 2.6rem;
+  min-width: 2.6rem;
+  margin: 0;
+  border: 0;
+  border-left: 1px solid rgb(253 247 231 / 0.16);
+  background: transparent;
+  color: var(--rates-fg);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.hh-rates-ticker-dismiss:hover,
+.hh-rates-ticker-dismiss:focus-visible {
+  background: var(--red);
+  color: #fffdf9;
+  outline: none;
+}
+
+html.hh-rates-ticker-on:not([data-view="contractor"]) {
+  padding-bottom: var(--rates-ticker-h, 2.75rem);
+}
+html.hh-hoppie-pad.hh-rates-ticker-on:not([data-view="contractor"]) {
+  padding-bottom: calc(5.5rem + var(--rates-ticker-h, 2.75rem));
+}
+html[data-view="contractor"] .hh-rates-ticker,
+html.hh-rates-ticker-dismissed .hh-rates-ticker {
+  display: none !important;
+}
+html.hh-rates-ticker-on:not([data-view="contractor"]) #toast {
+  bottom: calc(var(--rates-ticker-h, 2.75rem) + 1.1rem);
+}
+html.hh-rates-ticker-on:not([data-view="contractor"]) #hh-handhoppie-btn,
+html.hh-rates-ticker-on:not([data-view="contractor"]) #hh-handhoppie-drawer {
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--rates-ticker-h, 2.75rem));
+}
+@media (max-width: 640px) {
+  html.hh-rates-ticker-on:not([data-view="contractor"]) #hh-handhoppie-btn,
+  html.hh-rates-ticker-on:not([data-view="contractor"]) #hh-handhoppie-drawer {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--rates-ticker-h, 2.75rem));
+  }
+}
+
+@keyframes hh-rates-ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-rates-ticker-track {
+    animation: none;
+    transform: none;
+    width: auto;
+    max-width: none;
+  }
+  .hh-rates-ticker-track .hh-rates-ticker-list[aria-hidden="true"] { display: none; }
+  .hh-rates-ticker-clip {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+}

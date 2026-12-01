@@ -259,7 +259,25 @@
     "See HandHop in 30 seconds": "See HandHop in 30 seconds",
     "Video language": "Video language",
     "English (31s)": "English (31s)",
-    "Español (31s)": "Español (31s)"
+    "Español (31s)": "Español (31s)",
+    "LOCAL AVG RATES": "LOCAL AVG RATES",
+    "RATES": "RATES",
+    "Typical Kentuckiana job rate ranges": "Typical Kentuckiana job rate ranges",
+    "Dismiss typical job rates ticker": "Dismiss typical job rates ticker",
+    "Typical Kentuckiana ranges · Actual quotes vary by job": "Typical Kentuckiana ranges · Actual quotes vary by job",
+    "Gutter Cleaning": "Gutter Cleaning",
+    "Pressure Washing": "Pressure Washing",
+    "Window Cleaning": "Window Cleaning",
+    "Handyman Visit": "Handyman Visit",
+    "Roof Repair": "Roof Repair",
+    "HVAC Tune-Up": "HVAC Tune-Up",
+    "Lawn & Yard Cleanup": "Lawn & Yard Cleanup",
+    "Tree Trimming": "Tree Trimming",
+    "Junk Removal": "Junk Removal",
+    "Interior Painting (Room)": "Interior Painting (Room)",
+    "Plumbing Repair": "Plumbing Repair",
+    "Electrical Service Call": "Electrical Service Call"
+
     },
     es: {
     "Skip to content": "Ir al contenido",
@@ -518,7 +536,25 @@
     "See HandHop in 30 seconds": "Conoce HandHop en 30 segundos",
     "Video language": "Idioma del video",
     "English (31s)": "English (31s)",
-    "Español (31s)": "Español (31s)"
+    "Español (31s)": "Español (31s)",
+    "LOCAL AVG RATES": "TARIFAS LOCALES",
+    "RATES": "TARIFAS",
+    "Typical Kentuckiana job rate ranges": "Rangos típicos de tarifas en Kentuckiana",
+    "Dismiss typical job rates ticker": "Cerrar la cinta de tarifas típicas",
+    "Typical Kentuckiana ranges · Actual quotes vary by job": "Rangos típicos de Kentuckiana · Las cotizaciones reales varían",
+    "Gutter Cleaning": "Limpieza de canaletas",
+    "Pressure Washing": "Lavado a presión",
+    "Window Cleaning": "Limpieza de ventanas",
+    "Handyman Visit": "Visita de handyman",
+    "Roof Repair": "Reparación de techo",
+    "HVAC Tune-Up": "Revisión de HVAC",
+    "Lawn & Yard Cleanup": "Limpieza de jardín",
+    "Tree Trimming": "Poda de árboles",
+    "Junk Removal": "Retiro de escombros",
+    "Interior Painting (Room)": "Pintura interior (cuarto)",
+    "Plumbing Repair": "Reparación de plomería",
+    "Electrical Service Call": "Servicio eléctrico"
+
     }
   };
 
