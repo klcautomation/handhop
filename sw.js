@@ -1,4 +1,4 @@
-const CACHE = "handhop-shell-v23";
+const CACHE = "handhop-shell-v24";
 const SHELL = [
   "./",
   "./index.html",
@@ -26,6 +26,8 @@ const SHELL = [
 
 const JOBS = "./jobs.json";
 const JOBS_PATH = new URL(JOBS, self.location).pathname;
+const SLOTS = "./open-slots.json";
+const SLOTS_PATH = new URL(SLOTS, self.location).pathname;
 // The HandHop Crew app under ./app/ has its own service worker and caches; this one never touches it.
 const APP_PATH = new URL("./app/", self.location).pathname;
 
@@ -35,8 +37,11 @@ self.addEventListener("install", (event) => {
     caches.open(CACHE)
       .then((cache) =>
         cache.addAll(SHELL.map((url) => new Request(url, { cache: "reload" }))).then(() =>
-          // Best effort: a missing jobs.json must never block the install.
-          cache.add(new Request(JOBS, { cache: "reload" })).catch(() => {})
+          // Best effort: a missing jobs.json or open-slots.json must never block the install.
+          Promise.all([
+            cache.add(new Request(JOBS, { cache: "reload" })).catch(() => {}),
+            cache.add(new Request(SLOTS, { cache: "reload" })).catch(() => {}),
+          ])
         )
       )
       .then(() => self.skipWaiting())
@@ -81,21 +86,21 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith(APP_PATH)) return;
 
-  if (url.pathname === JOBS_PATH) {
-    // Network-first for the job board so new posts show up; the cached copy
-    // is only the offline fallback. If neither works, the app falls back to
-    // its built-in examples.
+  if (url.pathname === JOBS_PATH || url.pathname === SLOTS_PATH) {
+    // Network-first for jobs.json and open-slots.json so updates show up;
+    // the cached copy is only the offline fallback.
+    const cacheKey = url.pathname === SLOTS_PATH ? SLOTS : JOBS;
     event.respondWith(
       fetch(request.url, { cache: "no-cache", headers: { Accept: "application/json" } })
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
-            event.waitUntil(caches.open(CACHE).then((cache) => cache.put(JOBS, copy)));
+            event.waitUntil(caches.open(CACHE).then((cache) => cache.put(cacheKey, copy)));
           }
           return response;
         })
         .catch(() =>
-          caches.open(CACHE).then((cache) => cache.match(JOBS)).then((cached) => cached || Response.error())
+          caches.open(CACHE).then((cache) => cache.match(cacheKey)).then((cached) => cached || Response.error())
         )
     );
     return;
