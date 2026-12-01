@@ -1,4 +1,4 @@
-/* HandHoppie — bilingual (EN + Latin American ES) public concierge.
+/* Hoppy — bilingual (EN + Latin American ES) public concierge.
    Self-contained. Zero dependencies. $0/month. KLC domain links only. */
 (function () {
   "use strict";
@@ -28,12 +28,12 @@
 
   var I18N = {
     en: {
-      btn: "Ask HandHoppie",
-      ariaBtn: "Ask HandHoppie, your local HandHop helper",
-      ariaDialog: "HandHoppie",
+      btn: "Ask Hoppy",
+      ariaBtn: "Ask Hoppy, your local HandHop helper",
+      ariaDialog: "Hoppy",
       close: "Close",
       headerSub: "Local HandHop helper",
-      greeting: "Hey! I'm HandHoppie — your local HandHop helper for Louisville and Southern Indiana. What do you need a hand with today?",
+      greeting: "Hey! I'm Hoppy — your local HandHop helper for Louisville and Southern Indiana. What do you need a hand with today?",
       placeholder: "Type a question…",
       send: "Send",
       chipJob: "Post a job (20 sec)",
@@ -69,12 +69,12 @@
       how: "Tell us what you need and your town — it takes about 20 seconds. We review the request, it appears on the local board, and one nearby crew claims the job. You'll hear from that crew shortly. Homeowners stay free."
     },
     es: {
-      btn: "Pregunta a HandHoppie",
-      ariaBtn: "Pregunta a HandHoppie, tu ayudante local de HandHop",
-      ariaDialog: "HandHoppie",
+      btn: "Pregunta a Hoppy",
+      ariaBtn: "Pregunta a Hoppy, tu ayudante local de HandHop",
+      ariaDialog: "Hoppy",
       close: "Cerrar",
       headerSub: "Ayudante local de HandHop",
-      greeting: "¡Hola! Soy HandHoppie — tu ayudante local de HandHop para Louisville y el sur de Indiana. ¿En qué te echo una mano hoy?",
+      greeting: "¡Hola! Soy Hoppy — tu ayudante local de HandHop en Louisville y el sur de Indiana. ¿En qué te ayudamos hoy?",
       placeholder: "Escribe una pregunta…",
       send: "Enviar",
       chipJob: "Publicar un trabajo (20 seg)",
@@ -281,12 +281,12 @@
     drawer.hidden = true;
     drawer.setAttribute("role", "dialog");
     drawer.setAttribute("aria-modal", "true");
-    drawer.setAttribute("aria-label", "HandHoppie");
+    drawer.setAttribute("aria-label", "Hoppy");
     drawer.setAttribute("aria-labelledby", "hh-handhoppie-title");
     drawer.innerHTML =
       '<div class="hh-hop-head">' +
         markSvg() +
-        '<div class="hh-hop-id"><div class="hh-hop-name" id="hh-handhoppie-title">HandHoppie</div>' +
+        '<div class="hh-hop-id"><div class="hh-hop-name" id="hh-handhoppie-title">Hoppy</div>' +
         '<div class="hh-hop-sub" id="hh-handhoppie-sub"></div></div>' +
         '<button type="button" id="hh-handhoppie-close" aria-label="Close">×</button>' +
       "</div>" +
