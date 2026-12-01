@@ -41,6 +41,8 @@
   const LEAD_TIMEOUT_MS = 8000;
   const PRIVACY_NOTE =
     `<p class="form-legal wide">We use these details only to reply to you. See our <a href="/privacy/">Privacy policy</a> and <a href="/terms/">Terms</a>.</p>`;
+  const PICK_A_PRO_NOTE =
+    `<p class="form-legal wide">We use these details to review your request, reply to you, and share the job with crews. If it goes on the board, it shows the work, town and timing, never your phone, email or street address. See our <a href="/privacy/">Privacy policy</a> and <a href="/terms/">Terms</a>.</p>`;
   const SEND_ERROR = "We couldn’t send that just now. Please try again in a minute.";
 
   // Built-in copy of the example jobs. The board loads /jobs.json; these are
@@ -557,7 +559,7 @@
       "Pick Up Jobs",
       `<div class="panel-body join-start">` +
         `<p>Contractors: try it free for 90 days, then $99/mo. Founding crews lock in $49/mo for as long as they stay subscribed. No per-lead fees, cancel anytime.</p>` +
-        `<p class="join-links"><a class="button primary" href="${TRIAL_URL}">Start 90-day free trial</a> <a class="button" href="${FOUNDING_URL}">Join as a founding crew, $49/mo</a></p>` +
+        `<p class="join-links"><a class="button primary" href="${TRIAL_URL}">Start 90-day free trial</a> <a class="button" href="${FOUNDING_URL}">Founding crew: 90 days free, then $49/mo</a></p>` +
         `<p class="checkout-note">By continuing to checkout you agree to our <a href="/terms/">Terms</a>.</p>` +
         `</div>` +
         `<h3>Rather talk first?</h3>` +
@@ -605,7 +607,7 @@
         textarea("Job description", "What needs doing?", 600) +
         honeyField() +
         `<p class="notice wide">Always free for homeowners. Post what you need, no cost. We’ll review your request and get back to you.</p>` +
-        PRIVACY_NOTE +
+        PICK_A_PRO_NOTE +
         `</div><p class="error" role="alert"></p>` +
         `<button class="primary" type="submit">Send request</button></form>`,
       "For homeowners and businesses"

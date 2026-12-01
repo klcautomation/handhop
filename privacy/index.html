@@ -47,10 +47,11 @@
 
       <h2>What we collect</h2>
       <ul>
-        <li><strong>Pick a Pro requests:</strong> your name, phone or email, town or ZIP, the service you need, and your job description.</li>
-        <li><strong>Pick Up Jobs messages:</strong> your name or crew name, phone or email, town or ZIP, and your trade.</li>
-        <li><strong>Google Forms:</strong> the Post a Job button and the Pick a Pro form send your details to a Google Form. We get whatever you enter there.</li>
-        <li><strong>Contractor sign-up:</strong> Stripe collects your name, crew or business name, email, phone and card to run your subscription. We see your name, business name, contact details and billing status. We never see your full card number.</li>
+        <li><strong>Post a Job requests:</strong> your name, email, phone, town or ZIP, the type of job, and your description. These go to our Google Form.</li>
+        <li><strong>Pick a Pro requests:</strong> your name, phone or email, town or ZIP, the service you need, and your job description. These go to our Google Form, and a copy is saved as a lead in our HandHop database (run on Supabase).</li>
+        <li><strong>Pick Up Jobs messages:</strong> your name or crew name, phone or email, town or ZIP, and your trade. These are emailed to us through FormSubmit.</li>
+        <li><strong>Contractor login:</strong> when you create a login, we store your email, your password (stored as a secure hash, so we can’t see it), your crew or business name, the services and towns you pick, and that you agreed to the Terms. If you use the crew app, we also store the jobs, leads and other records you keep there.</li>
+        <li><strong>Contractor subscription:</strong> Stripe collects your name, email, phone and card at checkout to run your subscription, and links it to your HandHop workspace. We see your name, contact details and billing status. We never see your full card number.</li>
         <li><strong>Email:</strong> anything you send to <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a>.</li>
       </ul>
 
@@ -62,13 +63,14 @@
       <ul>
         <li><strong>FormSubmit</strong> (formsubmit.co) delivers the Pick Up Jobs form to our inbox.</li>
         <li><strong>Google Forms</strong> collects the Post a Job and Pick a Pro forms.</li>
+        <li><strong>Supabase</strong> hosts our HandHop database: contractor logins and workspaces, crew app data, and copies of Pick a Pro requests.</li>
         <li><strong>Stripe</strong> processes contractor payments and subscriptions.</li>
         <li><strong>GitHub Pages</strong> hosts this website. Like most hosts, it may log basic technical details such as your IP address when you visit.</li>
       </ul>
       <p>Each of these services handles your information under its own privacy policy.</p>
 
       <h2>On your device</h2>
-      <p>HandHop can work as an app on your phone. To do that, your browser saves a copy of the site so it loads quickly and works offline. When you send a form, your browser also keeps a copy of it on your device. That copy stays on your device. You can clear it at any time by clearing this site’s data in your browser. We don’t use advertising or tracking cookies.</p>
+      <p>HandHop can work as an app on your phone. To do that, your browser saves a copy of the site so it loads quickly and works offline. When you send a form, your browser also keeps a copy of it on your device. If you sign in to the crew app, your browser keeps you signed in and saves some app data on your device. These copies stay on your device. You can clear it at any time by clearing this site’s data in your browser. We don’t use advertising or tracking cookies.</p>
 
       <h2>How long we keep it</h2>
       <p>We keep requests and messages for as long as we need them to run the board and follow up, and billing records as long as the law requires. Ask us and we’ll delete your details, unless we have to keep them for billing or legal reasons.</p>
