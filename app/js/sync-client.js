@@ -36,6 +36,7 @@
     // invite / recovery link (tokens already removed from the address bar by the app)
     async adoptLink(params) { return this._adopt(await this.server.sessionFromLink(params)); }
     async setPassword(pw) { if (!this.token) throw new AuthError("Not signed in", "unauthenticated"); return this.server.setPassword(this.token, pw); }
+    async resetPasswordForEmail(email, redirectTo) { return this.server.resetPasswordForEmail(email, redirectTo); }
     email() { return this.token && this.server.emailOf ? this.server.emailOf(this.token) : ""; }
     async _adopt(r) {
       this.token = r.token; this.userId = r.user.id; this.needsSignIn = false;

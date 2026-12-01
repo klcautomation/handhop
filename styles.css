@@ -1616,3 +1616,20 @@ html[data-view="contractor"] #open-slots {
   padding-top: 1.6rem;
   margin-top: 0.5rem;
 }
+
+/* Existing-user Log In (header + contractor hero) */
+a.btn-login,
+.header-actions .btn-login,
+.actions .btn-login {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fffdf9;
+  font-weight: 700;
+}
+a.btn-login:hover,
+.header-actions .btn-login:hover,
+.actions .btn-login:hover {
+  background: var(--red-dark);
+  border-color: var(--red-dark);
+  color: #fffdf9;
+}

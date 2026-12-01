@@ -25,6 +25,8 @@
   const client = new window.HHSync.LocalClient(server, kv, { online: navigator.onLine });
   let me = null, ws = null, wsId = null, here = null, lastRouteDay = null;
   let publicLeadFilter = "all", publicHowOpen = false;
+  let unreadOnlyList = false, unreadOnlyLeads = false;
+  let itemReads = new Set(), itemReadsWs = null, itemReadsUser = null;
   const today = () => C.louDay(Date.now());
   const STATUS_TXT = { new: "New lead", declined: "Declined", scheduled: "Scheduled", on_the_way: "On the way", in_progress: "Working", done: "Done", cancelled: "Cancelled" };
   const TAG_TXT = { paid: "Paid", unpaid: "Unpaid", partial: "Part paid", overpaid: "Overpaid", refunded: "Refunded", "no charge": "No charge" };
@@ -86,6 +88,101 @@
   }
   function add(el, ...kids) { for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k); return el; }
   function busy(btn, on, label) { if (!btn) return; if (on) { btn.dataset.label = btn.textContent; btn.textContent = label || t("Saving…"); btn.disabled = true; } else { btn.disabled = false; if (btn.dataset.label) btn.textContent = btn.dataset.label; } }
+
+  // ---------- email-style read / unread (localStorage, instant, per workspace + user) ----------
+  function readsStorageKey() { return "hh-reads:" + (wsId || "") + ":" + ((me && me.id) || ""); }
+  function loadItemReads() {
+    itemReads = new Set();
+    itemReadsWs = wsId || null;
+    itemReadsUser = (me && me.id) || null;
+    try {
+      const raw = localStorage.getItem(readsStorageKey());
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) parsed.forEach((x) => { if (x) itemReads.add(String(x)); });
+      else if (parsed && typeof parsed === "object") Object.keys(parsed).forEach((k) => itemReads.add(k));
+    } catch (e) { itemReads = new Set(); }
+  }
+  function ensureReads() {
+    if (itemReadsWs !== (wsId || null) || itemReadsUser !== ((me && me.id) || null)) loadItemReads();
+  }
+  function itemKey(kind, id) { return String(kind || "") + ":" + String(id || ""); }
+  function isItemRead(kind, id) {
+    if (!id) return false;
+    ensureReads();
+    return itemReads.has(itemKey(kind, id));
+  }
+  function saveItemReads() {
+    try { localStorage.setItem(readsStorageKey(), JSON.stringify([...itemReads])); } catch (e) {}
+  }
+  function attrSel(name, id) {
+    const v = String(id).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    return "[" + name + '="' + v + '"]';
+  }
+  function applyReadClass(el, read) {
+    if (!el) return;
+    el.classList.toggle("is-read", !!read);
+    el.classList.toggle("is-unread", !read);
+    el.setAttribute("data-read", read ? "1" : "0");
+  }
+  function paintItemRead(kind, id, read) {
+    if (!id) return;
+    const sels = kind === "job" ? [attrSel("data-job", id), attrSel("data-lead", id)]
+      : kind === "request" ? [attrSel("data-request", id)]
+      : kind === "pub" ? [attrSel("data-pub", id)] : [];
+    if (!sels.length) return;
+    document.querySelectorAll(sels.join(",")).forEach((el) => applyReadClass(el, read));
+    const btn = document.getElementById("read-toggle-" + kind + "-" + id);
+    if (btn) btn.textContent = read ? t("Mark unread") : t("Mark read");
+  }
+  function markItemRead(kind, id) {
+    if (!id) return;
+    ensureReads();
+    const k = itemKey(kind, id);
+    if (!itemReads.has(k)) { itemReads.add(k); saveItemReads(); }
+    paintItemRead(kind, id, true);
+  }
+  function markItemUnread(kind, id) {
+    if (!id) return;
+    ensureReads();
+    itemReads.delete(itemKey(kind, id));
+    saveItemReads();
+    paintItemRead(kind, id, false);
+  }
+  function titleRow(text, cls, tag) {
+    return h("div", { class: "item-title-row" },
+      h("span", { class: "unread-dot", "aria-hidden": "true" }),
+      h(tag || "div", { class: (cls || "cust") + " wrap-any" }, text));
+  }
+  function withReadState(el, kind, id) {
+    if (el && id) {
+      if (kind === "job") { /* data-job / data-lead already set by the card */ }
+      applyReadClass(el, isItemRead(kind, id));
+    }
+    return el;
+  }
+  function onUseMarkRead(kind, id, node) {
+    if (!node || !id) return node;
+    node.addEventListener("click", () => markItemRead(kind, id));
+    return node;
+  }
+  function readToggleBtn(kind, id) {
+    if (!id) return null;
+    return h("button", {
+      type: "button",
+      class: "link read-toggle",
+      id: "read-toggle-" + kind + "-" + id,
+      onclick: (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isItemRead(kind, id)) markItemUnread(kind, id);
+        else markItemRead(kind, id);
+      }
+    }, isItemRead(kind, id) ? t("Mark unread") : t("Mark read"));
+  }
+  function unreadCount(kind, list, idOf) {
+    return (list || []).reduce((n, row) => n + (isItemRead(kind, idOf ? idOf(row) : row && row.id) ? 0 : 1), 0);
+  }
   // finish a write: queued / ok / error. Immediate errors are shown inline and
   // NOT left in the needs-attention list (the person is looking at them).
   function settle(res, opId, errEl) {
@@ -95,39 +192,122 @@
   }
 
   // ---------- sign in ----------
-  function viewLogin(msg) {
+  function wantsLoginScreen() {
+    try {
+      const q = new URLSearchParams(location.search);
+      if ((q.get("mode") || "").toLowerCase() === "login") return true;
+    } catch (e) {}
+    const hash = (location.hash || "").replace(/^#\/?/, "").split("?")[0].toLowerCase();
+    return hash === "login";
+  }
+  function viewLogin(msg, opts) {
+    const mode = (opts && opts.mode) || "login";
+    const prefill = (opts && opts.email) || "";
+    if (mode === "forgot" || mode === "sent") return viewForgotPassword(prefill, mode === "sent", msg);
     const err = h("p", { class: "err", id: "login-err", role: "alert" }, msg || "");
-    const btn = h("button", { class: "primary block", type: "submit", id: "signin" }, t("Sign in"));
+    const btn = h("button", { class: "primary block", type: "submit", id: "signin" }, t("Log In"));
+    const email = h("input", { id: "username", name: "username", autocomplete: "username", autocapitalize: "none", spellcheck: "false", required: true, maxlength: 120, inputmode: B ? null : "email", value: prefill });
     const form = h("form", { id: "login-form", autocomplete: "on", onsubmit: async (e) => {
-      e.preventDefault(); const f = new FormData(form); err.textContent = ""; busy(btn, true, "Signing in…");
+      e.preventDefault(); const f = new FormData(form); err.textContent = ""; busy(btn, true, t("Signing in…"));
       try { me = await client.login(f.get("username"), f.get("password")); location.hash = "#/"; await route(); }
       catch (x) { err.textContent = x && x.code === "network" ? t("No signal. Sign-in needs internet.") : (x.message || t("Couldn't sign in")); busy(btn, false); }
     } },
       h("label", { for: "username" }, B ? t("Username") : t("Email")),
-      h("input", { id: "username", name: "username", autocomplete: "username", autocapitalize: "none", spellcheck: "false", required: true, maxlength: 120, inputmode: B ? null : "email" }),
+      email,
       h("label", { for: "password" }, t("Password")),
       h("input", { id: "password", name: "password", type: "password", autocomplete: "current-password", required: true, maxlength: 100 }),
+      B ? null : h("button", { type: "button", class: "link forgot-link", id: "forgot-password", onclick: () => viewForgotPassword(email.value || "", false, "") }, t("Forgot password?")),
       h("div", { class: "gap" }), btn, err);
+    const tabs = h("div", { class: "auth-tabs", role: "tablist", "aria-label": t("Log In") },
+      h("button", { type: "button", class: "tab", role: "tab", "aria-pressed": "true", id: "auth-tab-login" }, t("Log In")),
+      h("a", { class: "btn tab", id: "auth-tab-signup", href: "https://handhop.klcautomation.net/join/" }, t("Create your login")));
     show(h("section", { class: "login" },
       h("img", { class: "logo", src: "icons/icon-192.png", alt: "" }),
-      h("h1", {}, t("HandHop Crew")),
-      h("p", { class: "muted" }, "Sign in to see your jobs, schedule and pay."), form,
+      h("h1", { id: "login-title" }, t("Log In")),
+      h("p", { class: "muted" }, t("Sign in to see your jobs, schedule and pay.")),
+      tabs, form,
+      h("p", { class: "small muted auth-alt" }, t("New here? Create your login at HandHop."), " ",
+        h("a", { href: "https://handhop.klcautomation.net/join/" }, t("Create your login"))),
       B && B.banner ? h("p", { class: "test-banner" }, B.banner) : null));
+  }
+  function viewForgotPassword(email, sent, msg) {
+    const err = h("p", { class: "err", id: "forgot-err", role: "alert" }, sent ? "" : (msg || ""));
+    const ok = h("p", { class: "ok-msg", id: "forgot-ok", hidden: !sent }, sent ? t("Check your email for a reset link") : "");
+    const btn = h("button", { class: "primary block", type: "submit", id: "forgot-send" }, t("Send reset link"));
+    const emailIn = h("input", { id: "forgot-email", name: "email", type: "email", autocomplete: "username", autocapitalize: "none", spellcheck: "false", required: true, maxlength: 120, inputmode: "email", value: email || "" });
+    const form = h("form", { id: "forgot-form", onsubmit: async (e) => {
+      e.preventDefault();
+      err.textContent = "";
+      ok.hidden = true;
+      const em = String(emailIn.value || "").trim();
+      if (!em) { err.textContent = t("Enter your email first."); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { err.textContent = t("Enter a valid email address."); return; }
+      busy(btn, true, t("Sending…"));
+      try {
+        await client.resetPasswordForEmail(em, "https://handhop.klcautomation.net/app/");
+        busy(btn, false);
+        ok.textContent = t("Check your email for a reset link");
+        ok.hidden = false;
+        toast(t("Check your email for a reset link"));
+      } catch (x) {
+        busy(btn, false);
+        err.textContent = x && x.code === "network" ? t("No signal. Sending a reset email needs internet.") : ((x && x.message) || t("Couldn't send the reset email. Try again."));
+      }
+    } },
+      h("label", { for: "forgot-email" }, t("Email")),
+      emailIn,
+      h("div", { class: "gap" }), btn, ok, err);
+    show(h("section", { class: "login" },
+      h("img", { class: "logo", src: "icons/icon-192.png", alt: "" }),
+      h("h1", { id: "forgot-title" }, t("Forgot password?")),
+      h("p", { class: "muted" }, t("Enter the email for your HandHop login and we'll send a reset link.")),
+      form,
+      h("button", { type: "button", class: "link", id: "forgot-back", onclick: () => viewLogin("", { email: emailIn.value || "" }) }, t("Back to Log In"))));
   }
 
   // ---------- invite / recovery links + t("Set your password") ----------
   // Supabase sends people to the Site URL with #access_token=…&refresh_token=…&type=invite|recovery
   // (or #error=…&error_code=otp_expired). Take it off the address bar and history at once so the
   // tokens are never left in the URL, a screenshot, or a shared link.
+  function stripAuthParams() {
+    let search = location.search;
+    try {
+      const q = new URLSearchParams(location.search);
+      ["code", "token_hash", "token", "type", "error", "error_code", "error_description"].forEach((k) => q.delete(k));
+      const s = q.toString();
+      search = s ? "?" + s : "";
+    } catch (e) {}
+    try { history.replaceState(null, "", location.pathname + search + "#/"); } catch (e) {}
+  }
   function takeLink() {
     const raw = location.hash.replace(/^#\/?/, "");
-    if (!/(^|&)(access_token|error_code|error)=/.test(raw)) return null;
-    const q = new URLSearchParams(raw);
-    try { history.replaceState(null, "", location.pathname + location.search + "#/"); } catch (e) {}
-    if (q.get("error") || q.get("error_code")) return { error: q.get("error_code") || q.get("error") };
-    const type = (q.get("type") || "").toLowerCase();
-    return { type: ["invite", "recovery", "magiclink", "signup", "email_change"].includes(type) ? type : "link",
-      params: { access_token: q.get("access_token") || "", refresh_token: q.get("refresh_token") || "", expires_at: q.get("expires_at") || "", expires_in: q.get("expires_in") || "" } };
+    if (/(^|&)(access_token|error_code|error)=/.test(raw)) {
+      const q = new URLSearchParams(raw);
+      try { history.replaceState(null, "", location.pathname + location.search + "#/"); } catch (e) {}
+      if (q.get("error") || q.get("error_code")) return { error: q.get("error_code") || q.get("error") };
+      const type = (q.get("type") || "").toLowerCase();
+      return { type: ["invite", "recovery", "magiclink", "signup", "email_change"].includes(type) ? type : "link",
+        params: { access_token: q.get("access_token") || "", refresh_token: q.get("refresh_token") || "", expires_at: q.get("expires_at") || "", expires_in: q.get("expires_in") || "" } };
+    }
+    try {
+      const q = new URLSearchParams(location.search);
+      const typ = (q.get("type") || "").toLowerCase();
+      const code = q.get("code") || "";
+      const tokenHash = q.get("token_hash") || "";
+      if (q.get("error") || q.get("error_code")) {
+        if (q.get("error_description") || typ === "recovery" || typ === "invite" || typ === "magiclink") {
+          const err = q.get("error_code") || q.get("error");
+          stripAuthParams();
+          return { error: err };
+        }
+      }
+      if (code || tokenHash) {
+        stripAuthParams();
+        const type = ["invite", "recovery", "magiclink", "signup", "email_change"].includes(typ) ? typ : "recovery";
+        return { type, params: { access_token: "", refresh_token: "", code, token_hash: tokenHash, type } };
+      }
+    } catch (e) {}
+    return null;
   }
   function viewLinkProblem(msg) {
     show(h("section", { class: "login" }, h("img", { class: "logo", src: "icons/icon-192.png", alt: "" }),
@@ -172,7 +352,7 @@
       h("label", { for: "new-password2" }, t("Type it again")), pw2,
       h("div", { class: "gap" }), btn, err);
     show(h("section", { class: "login" }, h("img", { class: "logo", src: "icons/icon-192.png", alt: "" }),
-      h("h1", { id: "setpw-title" }, kind === "recovery" ? t("Choose a new password") : t("Set your password")),
+      h("h1", { id: "setpw-title" }, kind === "recovery" ? t("Set a new password") : t("Set your password")),
       h("p", { class: "muted" }, kind === "invite" ? "Welcome to HandHop Crew" + (me && me.name && me.name !== "Me" ? ", " + me.name : "") + ". Pick a password to finish setting up your login."
         : kind === "recovery" ? t("Pick a new password for your login.") : t("Pick your own password before you go on. Don't reuse the temporary one.")),
       form,
@@ -242,7 +422,9 @@
         pendingRequests ? h("span", { class: "badge", id: "requests-badge" }, String(pendingRequests)) : null,
         t("Incoming requests")) : null);
 
-    const section = (id, title, list, empty, extra) => h("section", { id }, h("h2", {}, title), extra || null, list.map(jobCard),
+    const section = (id, title, list, empty, extra, unreadN) => h("section", { id },
+      h("h2", {}, title, unreadN ? h("span", { class: "badge", id: id + "-unread" }, String(unreadN)) : null),
+      extra || null, list.map(jobCard),
       !list.length && !(extra && extra.length) ? h("p", { class: "empty" }, empty) : null);
     const pendingNew = newJobs.map((o) => h("article", { class: "card job pending", "data-pending": o.id },
       h("div", { class: "when" }, fmtDay(o.args[1].date) + (o.args[1].start ? " · " + fmtTime(o.args[1].start) : "")),
@@ -265,11 +447,16 @@
     }
     const earn = moneyCard(money, t("My money today"), "m");
     const admin = me.platformAdmin ? h("p", {}, h("button", { class: "link", id: "klc-admin-link", onclick: () => go("#/admin") }, t("KLC admin"))) : null;
-    const leadBox = leads.length ? h("section", { id: "leads" }, h("h2", {}, h("span", { class: "badge", id: "leads-badge" }, String(leads.length)), " " + t(leads.length === 1 ? "lead" : "leads")),
+    const leadsUnread = unreadCount("job", leads);
+    const todayUnread = unreadCount("job", todays);
+    const upcomingUnread = unreadCount("job", upcoming);
+    const leadBox = leads.length ? h("section", { id: "leads" }, h("h2", {}, h("span", { class: "badge", id: "leads-badge" }, String(leadsUnread || leads.length)), " " + t(leads.length === 1 ? "lead" : "leads") + (leadsUnread ? " · " + t("Unread") : "")),
       leads.slice(0, 3).map(leadCard), leads.length > 3 ? h("button", { class: "link", onclick: () => go("#/leads") }, t("See all {n} leads", { n: leads.length })) : null) : null;
+    const todayTitle = t("Today") + " · " + fmtDay(day);
+    const upcomingTitle = t("Upcoming");
     show(header, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(), avail, quick, leadBox,
-      section("today", t("Today") + " · " + fmtDay(day), todays, t("No jobs today."), pendingNew),
-      section("upcoming", t("Upcoming"), upcoming, t("Nothing scheduled yet.")), team, pay, earn, admin, bottomBar());
+      section("today", todayTitle, todays, t("No jobs today."), pendingNew, todayUnread),
+      section("upcoming", upcomingTitle, upcoming, t("Nothing scheduled yet."), null, upcomingUnread), team, pay, earn, admin, bottomBar());
   }
   function payRow(j) {
     const pp = pendingPay(j.id);
@@ -297,27 +484,27 @@
     const tags = [h("span", { class: "tag " + (j.status === "done" ? "done" : "") }, statusLabel(j.status))];
     if (pend) tags.push(h("span", { class: "tag pending" }, t("Pending sync")));
     if (j.money) tags.push(pp ? null : h("span", { class: "tag " + j.money.status.replace(" ", "-") }, tagLabel(j.money.status)));
-    return h("article", { class: "card job", "data-job": j.id },
+    const open = h("button", { class: "primary", onclick: () => { markItemRead("job", j.id); go("#/job/" + encodeURIComponent(j.id)); } }, t("Open"));
+    const dir = j.address || j.lat != null ? onUseMarkRead("job", j.id, h("a", { class: "btn", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions")) : null;
+    const call = onUseMarkRead("job", j.id, callBtn(j.customerPhone));
+    return withReadState(h("article", { class: "card job", "data-job": j.id },
       h("div", { class: "when" }, (j.start ? fmtTime(j.start) : t("Any time")) + " · " + j.service),
-      h("div", { class: "cust wrap-any" }, j.customerName),
+      titleRow(j.customerName, "cust"),
       h("div", { class: "meta wrap-any" }, j.address || t("No address")),
       phoneLine(j.customerPhone),
       h("div", { class: "meta" }, "Assigned: " + short(nameOf(j.assignedTo))), tags,
-      h("div", { class: "actions" },
-        h("button", { class: "primary", onclick: () => go("#/job/" + encodeURIComponent(j.id)) }, t("Open")),
-        j.address || j.lat != null ? h("a", { class: "btn", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions") : null,
-        callBtn(j.customerPhone)));
+      h("div", { class: "actions" }, open, dir, call)), "job", j.id);
   }
   function leadCard(j) {
-    return h("article", { class: "card job lead", "data-lead": j.id },
+    const open = h("button", { class: "primary", onclick: () => { markItemRead("job", j.id); go("#/job/" + encodeURIComponent(j.id)); } }, t("Open lead"));
+    const call = onUseMarkRead("job", j.id, callBtn(j.customerPhone));
+    return withReadState(h("article", { class: "card job lead", "data-lead": j.id },
       h("div", { class: "when" }, j.source + " lead · " + fmtDay(j.date)),
-      h("div", { class: "cust wrap-any" }, j.customerName),
+      titleRow(j.customerName, "cust"),
       h("div", { class: "meta wrap-any" }, (j.service || t("No job description")) + (j.address ? " · " + j.address : "")),
       phoneLine(j.customerPhone),
       h("span", { class: "tag lead" }, statusLabel(j.status)),
-      h("div", { class: "actions" },
-        h("button", { class: "primary", onclick: () => go("#/job/" + encodeURIComponent(j.id)) }, t("Open lead")),
-        callBtn(j.customerPhone)));
+      h("div", { class: "actions" }, open, call)), "job", j.id);
   }
   function relPublicTime(iso) {
     const ms = Date.parse(iso);
@@ -332,32 +519,46 @@
   function isWeatherLead(row) { return row && (row.source === "weather" || row.trade === "Weather Alert"); }
   function publicLeadCard(row) {
     const weather = isWeatherLead(row);
+    const pid = row && row.id;
     const cta = weather
-      ? h("button", { class: "primary block pub-cta", type: "button", onclick: () => go("#/open-slot") }, t("Post an Open Slot"))
-      : h("a", { class: "btn primary block pub-cta", href: row.source_url, target: "_blank", rel: "noopener noreferrer" }, t("Open & Reply"));
-    return h("article", { class: "card pub-card", "data-source": row.source || "" },
+      ? onUseMarkRead("pub", pid, h("button", { class: "primary block pub-cta", type: "button", onclick: () => go("#/open-slot") }, t("Post an Open Slot")))
+      : onUseMarkRead("pub", pid, h("a", { class: "btn primary block pub-cta", href: row.source_url, target: "_blank", rel: "noopener noreferrer" }, t("Open & Reply")));
+    const card = h("article", { class: "card pub-card", "data-source": row.source || "", "data-pub": pid || "" },
       h("div", { class: "pub-card-top" },
         h("span", { class: "source-badge" }, row.source_label || t("Public Feed")),
         row.trade ? h("span", { class: "tag" }, row.trade) : null),
-      h("h3", { class: "pub-title wrap-any" }, row.title),
+      titleRow(row.title, "pub-title", "h3"),
       row.summary ? h("p", { class: "small wrap-any" }, row.summary) : null,
       h("p", { class: "meta small muted" },
         [row.location, row.pay_text, relPublicTime(row.posted_at || row.fetched_at)].filter(Boolean).join(" · ")),
       h("p", { class: "tiny muted pub-attr" }, t("This came from a public listing — it was not sent to HandHop directly.")),
-      cta);
+      cta,
+      pid ? readToggleBtn("pub", pid) : null);
+    if (pid) {
+      card.addEventListener("click", (e) => { if (e.target.closest("a, button")) return; markItemRead("pub", pid); });
+    }
+    return withReadState(card, "pub", pid);
   }
   function publicLeadsPanel(rows) {
     const trades = ["all", "Gutter & Exterior", "Cleaning", "Lawn & Yard", "Moving & Hauling", "Handyman & Labor", "Weather Alert", "Estate Sale / Turnover", "Property Maintenance", "Commercial / Bid"];
     const labels = { all: t("All") };
     const filter = publicLeadFilter || "all";
-    const list = (rows || []).filter((r) => filter === "all" || r.trade === filter);
+    const list = (rows || []).filter((r) => (filter === "all" || r.trade === filter) && (!unreadOnlyLeads || !isItemRead("pub", r && r.id)));
+    const unreadN = unreadCount("pub", rows, (r) => r && r.id);
     const chips = h("div", { class: "chips", id: "pub-lead-filters" },
       trades.map((tr) => h("button", {
         type: "button",
         class: "chip" + (filter === tr ? " on" : ""),
         "aria-pressed": String(filter === tr),
         onclick: () => { publicLeadFilter = tr; route(); }
-      }, labels[tr] || tr)));
+      }, labels[tr] || tr)),
+      h("button", {
+        type: "button",
+        class: "chip unread-filter" + (unreadOnlyLeads ? " on" : ""),
+        "aria-pressed": String(!!unreadOnlyLeads),
+        id: "pub-unread-filter",
+        onclick: () => { unreadOnlyLeads = !unreadOnlyLeads; route(); }
+      }, t("Unread") + (unreadN ? " (" + unreadN + ")" : "")));
     const how = h("div", { class: "how-box", id: "pub-leads-how", hidden: !publicHowOpen },
       h("ol", {},
         h("li", {}, t("Pick your trade or view all.")),
@@ -385,9 +586,14 @@
     let publicRows = [];
     try { publicRows = await client.call("listPublicLeads") || []; }
     catch (e) { if (e && e.code === "unauthenticated") throw e; publicRows = []; }
+    const openShown = unreadOnlyLeads ? open.filter((j) => !isItemRead("job", j.id)) : open;
+    const declinedShown = unreadOnlyLeads ? declined.filter((j) => !isItemRead("job", j.id)) : declined;
+    const boardUnread = unreadCount("job", open);
     const board = can("lead:decide") ? [
-      h("section", { id: "leads-open" }, open.length ? open.map(leadCard) : h("p", { class: "empty" }, "No new leads.")),
-      declined.length ? h("section", { id: "leads-declined" }, h("h2", {}, t("Recently declined")), declined.map(leadCard)) : null
+      h("section", { id: "leads-open" },
+        h("h2", {}, t("Leads"), boardUnread ? h("span", { class: "badge", id: "leads-unread-badge" }, String(boardUnread)) : null),
+        openShown.length ? openShown.map(leadCard) : h("p", { class: "empty" }, unreadOnlyLeads ? t("No unread leads.") : "No new leads.")),
+      declinedShown.length ? h("section", { id: "leads-declined" }, h("h2", {}, t("Recently declined")), declinedShown.map(leadCard)) : null
     ] : [];
     show(back(), syncBar(), h("h1", { id: "leads-title" }, t("Leads")),
       publicLeadsPanel(publicRows), ...board, bottomBar());
@@ -455,18 +661,20 @@
   async function viewJob(id, focusLead) {
     const j = await guard(() => client.call("getJob", id));
     if (!j) return client.online ? viewNotFound() : viewOffline();
+    markItemRead("job", j.id);
     const err = inlineErr("job-err");
     const owner = can("job:money", j);
     const pend = pendingOps(j.id);
     const parts = [back(), syncBar(),
       h("h1", { class: "wrap-any" }, j.customerName),
+      readToggleBtn("job", j.id),
       h("p", { class: "muted wrap-any" }, j.service + " · " + fmtDay(j.date) + (j.start ? " · " + fmtTime(j.start) : "")),
       pend.length ? h("p", { class: "tag pending", id: "job-pending" }, pend.length + " change" + (pend.length > 1 ? "s" : "") + " · Pending sync") : null,
       h("p", { class: "wrap-any" }, j.address || t("No address")),
       displayPhone(j.customerPhone) ? h("p", { class: "wrap-any phone-line", id: "cust-phone", "data-contact": "phone" }, t("Phone") + ": " + displayPhone(j.customerPhone)) : null,
       h("div", { class: "row" },
-        j.address || j.lat != null ? h("a", { class: "btn", id: "nav-link", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions") : null,
-        callBtn(j.customerPhone)),
+        j.address || j.lat != null ? onUseMarkRead("job", j.id, h("a", { class: "btn", id: "nav-link", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions")) : null,
+        onUseMarkRead("job", j.id, callBtn(j.customerPhone))),
       j.customerEmail ? h("p", { class: "small wrap-any", id: "cust-email" }, "Email: " + j.customerEmail) : null,
       h("p", { class: "small muted" }, "Source: " + j.source + (j.externalRef ? " · Lead " + j.externalRef : "") + " · Assigned: " + nameOf(j.assignedTo)),
       err];
@@ -745,15 +953,20 @@
       zipRow.replaceChildren(chip(t("All"), !P.zips.length, { "data-zip": "all", onclick: () => { P.zips = []; saveListPrefs(P); render(); } }),
         ...zips.map(({ zip, n }) => chip((P.favs.includes(zip) ? "★ " : "") + zip + " (" + n + ")", P.zips.includes(zip), { "data-zip": zip, onclick: () => { toggle(P.zips, zip); saveListPrefs(P); render(); } })),
         res.noZip || P.zips.includes("none") ? chip("No ZIP (" + res.noZip + ")", P.zips.includes("none"), { "data-zip": "none", onclick: () => { toggle(P.zips, "none"); saveListPrefs(P); render(); } }) : null);
-      statusRow.replaceChildren(...Object.keys(C.LIST_STATUS).map((g) => chip(LIST_STATUS_TXT()[g], P.statuses.includes(g), { "data-status": g, onclick: () => { toggle(P.statuses, g); saveListPrefs(P); render(); } })));
+      const unreadN = unreadCount("job", res.rows);
+      statusRow.replaceChildren(
+        ...Object.keys(C.LIST_STATUS).map((g) => chip(LIST_STATUS_TXT()[g], P.statuses.includes(g), { "data-status": g, onclick: () => { toggle(P.statuses, g); saveListPrefs(P); render(); } })),
+        chip(t("Unread") + (unreadN ? " (" + unreadN + ")" : ""), unreadOnlyList, { "data-unread": "1", id: "list-unread", onclick: () => { unreadOnlyList = !unreadOnlyList; render(); } })
+      );
+      const shown = unreadOnlyList ? res.rows.filter((j) => !isItemRead("job", j.id)) : res.rows;
       const zipTxt = P.zips.length ? P.zips.map((z) => z === "none" ? t("No ZIP") : z).join(", ") : t("All ZIPs");
       const dateTxt = range.from === range.to ? fmtShort(range.from) : fmtShort(range.from) + " – " + fmtShort(range.to);
-      count.textContent = res.rows.length + (res.rows.length === 1 ? " job" : " jobs") + " · " + zipTxt + " · " + dateTxt;
+      count.textContent = shown.length + (shown.length === 1 ? " job" : " jobs") + " · " + zipTxt + " · " + dateTxt + (unreadOnlyList ? " · " + t("Unread") : "");
       if (!jobs.length) return results.replaceChildren(h("p", { class: "empty", id: "list-empty" }, "No jobs or leads yet."));
       if (!P.statuses.length) return results.replaceChildren(h("p", { class: "empty", id: "list-empty" }, "Pick at least one status above."));
-      if (!res.rows.length) return results.replaceChildren(h("p", { class: "empty", id: "list-empty" }, "Nothing matches. Try another date range, ZIP or status."),
-        h("button", { type: "button", class: "block", id: "list-reset", onclick: () => { const d = LIST_DEFAULT(); Object.assign(P, d, { favs: P.favs }); q = ""; search.value = ""; from.value = ""; to.value = ""; saveListPrefs(P); render(); } }, "Reset filters"));
-      results.replaceChildren(...res.rows.map(listRow));
+      if (!shown.length) return results.replaceChildren(h("p", { class: "empty", id: "list-empty" }, unreadOnlyList ? t("No unread jobs in this filter.") : "Nothing matches. Try another date range, ZIP or status."),
+        h("button", { type: "button", class: "block", id: "list-reset", onclick: () => { const d = LIST_DEFAULT(); Object.assign(P, d, { favs: P.favs }); q = ""; search.value = ""; from.value = ""; to.value = ""; unreadOnlyList = false; saveListPrefs(P); render(); } }, "Reset filters"));
+      results.replaceChildren(...shown.map(listRow));
     }
     show(back(), syncBar(), h("h1", { id: "list-title" }, t("Jobs & Leads")),
       h("h2", { class: "sub" }, t("Dates")), dateRow, custom,
@@ -763,8 +976,9 @@
   }
   function leadButtons(j) {
     const err = h("p", { class: "err small", role: "alert" });
-    const acc = h("button", { class: "primary", "data-act": "accept", onclick: () => go("#/job/" + encodeURIComponent(j.id) + "/accept") }, t("Book job"));
+    const acc = h("button", { class: "primary", "data-act": "accept", onclick: () => { markItemRead("job", j.id); go("#/job/" + encodeURIComponent(j.id) + "/accept"); } }, t("Book job"));
     const dec = j.status === "new" ? h("button", { "data-act": "decline", onclick: async (e) => {
+      markItemRead("job", j.id);
       const b = e.currentTarget; err.textContent = "";
       if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to pass"; b.classList.add("attn"); return; }
       busy(b, true); const mid = window.HHSync.rid("m_");
@@ -778,12 +992,12 @@
   function listRow(j) {
     const card = jobCard(j);
     card.classList.add("tappable");
-    card.addEventListener("click", (e) => { if (e.target.closest("a, button")) return; go("#/job/" + encodeURIComponent(j.id)); });
+    card.addEventListener("click", (e) => { if (e.target.closest("a, button")) return; markItemRead("job", j.id); go("#/job/" + encodeURIComponent(j.id)); });
     const when = card.querySelector(".when"); if (when) when.textContent = fmtDay(j.date) + " · " + when.textContent;
     card.querySelectorAll(".tag").forEach((t) => { if (t.textContent && Object.values(TAG_TXT).includes(t.textContent)) t.remove(); }); // no money on this list
     if (j.address) {
       const actions = card.querySelector(".actions");
-      const map = h("a", { class: "btn", "data-act": "map", href: C.mapUrl(j.address), target: "_blank", rel: "noopener" }, "Map");
+      const map = onUseMarkRead("job", j.id, h("a", { class: "btn", "data-act": "map", href: C.mapUrl(j.address), target: "_blank", rel: "noopener" }, "Map"));
       if (actions) actions.append(map);
       else add(card, h("div", { class: "actions list-links" }, map));
     }
@@ -1157,6 +1371,7 @@
     const mine = isMine(r);
     const unclaimed = !r.claimedByWorkspaceId && (r.status === "pending_review" || r.status === "approved");
     const book = canAct && unclaimed ? h("button", { class: "primary", type: "button", id: "req-book-" + r.id, onclick: async (e) => {
+      markItemRead("request", r.id);
       const btn = e.currentTarget; busy(btn, true, t("Booking…"));
       const mid = window.HHSync.rid("m_");
       const res = await client.write("claimJobRequest", [wsId, r.id], { mid, label: t("Book job request") });
@@ -1164,6 +1379,7 @@
       toast("Job booked"); route();
     } }, t("Book job")) : null;
     const approve = canAct && unclaimed && r.status === "pending_review" ? h("button", { type: "button", id: "req-approve-" + r.id, onclick: async (e) => {
+      markItemRead("request", r.id);
       const btn = e.currentTarget; busy(btn, true, t("Approving…"));
       const mid = window.HHSync.rid("m_");
       const res = await client.write("approveJobRequest", [wsId, r.id], { mid, label: t("Approve to board") });
@@ -1171,6 +1387,7 @@
       toast("Approved to the board"); route();
     } }, t("Approve to board")) : null;
     const pass = canAct && unclaimed ? h("button", { type: "button", id: "req-pass-" + r.id, onclick: async (e) => {
+      markItemRead("request", r.id);
       const btn = e.currentTarget; busy(btn, true, t("Saving…"));
       const mid = window.HHSync.rid("m_");
       const res = await client.write("dismissJobRequest", [wsId, r.id], { mid, label: t("Pass on request") });
@@ -1195,7 +1412,7 @@
     const slotLine = slot ? [fmtStamp(slot.date), slot.area, slot.window].filter(Boolean).join(" · ") : "";
     const lines = [
       h("div", { class: "when" }, (fmtStamp(r.createdAt) || "New request") + (r.category ? " · " + r.category : "")),
-      h("div", { class: "cust wrap-any" }, r.title || t("Job request")),
+      titleRow(r.title || t("Job request"), "cust"),
       h("p", { class: "meta wrap-any" }, [r.townOrZip, r.timing, r.budgetNote].filter(Boolean).join(" · ")),
       r.description ? h("p", { class: "meta wrap-any", "data-desc": "1" }, r.description) : null,
       slotLine ? h("span", { class: "tag slot-badge" }, "Open slot · " + slotLine) : null,
@@ -1211,8 +1428,8 @@
       if (telHref(r.customerPhone) || textHomeownerHref(r)) {
         const callLabel = shownPhone ? t("Call") + " " + shownPhone : t("Call");
         lines.push(h("div", { class: "row request-contact-actions" },
-          telHref(r.customerPhone) ? h("a", { class: "btn btn-call", id: "req-call-" + r.id, href: telHref(r.customerPhone), "aria-label": callLabel }, callLabel) : null,
-          textHomeownerHref(r) ? h("a", { class: "btn", id: "req-text-" + r.id, href: textHomeownerHref(r) }, "Text homeowner") : null
+          telHref(r.customerPhone) ? onUseMarkRead("request", r.id, h("a", { class: "btn btn-call", id: "req-call-" + r.id, href: telHref(r.customerPhone), "aria-label": callLabel }, callLabel)) : null,
+          textHomeownerHref(r) ? onUseMarkRead("request", r.id, h("a", { class: "btn", id: "req-text-" + r.id, href: textHomeownerHref(r) }, "Text homeowner")) : null
         ));
       }
       lines.push(h("div", { class: "actions request-actions" }, complete, release));
@@ -1222,7 +1439,10 @@
       }
       lines.push(h("div", { class: "actions request-actions" }, book, approve, pass));
     }
-    return h("article", { class: "card", "data-request": r.id, "data-status": r.status, "data-claimed": mine ? "mine" : "open" }, lines);
+    lines.push(readToggleBtn("request", r.id));
+    const card = h("article", { class: "card request-card", "data-request": r.id, "data-status": r.status, "data-claimed": mine ? "mine" : "open" }, lines);
+    card.addEventListener("click", (e) => { if (e.target.closest("a, button")) return; markItemRead("request", r.id); });
+    return withReadState(card, "request", r.id);
   }
   async function viewIncomingRequests() {
     if (!can("request:read")) return viewNotFound();
@@ -1234,7 +1454,9 @@
     const mine = list.filter((r) => isMine(r));
     const err = inlineErr("requests-err");
     const headingKids = [t("Incoming requests")];
-    if (pending.length) headingKids.push(h("span", { class: "badge", id: "requests-badge" }, String(pending.length)));
+    const reqUnread = unreadCount("request", pending.concat(open));
+    if (reqUnread) headingKids.push(h("span", { class: "badge", id: "requests-unread-badge" }, String(reqUnread)));
+    else if (pending.length) headingKids.push(h("span", { class: "badge", id: "requests-badge" }, String(pending.length)));
     const ordered = pending.concat(open, mine);
     const alertErr = inlineErr("alert-err");
     const enabled = h("input", { type: "checkbox", id: "alert-email-enabled", name: "emailAlerts" });
@@ -1555,10 +1777,12 @@
       const saved = kv.get("hh-ws:" + me.id);
       const pick = me.memberships.find((m) => m.workspaceId === saved) || me.memberships[0];
       if (!ws || ws.id !== pick.workspaceId) { wsId = pick.workspaceId; ws = await client.call("workspace", wsId); }
+      ensureReads();
       let parts;
       try { parts = (location.hash.replace(/^#\/?/, "") || "").split("/").map((p) => decodeURIComponent(p)); }
       catch (e) { return viewNotFound(); } // bad %-encoding in a link
       const [r, a, b] = parts;
+      if (r === "login") { try { history.replaceState(null, "", location.pathname + location.search + "#/"); } catch (e) {} return await viewDashboard(); }
       if (r === "ws") return viewWorkspaces();
       if (!workspaceAccessAllowed(ws, pick)) return viewPaywall(ws);
       startIncomingAlerts();

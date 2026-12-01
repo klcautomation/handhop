@@ -321,3 +321,52 @@ body:has(#incoming-alert:not([hidden])) #app {
 .pub-cta { width: 100%; margin-top: 12px; min-height: 52px; }
 .pub-attr { margin: 6px 0 0; }
 .tiny { font-size: 0.9375rem; }
+
+/* Email-style unread vs read (inbox: bold + brick-red dot = not yet opened) */
+.item-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.item-title-row .cust, .item-title-row .pub-title { flex: 1 1 auto; min-width: 0; margin: 0; }
+.unread-dot {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 0 2px var(--brand-tint);
+}
+.card.is-unread {
+  border-left: 4px solid var(--brand);
+  background: #fff;
+}
+.card.is-unread .cust,
+.card.is-unread .pub-title {
+  font-weight: 700;
+  color: var(--ink);
+}
+.card.is-unread .when { font-weight: 700; }
+.card.is-read {
+  background: var(--soft);
+  border-left: 4px solid var(--line);
+}
+.card.is-read .cust,
+.card.is-read .pub-title {
+  font-weight: 400;
+  color: #3a342f;
+}
+.card.is-read .when { font-weight: 400; color: var(--muted); }
+.card.is-read .unread-dot { display: none; }
+.card.lead.is-read { border-left-color: #e3c78a; }
+.card.lead.is-unread { border-left-color: var(--brand); }
+.read-toggle { font-size: 1rem; font-weight: 600; min-height: 44px; padding: 8px 4px; }
+.unread-filter { margin: 8px 0 4px; }
+
+/* Log In / Forgot password */
+.auth-tabs { display: flex; gap: 8px; margin: 10px 0 16px; }
+.auth-tabs .tab { flex: 1 1 0; }
+.auth-tabs .tab[aria-pressed="true"] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.forgot-link { display: inline-flex; margin: 2px 0 4px; font-weight: 600; min-height: 44px; padding-left: 0; }
+.login .ok-msg { color: var(--ok); font-weight: 600; margin: 12px 0 0; }
+.login .auth-alt { margin-top: 16px; }

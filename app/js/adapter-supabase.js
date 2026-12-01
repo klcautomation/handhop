@@ -100,9 +100,21 @@
     async me(token) { return this._rpc(token, "hh_me", {}); }
     emailOf(token) { const t = SupabaseServer._unpack(token); return (t && t.em) || ""; }
     // Invite / recovery link: Supabase sends the person to the Site URL with
-    // #access_token=…&refresh_token=…&type=invite|recovery. The app takes the
-    // tokens off the address bar first (app.js), then turns them into a session here.
+    // #access_token=…&refresh_token=…&type=invite|recovery (or ?token_hash=&type=recovery).
+    // The app takes the tokens off the address bar first (app.js), then turns them into a session here.
     async sessionFromLink(p) {
+      const typ = String((p && p.type) || "recovery").toLowerCase();
+      const tokenHash = String((p && p.token_hash) || "");
+      if (tokenHash) {
+        const r = await this._http("/auth/v1/verify", { method: "POST",
+          headers: { apikey: this.key, "Content-Type": "application/json" },
+          body: JSON.stringify({ type: typ || "recovery", token_hash: tokenHash }) });
+        let j = {}; try { j = await r.json(); } catch (e) {}
+        if (!r.ok || !j.access_token || !j.refresh_token)
+          throw new BackendError("This sign-in link has expired or was already used. Ask for a new one.", "bad_link");
+        const token = SupabaseServer._pack(j, String((j.user && j.user.email) || "").toLowerCase());
+        return { token, user: await this.me(token) };
+      }
       const a = String((p && p.access_token) || ""), rt = String((p && p.refresh_token) || "");
       if (!/^[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}$/.test(a) || a.length > 4000 || !/^[A-Za-z0-9_-]{6,200}$/.test(rt))
         throw new BackendError("This sign-in link isn't complete. Open the newest email and tap the link again.", "bad_link");
@@ -114,6 +126,23 @@
       if (!(exp > nowS && exp < nowS + 86400 * 7)) exp = nowS + 60; // odd value: refresh soon instead of trusting it
       const token = SupabaseServer._pack({ access_token: a, refresh_token: rt, expires_at: exp, user: u }, String(u.email || "").toLowerCase());
       return { token, user: await this.me(token) };
+    }
+    // Forgot password: send a recovery email (same as supabase.auth.resetPasswordForEmail).
+    async resetPasswordForEmail(email, redirectTo) {
+      const em = String(email || "").trim().toLowerCase().slice(0, 120);
+      if (!em) throw new BackendError("Enter your email first.", "invalid");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) throw new BackendError("Enter a valid email address.", "invalid");
+      const dest = String(redirectTo || "https://handhop.klcautomation.net/app/");
+      const path = "/auth/v1/recover?redirect_to=" + encodeURIComponent(dest);
+      const r = await this._http(path, { method: "POST",
+        headers: { apikey: this.key, "Content-Type": "application/json" },
+        body: JSON.stringify({ email: em }) });
+      if (r.status === 429) throw new BackendError("Too many tries. Wait a few minutes and try again.", "locked");
+      if (!r.ok) {
+        let j = {}; try { j = await r.json(); } catch (e) {}
+        throw new BackendError((j && (j.msg || j.message)) || "Couldn't send the reset email. Try again.", r.status >= 500 ? "server" : "invalid");
+      }
+      return true;
     }
     // Save the signed-in person's own new password (Supabase Auth updateUser), then clear the "must set" flag.
     async setPassword(token, password) {
