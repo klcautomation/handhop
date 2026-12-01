@@ -226,6 +226,10 @@
         p_categories: Array.isArray(categories) ? categories : []
       });
     }
+    getCrewReviewSettings(token, ws) { return this._rpc(token, "hh_get_crew_review_settings", { ws }); }
+    saveCrewReviewSettings(token, ws, googleReviewUrl) {
+      return this._rpc(token, "hh_save_crew_review_settings", { ws, p_google_review_url: googleReviewUrl || "" });
+    }
     async signJobRequestPhoto(token, path) {
       const p = String(path || "");
       if (!/^incoming\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$/i.test(p)) return null;

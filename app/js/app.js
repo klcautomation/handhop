@@ -639,7 +639,7 @@
     const toggle = (arr, v) => { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); };
     function render() {
       const range = C.listRange(P.preset, today(), P.from, P.to);
-      const res = C.filterJobsList(jobs, { range, statuses: P.statuses, zips: P.zips, q });
+      const res = C.filterJobsList(jobs, { range, preset: P.preset, statuses: P.statuses, zips: P.zips, q });
       dateRow.replaceChildren(...C.LIST_PRESETS.map((k) => chip(LIST_PRESET_TXT[k], P.preset === k, { "data-preset": k, onclick: () => { P.preset = k; saveListPrefs(P); render(); } })));
       custom.hidden = P.preset !== "custom";
       const seen = new Map(res.zipCounts.map((x) => [x.zip, x.n]));
@@ -1173,10 +1173,101 @@
       busy(saveAlerts, false, "Save alerts");
     });
     loadPrefs();
+
+    const reviewsErr = inlineErr("google-review-err");
+    const googleUrlInput = h("input", { id: "google-review-url", type: "url", maxlength: "500", autocomplete: "off", placeholder: "https://g.page/r/your-place/review", "aria-label": "Google review link" });
+    const googleSaved = h("p", { class: "small muted", id: "google-review-saved", hidden: true }, "Saved.");
+    const googleSave = h("button", { type: "button", class: "primary", id: "google-review-save" }, "Save review link");
+    const embedSnippet = h("textarea", { id: "website-embed-snippet", readonly: true, rows: 3, "aria-label": "Website embed snippet" });
+    const embedCopy = h("button", { type: "button", id: "website-embed-copy" }, "Copy embed");
+    const embedCopied = h("p", { class: "small muted", id: "website-embed-copied", hidden: true }, "Copied.");
+    function googleReviewUrlOk(url) {
+      const raw = String(url || "").trim();
+      if (!raw || raw.length > 500) return "";
+      if (raw.indexOf("@") >= 0 || raw.indexOf("\\") >= 0) return "";
+      if (/^\s*javascript:/i.test(raw)) return "";
+      let parsed;
+      try { parsed = new URL(raw); } catch (e) { return ""; }
+      if (parsed.protocol !== "https:") return "";
+      if (parsed.username || parsed.password) return "";
+      const host = String(parsed.hostname || "").toLowerCase();
+      const path = parsed.pathname || "";
+      if (host === "g.page") return /^\/r\//.test(path) ? parsed.href : "";
+      if (host === "search.google.com") return /^\/local\/writereview/i.test(path) ? parsed.href : "";
+      if (host === "maps.google.com" || host === "google.com" || host === "www.google.com") return parsed.href;
+      return "";
+    }
+    function websiteEmbedLine(count, avg) {
+      const n = parseInt(count, 10) || 0;
+      const a = Number(avg);
+      const label = (n >= 1 && isFinite(a))
+        ? ("Rated " + (Math.round(a * 10) / 10) + " out of 5 on HandHop by KLC (" + n + (n === 1 ? " review" : " reviews") + ")")
+        : "Verified local crew on HandHop by KLC";
+      return '<a href="https://handhop.klcautomation.net">' + label + "</a>";
+    }
+    function paintReviewSettings(row) {
+      const p = row || {};
+      googleUrlInput.value = p.googleReviewUrl || p.google_review_url || "";
+      embedSnippet.value = websiteEmbedLine(p.reviewCount != null ? p.reviewCount : p.review_count, p.reviewAvg != null ? p.reviewAvg : p.review_avg);
+    }
+    function copyText(text) {
+      const value = String(text || "");
+      if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(value);
+      return new Promise((resolve, reject) => {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = value; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.left = "-9999px";
+          document.body.appendChild(ta); ta.select();
+          const ok = document.execCommand("copy"); ta.remove();
+          if (ok) resolve(); else reject(new Error("copy failed"));
+        } catch (err) { reject(err); }
+      });
+    }
+    paintReviewSettings({ reviewCount: 0, reviewAvg: null });
+    const reviewsCard = h("article", { class: "card", id: "crew-reviews" },
+      h("h2", { id: "crew-reviews-title" }, "Reviews & Google link"),
+      h("p", { class: "muted" }, "Paste your Google Business Profile review link. Homeowners who review you on HandHop can copy their review and post it on Google — for every 1 to 5 star rating."),
+      h("label", { for: "google-review-url" }, "Google review link"),
+      googleUrlInput,
+      h("div", { class: "actions review-settings-actions" }, googleSave),
+      googleSaved,
+      reviewsErr,
+      h("h3", { id: "website-embed-title" }, "Website embed"),
+      h("p", { class: "muted" }, "Add this line to your website. It links to HandHop and shows your live HandHop rating once you have at least one review."),
+      embedSnippet,
+      h("div", { class: "actions" }, embedCopy),
+      embedCopied);
+    const loadReviewSettings = () => client.call("getCrewReviewSettings", wsId).then((row) => {
+      paintReviewSettings(row);
+    }).catch((e) => { reviewsErr.textContent = (e && e.message) || "Couldn’t load review settings."; });
+    googleSave.addEventListener("click", async () => {
+      reviewsErr.textContent = "";
+      googleSaved.hidden = true;
+      if (googleSave.disabled) return;
+      const raw = (googleUrlInput.value || "").trim();
+      if (raw && !googleReviewUrlOk(raw)) { reviewsErr.textContent = "Enter a valid Google review link."; return; }
+      busy(googleSave, true, "Saving…");
+      try {
+        const saved = await client.call("saveCrewReviewSettings", wsId, raw);
+        paintReviewSettings(saved);
+        googleSaved.hidden = false;
+      } catch (e) {
+        reviewsErr.textContent = (e && e.message) || "Couldn’t save the review link.";
+      }
+      busy(googleSave, false, "Save review link");
+    });
+    embedCopy.addEventListener("click", () => {
+      embedCopied.hidden = true;
+      copyText(embedSnippet.value || "").then(() => { embedCopied.hidden = false; embedCopied.textContent = "Copied."; })
+        .catch(() => { embedCopied.hidden = false; embedCopied.textContent = "Copy wasn’t available. Select the snippet and copy it yourself."; });
+    });
+    loadReviewSettings();
+
     show(back(), syncBar(),
       h("h1", { id: "requests-heading" }, ...headingKids),
       err,
       alertsCard,
+      reviewsCard,
       h("section", { id: "incoming-requests" },
         ordered.length ? ordered.map((r) => requestCard(r, err))
           : h("p", { class: "empty", id: "requests-empty" }, "No incoming requests right now.")));

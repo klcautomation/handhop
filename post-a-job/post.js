@@ -325,6 +325,59 @@
     return "★".repeat(r) + "☆".repeat(5 - r);
   }
 
+  function googleReviewUrlOk(url) {
+    const raw = String(url || "").trim();
+    if (!raw || raw.length > 500) return "";
+    if (raw.indexOf("@") >= 0 || raw.indexOf("\\") >= 0) return "";
+    if (/^\s*javascript:/i.test(raw)) return "";
+    let parsed;
+    try { parsed = new URL(raw); } catch (e) { return ""; }
+    if (parsed.protocol !== "https:") return "";
+    if (parsed.username || parsed.password) return "";
+    const host = String(parsed.hostname || "").toLowerCase();
+    const path = parsed.pathname || "";
+    if (host === "g.page") return /^\/r\//.test(path) ? parsed.href : "";
+    if (host === "search.google.com") return /^\/local\/writereview/i.test(path) ? parsed.href : "";
+    if (host === "maps.google.com" || host === "google.com" || host === "www.google.com") return parsed.href;
+    return "";
+  }
+
+  function copyText(text) {
+    const value = String(text || "");
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(value);
+    return new Promise(function (resolve, reject) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = value;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        if (ok) resolve();
+        else reject(new Error("copy failed"));
+      } catch (err) { reject(err); }
+    });
+  }
+
+  function bindReviewShare() {
+    const copyBtn = document.getElementById("review-copy");
+    if (!copyBtn || copyBtn.dataset.bound) return;
+    copyBtn.dataset.bound = "1";
+    copyBtn.addEventListener("click", function () {
+      const text = (copyBtn.getAttribute("data-comment") || "").trim();
+      const copied = document.getElementById("review-copied");
+      if (!text) return;
+      copyText(text).then(function () {
+        if (copied) { copied.hidden = false; copied.textContent = "Copied."; }
+      }).catch(function () {
+        if (copied) { copied.hidden = false; copied.textContent = "Copy wasn’t available. Select the comment and copy it yourself."; }
+      });
+    });
+  }
+
   function canReview(row) {
     return !!(row && row.status === "completed" && (row.can_review === true || row.can_review === "true"));
   }
@@ -334,19 +387,22 @@
     return (n >= 1 && n <= 5) ? n : 0;
   }
 
-  function showReviewedState(rating, comment, justSubmitted) {
+  function showReviewedState(rating, comment, justSubmitted, googleUrl) {
     const box = document.getElementById("review-box");
     const form = document.getElementById("review-form");
     const rec = document.getElementById("review-received");
     const heading = document.getElementById("review-heading");
     const stars = document.getElementById("review-stars");
     const out = document.getElementById("review-comment-out");
-    const thanks = document.getElementById("review-thanks");
+    const share = document.getElementById("review-share");
+    const copyBtn = document.getElementById("review-copy");
+    const gLink = document.getElementById("review-google");
+    const copied = document.getElementById("review-copied");
     if (!box) return;
     box.hidden = false;
     if (form) form.hidden = true;
     if (rec) rec.hidden = false;
-    if (heading) heading.textContent = justSubmitted ? "Thanks for reviewing your local crew." : "Review received";
+    if (heading) heading.textContent = "Thanks for reviewing your local crew.";
     if (stars) {
       stars.textContent = starLabel(rating);
       stars.setAttribute("aria-label", rating + (rating === 1 ? " star" : " stars"));
@@ -356,7 +412,25 @@
       out.hidden = !cmt;
       out.textContent = cmt;
     }
-    if (thanks) thanks.hidden = !!justSubmitted;
+    if (copied) copied.hidden = true;
+    const href = googleReviewUrlOk(googleUrl);
+    if (copyBtn) {
+      copyBtn.hidden = !cmt;
+      copyBtn.setAttribute("data-comment", cmt);
+    }
+    if (gLink) {
+      if (href) {
+        gLink.hidden = false;
+        gLink.setAttribute("href", href);
+        gLink.setAttribute("target", "_blank");
+        gLink.setAttribute("rel", "noopener noreferrer");
+      } else {
+        gLink.hidden = true;
+        gLink.removeAttribute("href");
+      }
+    }
+    if (share) share.hidden = !cmt && !href;
+    bindReviewShare();
   }
 
   function setStarSelection(n) {
@@ -413,7 +487,7 @@
         });
       }).then(function (data) {
         const row = data && !Array.isArray(data) ? data : (data && data[0]) || {};
-        showReviewedState(row.rating || chosen, row.comment || comment, true);
+        showReviewedState(row.rating || chosen, row.comment || comment, true, row.google_review_url || row.googleReviewUrl);
       }).catch(function (err) {
         const msg = String((err && err.message) || "");
         if (/already reviewed/i.test(msg)) {
@@ -444,7 +518,7 @@
     }
     const rating = reviewRatingOf(row);
     if (row && row.status === "completed" && rating) {
-      showReviewedState(rating, row.review_comment || row.reviewComment || "", false);
+      showReviewedState(rating, row.review_comment || row.reviewComment || "", false, row.google_review_url || row.googleReviewUrl);
       return;
     }
     box.hidden = true;

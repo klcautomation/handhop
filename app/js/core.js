@@ -209,10 +209,17 @@
     const hay = [j.customerName, j.customerPhone, j.service, j.address].map((x) => String(x || "").toLowerCase()).join(" \n ");
     return hay.includes(q) || (digits.length >= 3 && String(j.customerPhone || "").replace(/\D/g, "").includes(digits));
   }
-  // opts: { range:{from,to}, statuses:[group], zips:[zip or "none"] (empty = all), q }
-  // Returns { rows, zipCounts: [{zip, n}] (ZIPs in the date range; n honours status + search, not the ZIP pick), noZip }
+  // opts: { range:{from,to}, preset, statuses:[group], zips:[zip or "none"] (empty = all), q }
+  // Default / this_week also keeps status==="new" leads whose date is missing or outside the week.
+  // Explicit date presets (today, next_week, past_30, custom) still filter strictly by date.
+  // Returns { rows, zipCounts: [{zip, n}] (ZIPs in the pool; n honours status + search, not the ZIP pick), noZip }
   function filterJobsList(jobs, opts) {
-    const r = opts.range, inDate = (jobs || []).filter((j) => isDay(j.date) && j.date >= r.from && j.date <= r.to);
+    const r = opts.range;
+    const defaultWeek = !opts.preset || opts.preset === "this_week";
+    const inDate = (jobs || []).filter((j) => {
+      if (isDay(j.date) && j.date >= r.from && j.date <= r.to) return true;
+      return defaultWeek && j.status === "new";
+    });
     const pre = inDate.filter((j) => listStatusOk(j.status, opts.statuses) && listSearchOk(j, opts.q));
     const counts = new Map(); let noZip = 0;
     for (const j of inDate) { const z = zipOf(j.address); if (z && !counts.has(z)) counts.set(z, 0); }

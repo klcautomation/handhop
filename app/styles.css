@@ -185,6 +185,16 @@ label.toggle input { width: 1.25rem; height: 1.25rem; min-height: 0; flex: none;
 #crew-alerts #alert-saved { margin: 10px 0 0; }
 .slot-verified { font-weight: 650; }
 
+/* Phase 6: Google review link + website embed */
+#crew-reviews { margin: 0 0 1.15rem; }
+#crew-reviews h2 { margin: 0 0 0.7rem; font-size: 1.15rem; }
+#crew-reviews h3 { margin: 1.05rem 0 0.45rem; font-size: 1.02rem; }
+#crew-reviews #google-review-url,
+#crew-reviews #website-embed-snippet { margin-top: 0.15rem; width: 100%; }
+#crew-reviews .review-settings-actions { margin-top: 12px; display: block; }
+#crew-reviews #google-review-saved,
+#crew-reviews #website-embed-copied { margin: 10px 0 0; }
+
 
 /* Phase 4: weather-rescue preset on Post open slot */
 #os-weather-rescue { margin: 0 0 1rem; }

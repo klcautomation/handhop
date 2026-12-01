@@ -1274,7 +1274,15 @@ h1 em {
 }
 .review-comment-out { margin: 0 0 0.55rem; font-weight: 600; }
 .review-thanks { margin: 0; }
-.review-received[hidden], .review-form[hidden] { display: none; }
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.85rem 0 0;
+}
+.review-copied { margin: 0.5rem 0 0; }
+.review-received[hidden], .review-form[hidden],
+.review-actions[hidden], #review-copy[hidden], #review-google[hidden], .review-copied[hidden] { display: none; }
 
 
 /* Phase 4: weather triggers — calm, light, never alarmist */
