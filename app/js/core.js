@@ -30,6 +30,8 @@
     "customer:read": ALL,
     "customer:delete": OWNERISH,
     "expense:write": ALL,        // own expenses only
+    "slot:read": ALL,            // list this workspace's public open slots
+    "slot:write": OWNERISH,      // post, hide, or mark an open slot filled
   };
   const CREW_OWN_ONLY = ["job:status", "job:notes", "job:photo"];
 

@@ -788,11 +788,17 @@
 
   window.addEventListener("hashchange", openFromHash);
 
-  // Homepage "Crews in your area" box. Source of truth for later edits:
-  // open-slots.json (and the matching static HTML / JSON in index.html).
-  // Only when, area, window, description, cta, and href are rendered — never
-  // name, phone, email, or street address fields, even if someone adds them.
+  // Homepage "Crews in your area" box.
+  // Prefer live rows from hh_list_public_open_slots (anon RPC). If that is
+  // empty, offline, or errors, fall back to open-slots.json, then the static
+  // HTML / inline JSON already on the page.
+  // Rendered fields only: when, area (plus optional route_label), window,
+  // description, cta, href, and — only when the crew opted in — Call/Text
+  // buttons using contact_phone. Never name, email, street address, or
+  // workspace_id, even if someone adds them.
   const SLOT_HREF = "/post-a-job/";
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  let openSlotCfg = null;
 
   function slotHref(href) {
     if (typeof href !== "string") return SLOT_HREF;
@@ -800,6 +806,62 @@
     if (!href.startsWith(SLOT_HREF)) return SLOT_HREF;
     if (/[<>"']/.test(href)) return SLOT_HREF;
     return href;
+  }
+
+  function formatSlotWhen(date) {
+    const m = String(date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return "";
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0)
+      .toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  }
+
+  function slotAreaLine(slot) {
+    const area = (slot && (slot.area || slot.area_label)) || "";
+    const route = String((slot && (slot.route_label || slot.routeLabel || slot.route)) || "").trim();
+    return route ? (area + " (or on the way back toward " + route + ")") : area;
+  }
+
+  function slotPhone(raw) {
+    const d = String(raw || "").replace(/\D/g, "");
+    if (d.length === 11 && d.charAt(0) === "1") return "+1" + d.slice(1);
+    if (d.length === 10) return "+1" + d;
+    return null;
+  }
+
+  function slotSmsHref(phone, slot) {
+    const tel = slotPhone(phone);
+    if (!tel) return null;
+    const when = slot.when || formatSlotWhen(slot.date) || "an open time";
+    const windowLabel = slot.window || "";
+    const area = slot.area || "";
+    const win = windowLabel ? " (" + windowLabel + ")" : "";
+    const body = "Hi, I saw your open slot on HandHop for " + when + win + " in " + area + " — here's what I need done: ";
+    return "sms:" + tel + "?&body=" + encodeURIComponent(body);
+  }
+
+  function normalizeSlot(row) {
+    if (!row || typeof row !== "object") return null;
+    const date = row.date || row.slot_date || "";
+    const area = row.area || row.area_label || "";
+    const windowLabel = row.window || row.window_label || "";
+    const description = row.description || row.note || "";
+    const when = row.when || formatSlotWhen(date);
+    const allowCall = row.allow_call === true || row.allowCall === true;
+    const allowText = row.allow_text === true || row.allowText === true;
+    return {
+      id: row.id,
+      date: date,
+      when: when,
+      area: area,
+      window: windowLabel,
+      description: description,
+      route_label: row.route_label || row.routeLabel || row.route || "",
+      allow_call: allowCall,
+      allow_text: allowText,
+      contact_phone: (allowCall || allowText) ? (row.contact_phone || row.contactPhone || "") : "",
+      cta: row.cta || "Grab this afternoon slot",
+      href: row.href || SLOT_HREF
+    };
   }
 
   function slotStillOpen(slot) {
@@ -815,19 +877,55 @@
   function readSlots(data) {
     if (!data) return [];
     const list = Array.isArray(data.slots) ? data.slots : (Array.isArray(data) ? data : []);
-    return list.filter(slotStillOpen);
+    return list.map(normalizeSlot).filter(slotStillOpen);
+  }
+
+  function recordSlotTap(slotId, action) {
+    const cfg = openSlotCfg;
+    if (!cfg || !cfg.url || !cfg.key) return;
+    if (!UUID_RE.test(String(slotId || ""))) return;
+    if (action !== "call" && action !== "text") return;
+    try {
+      fetch(cfg.url + "/rest/v1/rpc/hh_record_open_slot_tap", {
+        method: "POST",
+        keepalive: true,
+        headers: {
+          apikey: cfg.key,
+          Authorization: "Bearer " + cfg.key,
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({ p_slot_id: slotId, p_action: action })
+      }).catch(function () { /* never block opening the phone or SMS app */ });
+    } catch (e) { /* ignore */ }
   }
 
   function slotArticle(slot) {
-    const meta = [slot.when, slot.area, slot.window].map((x) => esc(x)).join(" · ");
+    const areaLine = slotAreaLine(slot);
+    const meta = [slot.when, areaLine, slot.window].map(function (x) { return esc(x); }).join(" · ");
     const cta = esc(slot.cta || "Grab this afternoon slot");
     const href = esc(slotHref(slot.href));
+    const phone = (slot.allow_call || slot.allow_text) ? slotPhone(slot.contact_phone) : null;
+    const idAttr = UUID_RE.test(String(slot.id || "")) ? esc(String(slot.id)) : "";
+    let actions = "";
+    if (slot.allow_call && phone) {
+      const tap = idAttr ? ' data-slot-id="' + idAttr + '" data-slot-tap="call"' : "";
+      actions += '<a class="btn" href="tel:' + esc(phone) + '"' + tap + ">Call now</a>";
+    }
+    if (slot.allow_text && phone) {
+      const sms = slotSmsHref(slot.contact_phone, { when: slot.when, window: slot.window, area: slot.area });
+      if (sms) {
+        const tap = idAttr ? ' data-slot-id="' + idAttr + '" data-slot-tap="text"' : "";
+        actions += '<a class="btn" href="' + esc(sms) + '"' + tap + ">Text now</a>";
+      }
+    }
+    actions += '<a class="btn btn-primary" href="' + href + '">' + cta + "</a>";
     return (
-      `<article class="open-slot">` +
-        `<p class="open-slot-meta">${meta}</p>` +
-        `<p class="open-slot-copy">${esc(slot.description)}</p>` +
-        `<a class="btn btn-primary" href="${href}">${cta}</a>` +
-      `</article>`
+      '<article class="open-slot">' +
+        '<p class="open-slot-meta">' + meta + "</p>" +
+        '<p class="open-slot-copy">' + esc(slot.description) + "</p>" +
+        '<div class="open-slot-actions">' + actions + "</div>" +
+      "</article>"
     );
   }
 
@@ -845,7 +943,41 @@
     section.hidden = false;
   }
 
+  function bindOpenSlotTaps() {
+    const list = $("#open-slots-list");
+    if (!list || list.dataset.tapsBound) return;
+    list.dataset.tapsBound = "1";
+    list.addEventListener("click", function (e) {
+      const a = e.target && e.target.closest && e.target.closest("a[data-slot-tap]");
+      if (!a) return;
+      // Do not preventDefault or await — the tel:/sms: link must open immediately.
+      recordSlotTap(a.getAttribute("data-slot-id"), a.getAttribute("data-slot-tap"));
+    });
+  }
+
+  function readPublicSupabase() {
+    // Uses the public anon key already shipped in /app/config.js. This file
+    // does not copy or print that key.
+    return fetch("/app/config.js", { cache: "no-cache" })
+      .then(function (res) { return res && res.ok ? res.text() : Promise.reject(); })
+      .then(function (txt) {
+        const url = (txt.match(/supabaseUrl:\s*"([^"]+)"/) || [])[1];
+        const key = (txt.match(/supabaseAnonKey:\s*"([^"]+)"/) || [])[1];
+        if (!url || !key) throw new Error("no public config");
+        if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url)) throw new Error("bad url");
+        return { url: url, key: key };
+      });
+  }
+
+  function loadFallbackSlots() {
+    return fetch("./open-slots.json", { cache: "no-cache", headers: { Accept: "application/json" } })
+      .then(function (res) { return res && res.ok ? res.json() : Promise.reject(); })
+      .then(function (data) { paintOpenSlots(readSlots(data)); })
+      .catch(function () { /* Keep the static HTML (or the inline JSON render). */ });
+  }
+
   function loadOpenSlots() {
+    bindOpenSlotTaps();
     const inline = $("#open-slots-data");
     if (inline) {
       try {
@@ -854,14 +986,28 @@
         /* Keep the static HTML already on the page. */
       }
     }
-    fetch("./open-slots.json", { cache: "no-cache", headers: { Accept: "application/json" } })
-      .then((res) => (res && res.ok ? res.json() : Promise.reject()))
-      .then((data) => {
-        paintOpenSlots(readSlots(data));
+    readPublicSupabase()
+      .then(function (cfg) {
+        openSlotCfg = cfg;
+        return fetch(cfg.url + "/rest/v1/rpc/hh_list_public_open_slots", {
+          method: "POST",
+          cache: "no-cache",
+          headers: {
+            apikey: cfg.key,
+            Authorization: "Bearer " + cfg.key,
+            "Content-Type": "application/json",
+            Accept: "application/json"
+          },
+          body: "{}"
+        });
       })
-      .catch(() => {
-        /* Keep the static HTML (or the inline JSON render) already on the page. */
-      });
+      .then(function (res) { return res && res.ok ? res.json() : Promise.reject(); })
+      .then(function (data) {
+        const slots = readSlots(data);
+        if (!slots.length) return loadFallbackSlots();
+        paintOpenSlots(slots);
+      })
+      .catch(function () { return loadFallbackSlots(); });
   }
 
   render();

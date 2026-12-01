@@ -64,7 +64,7 @@
       const key = this._k("hh-cache:" + method + ":" + JSON.stringify(args));
       if (!this.online) { const c = this.kv.get(key); if (c) return JSON.parse(c); throw NET(); }
       const r = await this.server[method](this.token, ...args);
-      try { if (["listJobs", "getJob", "workspace", "getStatus", "getEarnings", "notifications"].includes(method)) this.kv.set(key, JSON.stringify(r)); } catch (e) {}
+      try { if (["listJobs", "getJob", "workspace", "getStatus", "getEarnings", "notifications", "listOpenSlots"].includes(method)) this.kv.set(key, JSON.stringify(r)); } catch (e) {}
       return r;
     }
     // writes go to this user's outbox first. Returns { queued, result, error }.

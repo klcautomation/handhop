@@ -207,6 +207,10 @@
     notifications(token) { return this._rpc(token, "hh_notifications", {}); }
     markSeen(token, ids) { return this._rpc(token, "hh_mark_seen", { ids }); }
     klcAdminOverview(token) { return this._rpc(token, "hh_klc_admin_overview", {}); }
+    listOpenSlots(token, ws) { return this._rpc(token, "hh_list_open_slots", { ws }); }
+    postOpenSlot(token, ws, input, mid) { return this._rpc(token, "hh_post_open_slot", { ws, input: input || {}, mid }); }
+    hideOpenSlot(token, ws, slot, mid) { return this._rpc(token, "hh_hide_open_slot", { ws, slot, mid }); }
+    fillOpenSlot(token, ws, slot, mid) { return this._rpc(token, "hh_fill_open_slot", { ws, slot, mid }); }
   }
   return { SupabaseServer, BackendError };
 });

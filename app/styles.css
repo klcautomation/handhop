@@ -141,3 +141,15 @@ label.inline { margin: 0; font-size: 1rem; } label.inline input { margin-top: 4p
 #quick button.attn { margin-top: 0; }
 .lead-actions { margin-top: 8px !important; }
 .lead-actions .attn { margin-top: 0; }
+
+
+/* Open slots form + list */
+.hint { display: block; font-weight: 400; color: var(--muted); font-size: 1rem; margin: 6px 0 0; }
+.toggle-row { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+label.toggle { display: flex; align-items: center; gap: 10px; font-weight: 600; margin: 0; min-height: var(--tap); }
+label.toggle input { width: 1.25rem; height: 1.25rem; min-height: 0; flex: none; }
+#os-phone-wrap { margin-top: 8px; }
+#os-front-desk { margin-top: 8px; }
+.slot-taps { font-weight: 600; }
+.tag.slot-badge { background: var(--brand-tint); color: var(--brand-dark); }
+#my-open-slots .actions { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

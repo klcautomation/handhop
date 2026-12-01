@@ -199,7 +199,8 @@
       h("button", { id: "q-near", onclick: () => go("#/near") }, "Jobs near me"),
       h("button", { id: "q-exp", onclick: () => go("#/expense") }, "Add expense"),
       h("button", { id: "q-alerts", onclick: () => go("#/alerts") }, "Alerts" + (unseen ? " (" + unseen + ")" : "")),
-      h("button", { id: "q-list", class: "wide", onclick: () => go("#/list") }, "Jobs & Leads"));
+      h("button", { id: "q-list", class: "wide", onclick: () => go("#/list") }, "Jobs & Leads"),
+      can("slot:read") ? h("button", { id: "q-open-slot", class: "wide", onclick: () => go("#/open-slot") }, can("slot:write") ? "Post open slot" : "Open slots") : null);
 
     const section = (id, title, list, empty, extra) => h("section", { id }, h("h2", {}, title), extra || null, list.map(jobCard),
       !list.length && !(extra && extra.length) ? h("p", { class: "empty" }, empty) : null);
@@ -795,6 +796,116 @@
     );
   }
 
+  // ---------- open slots (homepage "Crews in your area") ----------
+  const FRONT_DESK = "(812) 940-3556";
+  function slotAreaLine(s) {
+    const area = s && s.area ? s.area : "";
+    const route = C.cleanText((s && s.routeLabel) || "", 80);
+    return route ? (area + " (or on the way back toward " + route + ")") : area;
+  }
+  function slotTapLine(s) {
+    const c = Number(s.callTaps || 0), x = Number(s.textTaps || 0);
+    const calls = c + (c === 1 ? " call" : " calls");
+    const texts = x + (x === 1 ? " text" : " texts");
+    return calls + " · " + texts;
+  }
+  async function viewOpenSlots() {
+    if (!can("slot:read")) return viewNotFound();
+    const res = await guard(() => client.call("listOpenSlots", wsId));
+    if (!res) return viewOffline();
+    const slots = Array.isArray(res) ? res : [];
+    const canWrite = can("slot:write");
+    const err = inlineErr("open-slot-err");
+    const mid = window.HHSync.rid("m_");
+    const field = (label, name, attrs) => [h("label", { for: "os-" + name }, label), h("input", Object.assign({ id: "os-" + name, name }, attrs || {}))];
+    const tomorrow = C.addDays(today(), 1);
+    const callBox = h("input", { type: "checkbox", id: "os-allow-call", name: "allowCall" });
+    const textBox = h("input", { type: "checkbox", id: "os-allow-text", name: "allowText" });
+    const phone = h("input", { id: "os-phone", name: "contactPhone", type: "tel", maxlength: 24, inputmode: "tel", autocomplete: "tel", placeholder: "(812) 940-3556" });
+    const phoneWrap = h("div", { id: "os-phone-wrap", hidden: true },
+      h("label", { for: "os-phone" }, "Public contact phone"),
+      h("p", { class: "small muted", id: "os-phone-hint" }, "Shown only if you allow Call now or Text now. Use the KLC desk if you don't want your personal cell on the site."),
+      phone,
+      h("button", { type: "button", id: "os-front-desk", class: "block", onclick: () => { phone.value = FRONT_DESK; } }, "Use KLC AI Front Desk " + FRONT_DESK));
+    const syncPhone = () => { const on = callBox.checked || textBox.checked; phoneWrap.hidden = !on; phone.required = on; };
+    callBox.addEventListener("change", syncPhone);
+    textBox.addEventListener("change", syncPhone);
+    const save = h("button", { class: "primary block", type: "submit", id: "os-save" }, "Post open slot");
+    const form = canWrite ? h("form", { id: "open-slot-form", onsubmit: async (e) => {
+      e.preventDefault(); if (save.disabled) return; err.textContent = "";
+      const f = Object.fromEntries(new FormData(form));
+      const area = C.cleanText(f.area, 80);
+      const windowLabel = C.cleanText(f.window, 80);
+      const note = C.cleanText(f.note, 280);
+      const route = C.cleanText(f.routeLabel, 80);
+      if (!f.date) return (err.textContent = "Date is required");
+      if (area.length < 2) return (err.textContent = "Neighborhood or ZIP is required");
+      if (windowLabel.length < 2) return (err.textContent = "Open time window is required");
+      const allowCall = !!callBox.checked, allowText = !!textBox.checked;
+      const contactPhone = C.cleanText(f.contactPhone, 24);
+      if ((allowCall || allowText) && contactPhone.length < 7) return (err.textContent = "Add a public contact phone, or use the KLC AI Front Desk.");
+      const input = { date: f.date, area, window: windowLabel, note, routeLabel: route, allowCall, allowText };
+      if (allowCall || allowText) input.contactPhone = contactPhone;
+      busy(save, true);
+      const r = await client.write("postOpenSlot", [wsId, input], { mid, label: "Open slot · " + area });
+      if (settle(r, mid, err) === "error") return busy(save, false);
+      toast("Open slot posted");
+      go("#/open-slot");
+    } },
+      h("div", { class: "row" }, h("div", {}, field("Date *", "date", { type: "date", required: true, value: tomorrow, min: today() }))),
+      field("Neighborhood / ZIP *", "area", { maxlength: 80, autocomplete: "off", placeholder: "Lyndon / Louisville 40222" }),
+      h("p", { class: "hint", id: "os-area-hint" }, "Area only — no customer name or address"),
+      field("Open time window *", "window", { maxlength: 80, placeholder: "Open after 2:00 PM" }),
+      h("label", { for: "os-note" }, "Short note"),
+      h("textarea", { id: "os-note", name: "note", maxlength: 280, rows: 3, placeholder: "Already in the neighborhood. Ask about a neighbor rate." }),
+      field("On the way back toward (optional)", "routeLabel", { maxlength: 80, autocomplete: "off", placeholder: "e.g., Jeffersonville / Charlestown or along I-265" }),
+      h("div", { class: "toggle-row" },
+        h("label", { class: "toggle", for: "os-allow-call" }, callBox, h("span", {}, 'Allow "Call now"')),
+        h("label", { class: "toggle", for: "os-allow-text" }, textBox, h("span", {}, 'Allow "Text now"'))),
+      phoneWrap,
+      h("div", { class: "gap" }), save, err) : null;
+
+    const cards = slots.map((s) => {
+      const hideBtn = canWrite ? h("button", { type: "button", id: "os-hide-" + s.id, onclick: (e) => {
+        const btn = e.currentTarget;
+        if (!btn.dataset.sure) { btn.dataset.sure = "1"; btn.textContent = "Tap again to hide"; return; }
+        const hid = window.HHSync.rid("m_");
+        busy(btn, true, "Hiding…");
+        client.write("hideOpenSlot", [wsId, s.id], { mid: hid, label: "Hide open slot" }).then((r) => {
+          if (settle(r, hid, err) === "error") return busy(btn, false, "Hide");
+          toast("Open slot hidden"); route();
+        });
+      } }, "Hide") : null;
+      const fillBtn = canWrite ? h("button", { type: "button", class: "primary", id: "os-fill-" + s.id, onclick: (e) => {
+        const btn = e.currentTarget;
+        const hid = window.HHSync.rid("m_");
+        busy(btn, true, "Saving…");
+        client.write("fillOpenSlot", [wsId, s.id], { mid: hid, label: "Mark filled" }).then((r) => {
+          if (settle(r, hid, err) === "error") return busy(btn, false, "Mark filled");
+          toast("Marked filled"); route();
+        });
+      } }, "Mark filled") : null;
+      const badges = [];
+      if (s.allowCall) badges.push(h("span", { class: "tag slot-badge" }, "Call"));
+      if (s.allowText) badges.push(h("span", { class: "tag slot-badge" }, "Text"));
+      return h("article", { class: "card", "data-slot": s.id },
+        h("div", { class: "when" }, fmtDay(s.date) + " · " + (s.window || "")),
+        h("div", { class: "cust wrap-any" }, slotAreaLine(s)),
+        s.note ? h("p", { class: "meta wrap-any" }, s.note) : null,
+        h("p", { class: "meta slot-taps", "data-taps": s.id }, slotTapLine(s)),
+        badges.length ? h("div", {}, badges) : null,
+        h("div", { class: "actions" }, fillBtn, hideBtn));
+    });
+
+    show(back(), syncBar(), h("h1", { id: "open-slots-heading" }, canWrite ? "Post open slot" : "Open slots"),
+      canWrite ? h("p", { class: "muted" }, "This posts to the HandHop homepage under “Crews in your area.” Neighborhood and ZIP only — never a customer name or street address.") : null,
+      form,
+      h("section", { id: "my-open-slots" },
+        h("h2", {}, "Active open slots"),
+        slots.length ? cards : h("p", { class: "empty", id: "os-empty" }, "No active open slots."),
+        canWrite ? null : h("p", { class: "small muted" }, "The owner or an admin can post, hide, or mark a slot filled.")));
+  }
+
   // ---------- router ----------
   async function route() {
     try {
@@ -825,6 +936,7 @@
       if (r === "attention") return viewAttention();
       if (r === "leads") return await viewLeads();
       if (r === "admin") return await viewAdmin();
+      if (r === "open-slot") return await viewOpenSlots();
       return viewNotFound();
     } catch (e) {
       if (e && e.code === "unauthenticated") { me = null; return viewLogin("Please sign in again."); }
