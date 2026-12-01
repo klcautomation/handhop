@@ -236,20 +236,72 @@
     return inflight;
   }
 
+  var lastBannerState = null;
+
+  function displayBanner(state) {
+    if (!state || !state.ok || !state.banner) return "";
+    var i18n = root.HH_I18N;
+    if (i18n && typeof i18n.t === "function") return i18n.t(state.banner);
+    return state.banner;
+  }
+
+
+  function displayCta() {
+    var key = "See crews in your area";
+    var i18n = root.HH_I18N;
+    if (i18n && typeof i18n.t === "function") return i18n.t(key);
+    return key;
+  }
+
   function renderBanner(el, state) {
     if (!el) return;
+    if (state) lastBannerState = state;
+    else state = lastBannerState;
     if (!state || !state.ok || !state.banner) {
       el.hidden = true;
       el.replaceChildren();
       return;
     }
-    el.classList.toggle("is-clear", state.mode === "clear");
-    el.classList.toggle("is-watch", state.mode !== "clear");
-    var p = document.createElement("p");
-    p.className = "weather-copy";
-    p.id = "weather-banner-copy";
-    p.textContent = state.banner;
-    el.replaceChildren(p);
+    var mode = state.mode || "clear";
+    var storm = !!(state.preset && state.preset.id === "storm") || mode === "storm";
+    el.classList.add("weather-ticker");
+    el.classList.toggle("is-clear", mode === "clear" && !storm);
+    el.classList.toggle("is-watch", mode !== "clear" || storm);
+    el.classList.toggle("is-rain", mode === "rain" && !storm);
+    el.classList.toggle("is-storm", storm);
+    el.classList.toggle("is-freeze", mode === "freeze");
+    el.classList.toggle("is-heat", mode === "heat");
+    var text = displayBanner(state);
+    var ctaLabel = displayCta();
+    var href = "#open-slots";
+    try {
+      if (root.location && /\/post-a-job\/?$/.test(root.location.pathname || "")) href = "/#open-slots";
+    } catch (e) {}
+    function item(isPrimary) {
+      var wrap = document.createElement("div");
+      wrap.className = "weather-ticker-item";
+      if (!isPrimary) wrap.setAttribute("aria-hidden", "true");
+      var p = document.createElement("p");
+      p.className = "weather-copy";
+      if (isPrimary) p.id = "weather-banner-copy";
+      p.textContent = text;
+      var a = document.createElement("a");
+      a.className = "weather-ticker-cta";
+      a.href = href;
+      a.textContent = ctaLabel;
+      if (!isPrimary) a.setAttribute("tabindex", "-1");
+      wrap.appendChild(p);
+      wrap.appendChild(a);
+      return wrap;
+    }
+    var clip = document.createElement("div");
+    clip.className = "weather-ticker-clip";
+    var track = document.createElement("div");
+    track.className = "weather-ticker-track";
+    track.appendChild(item(true));
+    track.appendChild(item(false));
+    clip.appendChild(track);
+    el.replaceChildren(clip);
     el.hidden = false;
   }
 
@@ -257,6 +309,13 @@
     var el = document.getElementById("weather-banner");
     if (!el || !el.hasAttribute("data-weather-banner")) return;
     load().then(function (state) { renderBanner(el, state); }).catch(function () {});
+    if (!document.documentElement.dataset.hhWeatherLang) {
+      document.documentElement.dataset.hhWeatherLang = "1";
+      document.addEventListener("hh:langchange", function () {
+        var node = document.getElementById("weather-banner");
+        if (node && lastBannerState) renderBanner(node, lastBannerState);
+      });
+    }
   }
 
   var api = {

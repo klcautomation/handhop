@@ -3,6 +3,8 @@
    the local practice backend is a separate file that the release build drops. */
 (function () {
   "use strict";
+  const t = (key, vars) => (window.HH_I18N && typeof window.HH_I18N.t === "function") ? window.HH_I18N.t(key, vars) : String(key ?? "");
+  const loc = () => (window.HH_I18N && HH_I18N.getLang && HH_I18N.getLang() === "es") ? "es-US" : "en-US";
   const C = window.HHCore;
   const $app = document.getElementById("app");
   const CFG = window.HH_CONFIG || {};
@@ -17,7 +19,7 @@
   else if (CFG.supabaseUrl && CFG.supabaseAnonKey && window.HHSupabase) {
     server = new window.HHSupabase.SupabaseServer({ url: CFG.supabaseUrl, anonKey: CFG.supabaseAnonKey });
     kv = { get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) };
-  } else { bootError("This copy of the app isn't set up yet (no backend settings). Nothing was saved."); return; }
+  } else { bootError(t("This copy of the app isn't set up yet (no backend settings). Nothing was saved.")); return; }
 
   let bootLink = takeLink(); // invite/recovery tokens leave the address bar before anything else runs
   const client = new window.HHSync.LocalClient(server, kv, { online: navigator.onLine });
@@ -25,6 +27,8 @@
   const today = () => C.louDay(Date.now());
   const STATUS_TXT = { new: "New lead", declined: "Declined", scheduled: "Scheduled", on_the_way: "On the way", in_progress: "Working", done: "Done", cancelled: "Cancelled" };
   const TAG_TXT = { paid: "Paid", unpaid: "Unpaid", partial: "Part paid", overpaid: "Overpaid", refunded: "Refunded", "no charge": "No charge" };
+  const statusLabel = (k) => t(STATUS_TXT[k] || k);
+  const tagLabel = (k) => t(TAG_TXT[k] || k);
   const BUMPS = ["updateJob", "recordPayment", "addPhoto", "assignJob"]; // ops that raise the job version
 
   // ---------- tiny DOM helpers ----------
@@ -39,13 +43,23 @@
     for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
     return el;
   }
-  function show(...kids) { $app.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false)); window.scrollTo(0, 0); }
+  function langToggle() {
+    const cur = (window.HH_I18N && HH_I18N.getLang && HH_I18N.getLang()) || "en";
+    return h("div", { class: "lang-bar" },
+      h("div", { class: "lang-toggle", "data-hh-lang-toggle": "", role: "group", "aria-label": t("Language") },
+        h("button", { type: "button", "data-hh-lang": "en", "aria-pressed": cur === "en" ? "true" : "false" }, "EN"),
+        h("span", { class: "lang-sep", "aria-hidden": "true" }, "|"),
+        h("button", { type: "button", "data-hh-lang": "es", "aria-pressed": cur === "es" ? "true" : "false" }, "ES")
+      )
+    );
+  }
+  function show(...kids) { $app.replaceChildren(langToggle(), ...kids.flat(Infinity).filter((k) => k != null && k !== false)); window.scrollTo(0, 0); }
   function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2200); }
   function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
   function nameOf(id) { const m = ws && ws.members.find((x) => x.id === id); return m ? m.name : id ? "Someone" : "Unassigned"; }
   function short(n) { return String(n).replace(/ \(TEST.*?\)/, ""); }
-  function fmtTime(t) { if (!t) return ""; const [H, M] = t.split(":").map(Number); return ((H + 11) % 12 + 1) + ":" + String(M).padStart(2, "0") + (H < 12 ? " AM" : " PM"); }
-  function fmtDay(d) { return new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); }
+  function fmtTime(time) { if (!time) return ""; const [H, M] = time.split(":").map(Number); return ((H + 11) % 12 + 1) + ":" + String(M).padStart(2, "0") + (H < 12 ? " " + t("AM") : " " + t("PM")); }
+  function fmtDay(d) { return new Date(d + "T12:00:00").toLocaleDateString(loc(), { weekday: "short", month: "short", day: "numeric" }); }
   function can(action, job) { return C.can(me, action, wsId, job); }
   function inlineErr(id) { return h("p", { class: "err", id, role: "alert" }); }
   async function guard(fn) {
@@ -53,15 +67,15 @@
     catch (e) {
       if (e && e.code === "unauthenticated") { me = null; route(); return undefined; }
       if (e && e.code === "network") { toast("No signal. Showing what's saved on this phone."); return undefined; }
-      toast((e && e.message) || "Something went wrong"); return undefined;
+      toast((e && e.message) || t("Something went wrong")); return undefined;
     }
   }
   function add(el, ...kids) { for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k); return el; }
-  function busy(btn, on, label) { if (!btn) return; if (on) { btn.dataset.label = btn.textContent; btn.textContent = label || "Saving…"; btn.disabled = true; } else { btn.disabled = false; if (btn.dataset.label) btn.textContent = btn.dataset.label; } }
+  function busy(btn, on, label) { if (!btn) return; if (on) { btn.dataset.label = btn.textContent; btn.textContent = label || t("Saving…"); btn.disabled = true; } else { btn.disabled = false; if (btn.dataset.label) btn.textContent = btn.dataset.label; } }
   // finish a write: queued / ok / error. Immediate errors are shown inline and
   // NOT left in the needs-attention list (the person is looking at them).
   function settle(res, opId, errEl) {
-    if (res.queued) { toast(res.duplicateTap ? "Already saving that" : "Saved on this phone · Pending sync"); return "queued"; }
+    if (res.queued) { toast(res.duplicateTap ? t("Already saving that") : t("Saved on this phone · Pending sync")); return "queued"; }
     if (res.error) { client.discardFailed(opId); if (errEl) errEl.textContent = res.error.message; else toast(res.error.message); return "error"; }
     return "ok";
   }
@@ -69,25 +83,25 @@
   // ---------- sign in ----------
   function viewLogin(msg) {
     const err = h("p", { class: "err", id: "login-err", role: "alert" }, msg || "");
-    const btn = h("button", { class: "primary block", type: "submit", id: "signin" }, "Sign in");
+    const btn = h("button", { class: "primary block", type: "submit", id: "signin" }, t("Sign in"));
     const form = h("form", { id: "login-form", autocomplete: "on", onsubmit: async (e) => {
       e.preventDefault(); const f = new FormData(form); err.textContent = ""; busy(btn, true, "Signing in…");
       try { me = await client.login(f.get("username"), f.get("password")); location.hash = "#/"; await route(); }
-      catch (x) { err.textContent = x && x.code === "network" ? "No signal. Sign-in needs internet." : (x.message || "Couldn't sign in"); busy(btn, false); }
+      catch (x) { err.textContent = x && x.code === "network" ? t("No signal. Sign-in needs internet.") : (x.message || t("Couldn't sign in")); busy(btn, false); }
     } },
-      h("label", { for: "username" }, B ? "Username" : "Email"),
+      h("label", { for: "username" }, B ? t("Username") : t("Email")),
       h("input", { id: "username", name: "username", autocomplete: "username", autocapitalize: "none", spellcheck: "false", required: true, maxlength: 120, inputmode: B ? null : "email" }),
-      h("label", { for: "password" }, "Password"),
+      h("label", { for: "password" }, t("Password")),
       h("input", { id: "password", name: "password", type: "password", autocomplete: "current-password", required: true, maxlength: 100 }),
       h("div", { class: "gap" }), btn, err);
     show(h("section", { class: "login" },
       h("img", { class: "logo", src: "icons/icon-192.png", alt: "" }),
-      h("h1", {}, "HandHop Crew"),
+      h("h1", {}, t("HandHop Crew")),
       h("p", { class: "muted" }, "Sign in to see your jobs, schedule and pay."), form,
       B && B.banner ? h("p", { class: "test-banner" }, B.banner) : null));
   }
 
-  // ---------- invite / recovery links + "Set your password" ----------
+  // ---------- invite / recovery links + t("Set your password") ----------
   // Supabase sends people to the Site URL with #access_token=…&refresh_token=…&type=invite|recovery
   // (or #error=…&error_code=otp_expired). Take it off the address bar and history at once so the
   // tokens are never left in the URL, a screenshot, or a shared link.
@@ -103,30 +117,30 @@
   }
   function viewLinkProblem(msg) {
     show(h("section", { class: "login" }, h("img", { class: "logo", src: "icons/icon-192.png", alt: "" }),
-      h("h1", { id: "link-problem" }, "This link didn't work"),
-      h("p", {}, msg || "This sign-in link has expired or was already used. Ask Jacob to send you a new one."),
+      h("h1", { id: "link-problem" }, t("This link didn't work")),
+      h("p", {}, msg || t("This sign-in link has expired or was already used. Ask Jacob to send you a new one.")),
       h("p", { class: "small muted" }, "Links work once and only for a short time. If you already set a password, just sign in."),
-      h("button", { class: "primary block", id: "to-signin", onclick: () => { location.hash = "#/"; route(); } }, "Go to sign in")));
+      h("button", { class: "primary block", id: "to-signin", onclick: () => { location.hash = "#/"; route(); } }, t("Go to sign in"))));
   }
   async function handleLink(link) {
-    if (link.error) return viewLinkProblem(/expired|otp/i.test(link.error) ? "This sign-in link has expired or was already used. Ask Jacob to send you a new one." : "");
+    if (link.error) return viewLinkProblem(/expired|otp/i.test(link.error) ? t("This sign-in link has expired or was already used. Ask Jacob to send you a new one.") : "");
     try { me = await client.adoptLink(link.params); }
-    catch (e) { me = null; return viewLinkProblem(e && e.code === "network" ? "No signal. Connect to the internet, then tap the link in the email again." : e && e.message); }
+    catch (e) { me = null; return viewLinkProblem(e && e.code === "network" ? t("No signal. Connect to the internet, then tap the link in the email again.") : e && e.message); }
     return viewSetPassword(link.type);
   }
   function viewSetPassword(kind) {
     const err = h("p", { class: "err", id: "setpw-err", role: "alert" });
-    const btn = h("button", { class: "primary block", type: "submit", id: "setpw-save" }, "Save password");
+    const btn = h("button", { class: "primary block", type: "submit", id: "setpw-save" }, t("Save password"));
     const pw1 = h("input", { id: "new-password", name: "new-password", type: "password", autocomplete: "new-password", required: true, maxlength: 72 });
     const pw2 = h("input", { id: "new-password2", name: "new-password2", type: "password", autocomplete: "new-password", required: true, maxlength: 72 });
     const form = h("form", { id: "setpw-form", onsubmit: async (e) => {
       e.preventDefault(); err.textContent = "";
       const a = pw1.value, b = pw2.value;
-      if (a.length < 10) { err.textContent = "Use at least 10 characters."; return; }
-      if (a.length > 72) { err.textContent = "Use 72 characters or fewer."; return; }
-      if (a !== b) { err.textContent = "The two passwords don't match."; return; }
-      if (/^(.)\1+$/.test(a) || /^(0123456789|1234567890|password\d*|qwerty\w*)$/i.test(a)) { err.textContent = "That password is too easy to guess."; return; }
-      busy(btn, true, "Saving…");
+      if (a.length < 10) { err.textContent = t("Use at least 10 characters."); return; }
+      if (a.length > 72) { err.textContent = t("Use 72 characters or fewer."); return; }
+      if (a !== b) { err.textContent = t("The two passwords don't match."); return; }
+      if (/^(.)\1+$/.test(a) || /^(0123456789|1234567890|password\d*|qwerty\w*)$/i.test(a)) { err.textContent = t("That password is too easy to guess."); return; }
+      busy(btn, true, t("Saving…"));
       try {
         await client.setPassword(a); pw1.value = ""; pw2.value = "";
         me = await client.me(); toast("Password saved. You're signed in.");
@@ -134,21 +148,21 @@
       } catch (x) {
         busy(btn, false);
         if (x && x.code === "unauthenticated") { me = null; return viewLinkProblem(x.message); }
-        err.textContent = x && x.code === "network" ? "No signal. Saving a password needs internet." : (x && x.message) || "Couldn't save the password.";
+        err.textContent = x && x.code === "network" ? t("No signal. Saving a password needs internet.") : (x && x.message) || t("Couldn't save the password.");
       }
     } },
       // the email field lets iPhone Passwords / iCloud Keychain save the new login
-      h("label", { for: "setpw-email" }, "Email"),
+      h("label", { for: "setpw-email" }, t("Email")),
       h("input", { id: "setpw-email", name: "email", autocomplete: "username", readonly: true, value: client.email() || "" }),
-      h("label", { for: "new-password" }, "New password (10+ characters)"), pw1,
-      h("label", { for: "new-password2" }, "Type it again"), pw2,
+      h("label", { for: "new-password" }, t("New password (10+ characters)")), pw1,
+      h("label", { for: "new-password2" }, t("Type it again")), pw2,
       h("div", { class: "gap" }), btn, err);
     show(h("section", { class: "login" }, h("img", { class: "logo", src: "icons/icon-192.png", alt: "" }),
-      h("h1", { id: "setpw-title" }, kind === "recovery" ? "Choose a new password" : "Set your password"),
+      h("h1", { id: "setpw-title" }, kind === "recovery" ? t("Choose a new password") : t("Set your password")),
       h("p", { class: "muted" }, kind === "invite" ? "Welcome to HandHop Crew" + (me && me.name && me.name !== "Me" ? ", " + me.name : "") + ". Pick a password to finish setting up your login."
-        : kind === "recovery" ? "Pick a new password for your login." : "Pick your own password before you go on. Don't reuse the temporary one."),
+        : kind === "recovery" ? t("Pick a new password for your login.") : t("Pick your own password before you go on. Don't reuse the temporary one.")),
       form,
-      h("button", { class: "link", id: "setpw-signout", onclick: () => signOut() }, "Not you? Sign out")));
+      h("button", { class: "link", id: "setpw-signout", onclick: () => signOut() }, t("Not you? Sign out"))));
   }
 
   // ---------- pending (outbox) overlay ----------
@@ -168,9 +182,9 @@
 
   // ---------- dashboard (same layout for everyone; contents follow the role) ----------
   async function viewDashboard() {
-    const t = today();
+    const day = today();
     const res = await guard(() => Promise.all([client.call("listJobs", wsId), client.call("getStatus", wsId),
-      client.call("getEarnings", wsId, me.id, t, t), client.call("notifications").catch(() => [])]));
+      client.call("getEarnings", wsId, me.id, day, day), client.call("notifications").catch(() => [])]));
     if (!res) return viewOffline();
     const [jobs, status, money, notes] = res;
     let incoming = [];
@@ -183,8 +197,8 @@
     const pendingRequests = incoming.filter((r) => r.status === "pending_review").length;
     const sorted = jobs.slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
     const live = sorted.filter((j) => j.status !== "cancelled" && !C.isLead(j));
-    const todays = live.filter((j) => j.date === t);
-    const upcoming = live.filter((j) => j.date > t).slice(0, 8);
+    const todays = live.filter((j) => j.date === day);
+    const upcoming = live.filter((j) => j.date > day).slice(0, 8);
     const leads = can("lead:decide") ? jobs.filter((j) => j.status === "new").sort((a, b) => b.updatedAt - a.updatedAt) : [];
     const myStatus = status[me.id] || { available: false };
     const unseen = notes.filter((n) => !n.seen).length;
@@ -192,119 +206,119 @@
 
     const header = h("header", { class: "top" },
       h("div", { class: "who" }, h("div", { class: "ws wrap-any", id: "ws-name" }, ws.name), h("div", { class: "name wrap-any", id: "me-name" }, me.name),
-        ws.billing && ws.billing.founder ? h("span", { class: "pill founder", id: "founder-pill" }, "Founder · no subscription fee") : null),
+        ws.billing && ws.billing.founder ? h("span", { class: "pill founder", id: "founder-pill" }, t("Founder · no subscription fee")) : null),
       h("div", { class: "top-actions" },
-        me.memberships.length > 1 ? h("button", { class: "link", id: "switch-ws", onclick: () => go("#/ws") }, "Switch") : null,
-        h("button", { class: "link", id: "signout", onclick: () => signOut() }, "Sign out")));
+        me.memberships.length > 1 ? h("button", { class: "link", id: "switch-ws", onclick: () => go("#/ws") }, t("Switch")) : null,
+        h("button", { class: "link", id: "signout", onclick: () => signOut() }, t("Sign out"))));
 
     const avail = h("button", { id: "avail", class: "avail " + (myStatus.available ? "on" : "off"), "aria-pressed": String(!!myStatus.available),
       onclick: async (e) => { busy(e.currentTarget, true, "…"); const mid = window.HHSync.rid("m_"); const r = await client.write("setAvailable", [!myStatus.available], { mid, label: "Availability" }); settle(r, mid); route(); } },
-      h("span", { class: "dot" }), myStatus.available ? "Available for jobs" : "Offline · tap to go available");
+      h("span", { class: "dot" }), myStatus.available ? t("Available for jobs") : t("Offline · tap to go available"));
 
     const quick = h("div", { class: "quick", id: "quick" },
-      h("button", { id: "q-new", onclick: () => go("#/new") }, "+ New job"),
-      can("lead:decide") ? h("button", { id: "q-leads", class: leads.length ? "attn" : "", onclick: () => go("#/leads") }, "Leads" + (leads.length ? " (" + leads.length + ")" : "")) : null,
-      h("button", { id: "q-near", onclick: () => go("#/near") }, "Jobs near me"),
-      h("button", { id: "q-exp", onclick: () => go("#/expense") }, "Add expense"),
-      h("button", { id: "q-alerts", onclick: () => go("#/alerts") }, "Alerts" + (unseen ? " (" + unseen + ")" : "")),
-      h("button", { id: "q-list", class: "wide", onclick: () => go("#/list") }, "Jobs & Leads"),
-      can("slot:read") ? h("button", { id: "q-open-slot", class: "wide", onclick: () => go("#/open-slot") }, can("slot:write") ? "Post open slot" : "Open slots") : null,
+      h("button", { id: "q-new", onclick: () => go("#/new") }, t("+ New job")),
+      can("lead:decide") ? h("button", { id: "q-leads", class: leads.length ? "attn" : "", onclick: () => go("#/leads") }, t("Leads") + (leads.length ? " (" + leads.length + ")" : "")) : null,
+      h("button", { id: "q-near", onclick: () => go("#/near") }, t("Jobs near me")),
+      h("button", { id: "q-exp", onclick: () => go("#/expense") }, t("Add expense")),
+      h("button", { id: "q-alerts", onclick: () => go("#/alerts") }, t("Alerts") + (unseen ? " (" + unseen + ")" : "")),
+      h("button", { id: "q-list", class: "wide", onclick: () => go("#/list") }, t("Jobs & Leads")),
+      can("slot:read") ? h("button", { id: "q-open-slot", class: "wide", onclick: () => go("#/open-slot") }, can("slot:write") ? t("Post open slot") : t("Open slots")) : null,
       can("request:read") ? h("button", { id: "q-requests", class: pendingRequests ? "attn wide" : "wide", onclick: () => go("#/requests") },
         pendingRequests ? h("span", { class: "badge", id: "requests-badge" }, String(pendingRequests)) : null,
-        "Incoming requests") : null);
+        t("Incoming requests")) : null);
 
     const section = (id, title, list, empty, extra) => h("section", { id }, h("h2", {}, title), extra || null, list.map(jobCard),
       !list.length && !(extra && extra.length) ? h("p", { class: "empty" }, empty) : null);
     const pendingNew = newJobs.map((o) => h("article", { class: "card job pending", "data-pending": o.id },
       h("div", { class: "when" }, fmtDay(o.args[1].date) + (o.args[1].start ? " · " + fmtTime(o.args[1].start) : "")),
-      h("div", { class: "cust wrap-any" }, C.cleanText(o.args[1].customerName, 80)), h("span", { class: "tag pending" }, "Pending sync")));
+      h("div", { class: "cust wrap-any" }, C.cleanText(o.args[1].customerName, 80)), h("span", { class: "tag pending" }, t("Pending sync"))));
 
     const owner = can("money:all");
-    const team = h("section", { id: "assignments" }, h("h2", {}, "Crew and assignments"),
+    const team = h("section", { id: "assignments" }, h("h2", {}, t("Crew and assignments")),
       h("ul", { class: "team" }, ws.members.map((m) => {
-        const n = live.filter((j) => j.assignedTo === m.id && j.date === t && j.status !== "done").length;
+        const n = live.filter((j) => j.assignedTo === m.id && j.date === day && j.status !== "done").length;
         const on = (status[m.id] || {}).available;
-        return h("li", {}, h("span", { class: "wrap-any" }, m.name), h("span", {}, h("span", { class: on ? "on-txt" : "off-txt" }, on ? "Available" : "Offline"), " · " + n + " open today"));
+        return h("li", {}, h("span", { class: "wrap-any" }, m.name), h("span", {}, h("span", { class: on ? "on-txt" : "off-txt" }, on ? t("Available") : "Offline"), " · " + t("{n} open today", { n })));
       })));
 
     let pay = null;
     if (owner) { // P7: today + anything still unpaid; "see all" for the rest
-      const rows = live.filter((j) => j.money && j.date <= t && (j.date === t || j.money.owed > 0));   // N5: an admin gets money only on jobs that earn for them
-      pay = h("section", { id: "payments" }, h("h2", {}, "Payment status"),
-        rows.length ? h("ul", { class: "team" }, rows.map(payRow)) : h("p", { class: "empty" }, "Nothing due."),
-        h("button", { class: "link", id: "pay-all", onclick: () => go("#/payments") }, "See all payments"));
+      const rows = live.filter((j) => j.money && j.date <= day && (j.date === day || j.money.owed > 0));   // N5: an admin gets money only on jobs that earn for them
+      pay = h("section", { id: "payments" }, h("h2", {}, t("Payment status")),
+        rows.length ? h("ul", { class: "team" }, rows.map(payRow)) : h("p", { class: "empty" }, t("Nothing due.")),
+        h("button", { class: "link", id: "pay-all", onclick: () => go("#/payments") }, t("See all payments")));
     }
-    const earn = moneyCard(money, "My money today", "m");
-    const admin = me.platformAdmin ? h("p", {}, h("button", { class: "link", id: "klc-admin-link", onclick: () => go("#/admin") }, "KLC admin")) : null;
-    const leadBox = leads.length ? h("section", { id: "leads" }, h("h2", {}, h("span", { class: "badge", id: "leads-badge" }, String(leads.length)), " New " + (leads.length === 1 ? "lead" : "leads")),
-      leads.slice(0, 3).map(leadCard), leads.length > 3 ? h("button", { class: "link", onclick: () => go("#/leads") }, "See all " + leads.length + " leads") : null) : null;
+    const earn = moneyCard(money, t("My money today"), "m");
+    const admin = me.platformAdmin ? h("p", {}, h("button", { class: "link", id: "klc-admin-link", onclick: () => go("#/admin") }, t("KLC admin"))) : null;
+    const leadBox = leads.length ? h("section", { id: "leads" }, h("h2", {}, h("span", { class: "badge", id: "leads-badge" }, String(leads.length)), " " + t(leads.length === 1 ? "lead" : "leads")),
+      leads.slice(0, 3).map(leadCard), leads.length > 3 ? h("button", { class: "link", onclick: () => go("#/leads") }, t("See all {n} leads", { n: leads.length })) : null) : null;
     show(header, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(), avail, quick, leadBox,
-      section("today", "Today · " + fmtDay(t), todays, "No jobs today.", pendingNew),
-      section("upcoming", "Upcoming", upcoming, "Nothing scheduled yet."), team, pay, earn, admin, bottomBar());
+      section("today", t("Today") + " · " + fmtDay(day), todays, t("No jobs today."), pendingNew),
+      section("upcoming", t("Upcoming"), upcoming, t("Nothing scheduled yet.")), team, pay, earn, admin, bottomBar());
   }
   function payRow(j) {
     const pp = pendingPay(j.id);
     const st = pp ? "pending" : j.money.status;
     const who = (j.money.collectors || []).map((id) => short(nameOf(id))).join(", ");
     return h("li", { "data-job": j.id }, h("span", { class: "wrap-any" }, j.customerName),
-      h("span", {}, h("span", { class: "tag " + st.replace(" ", "-") }, pp ? "Pending sync" : TAG_TXT[st] || st), who ? " by " + who : ""));
+      h("span", {}, h("span", { class: "tag " + st.replace(" ", "-") }, pp ? t("Pending sync") : tagLabel(st)), who ? " by " + who : ""));
   }
   function moneyCard(m, title, p, note) {
     const cell = (label, v, id) => h("div", {}, h("span", {}, label), h("b", { id: p + "-" + id }, C.fmtMoney(v)));
     const crew = !("helperWages" in m);
     return h("section", { id: p === "m" ? "earnings" : "money-range" }, h("h2", {}, title),
-      h("p", { class: "small muted" }, "Only you can see this."),
+      h("p", { class: "small muted" }, t("Only you can see this.")),
       h("div", { class: "money" },
-        cell("Earned", m.earned, "earned"), cell("Cash I'm holding", m.cashHeld, "held"),
-        cell("Refunds", m.refunds, "refunds"), crew ? null : cell("Helper wages", m.helperWages, "helper"),
-        cell("Expenses", m.expenses, "expenses"), crew ? null : cell("Still owed", m.owed, "owed"),
-        h("div", { class: "net" }, h("span", {}, "Net"), h("b", { id: p + "-net" }, C.fmtMoney(m.net)))),
+        cell(t("Earned"), m.earned, "earned"), cell(t("Cash I'm holding"), m.cashHeld, "held"),
+        cell(t("Refunds"), m.refunds, "refunds"), crew ? null : cell(t("Helper wages"), m.helperWages, "helper"),
+        cell(t("Expenses"), m.expenses, "expenses"), crew ? null : cell(t("Still owed"), m.owed, "owed"),
+        h("div", { class: "net" }, h("span", {}, t("Net")), h("b", { id: p + "-net" }, C.fmtMoney(m.net)))),
       h("p", { class: "small muted", id: "money-rule" }, note || "Earned = jobs assigned to you (unassigned jobs count for the owner). Cash I'm holding = money you took in. Default rule, waiting for Jacob's OK."),
-      p === "m" ? h("button", { class: "link", id: "money-more", onclick: () => go("#/money") }, "Other days and this week") : null);
+      p === "m" ? h("button", { class: "link", id: "money-more", onclick: () => go("#/money") }, t("Other days and this week")) : null);
   }
   function jobCard(j) {
     const pend = pendingOps(j.id).length;
     const pp = pendingPay(j.id);
-    const tags = [h("span", { class: "tag " + (j.status === "done" ? "done" : "") }, STATUS_TXT[j.status] || j.status)];
-    if (pend) tags.push(h("span", { class: "tag pending" }, "Pending sync"));
-    if (j.money) tags.push(pp ? null : h("span", { class: "tag " + j.money.status.replace(" ", "-") }, TAG_TXT[j.money.status] || j.money.status));
+    const tags = [h("span", { class: "tag " + (j.status === "done" ? "done" : "") }, statusLabel(j.status))];
+    if (pend) tags.push(h("span", { class: "tag pending" }, t("Pending sync")));
+    if (j.money) tags.push(pp ? null : h("span", { class: "tag " + j.money.status.replace(" ", "-") }, tagLabel(j.money.status)));
     return h("article", { class: "card job", "data-job": j.id },
-      h("div", { class: "when" }, (j.start ? fmtTime(j.start) : "Any time") + " · " + j.service),
+      h("div", { class: "when" }, (j.start ? fmtTime(j.start) : t("Any time")) + " · " + j.service),
       h("div", { class: "cust wrap-any" }, j.customerName),
-      h("div", { class: "meta wrap-any" }, j.address || "No address"),
+      h("div", { class: "meta wrap-any" }, j.address || t("No address")),
       h("div", { class: "meta" }, "Assigned: " + short(nameOf(j.assignedTo))), tags,
       h("div", { class: "actions" },
-        h("button", { class: "primary", onclick: () => go("#/job/" + encodeURIComponent(j.id)) }, "Open"),
+        h("button", { class: "primary", onclick: () => go("#/job/" + encodeURIComponent(j.id)) }, t("Open")),
         j.address || j.lat != null ? h("a", { class: "btn", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions") : null));
   }
   function leadCard(j) {
     return h("article", { class: "card job lead", "data-lead": j.id },
       h("div", { class: "when" }, j.source + " lead · " + fmtDay(j.date)),
       h("div", { class: "cust wrap-any" }, j.customerName),
-      h("div", { class: "meta wrap-any" }, (j.service || "No job description") + (j.address ? " · " + j.address : "")),
-      h("span", { class: "tag lead" }, STATUS_TXT[j.status]),
+      h("div", { class: "meta wrap-any" }, (j.service || t("No job description")) + (j.address ? " · " + j.address : "")),
+      h("span", { class: "tag lead" }, statusLabel(j.status)),
       h("div", { class: "actions" },
-        h("button", { class: "primary", onclick: () => go("#/job/" + encodeURIComponent(j.id)) }, "Open lead"),
-        j.customerPhone ? h("a", { class: "btn", href: "tel:" + C.normPhone(j.customerPhone) }, "Call") : null));
+        h("button", { class: "primary", onclick: () => go("#/job/" + encodeURIComponent(j.id)) }, t("Open lead")),
+        j.customerPhone ? h("a", { class: "btn", href: "tel:" + C.normPhone(j.customerPhone) }, t("Call")) : null));
   }
   async function viewLeads() {
     if (!can("lead:decide")) return viewNotFound();
     const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
     const open = jobs.filter((j) => j.status === "new").sort((a, b) => b.updatedAt - a.updatedAt);
     const declined = jobs.filter((j) => j.status === "declined").sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 10);
-    show(back(), syncBar(), h("h1", { id: "leads-title" }, "Leads"),
+    show(back(), syncBar(), h("h1", { id: "leads-title" }, t("Leads")),
       h("section", { id: "leads-open" }, open.length ? open.map(leadCard) : h("p", { class: "empty" }, "No new leads.")),
-      declined.length ? h("section", { id: "leads-declined" }, h("h2", {}, "Recently declined"), declined.map(leadCard)) : null, bottomBar());
+      declined.length ? h("section", { id: "leads-declined" }, h("h2", {}, t("Recently declined")), declined.map(leadCard)) : null, bottomBar());
   }
   function leadSection(j, err) {
     const d = h("input", { id: "lead-date", type: "date", value: today(), required: true });
     const tm = h("input", { id: "lead-time", type: "time", value: "" });
     // default: the person accepting takes it (Jacob 11/30: accept = assign). Crew can be picked too: the assign runs after the accept.
-    const who = h("select", { id: "lead-assign" }, h("option", { value: "" }, "Unassigned"),
+    const who = h("select", { id: "lead-assign" }, h("option", { value: "" }, t("Unassigned")),
       ws.members.map((m) => h("option", { value: m.id, selected: m.id === me.id }, m.name + (m.id === me.id ? " (me)" : ""))));
     const accept = h("button", { class: "primary block", id: "lead-accept", onclick: async (e) => {
       err.textContent = "";
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.value)) { err.textContent = "Pick a date."; return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.value)) { err.textContent = t("Pick a date."); return; }
       busy(e.currentTarget, true);
       const mid = window.HHSync.rid("m_");
       const r = await client.write("updateJob", [j.id, { status: "scheduled", date: d.value, start: tm.value || "", expectedVersion: expectedVersion(j) }], { mid, label: "Accept lead · " + j.customerName, jobId: j.id });
@@ -312,7 +326,7 @@
       if (settle(r, mid, err) === "error") return busy(e.currentTarget, false);
       if (who.value) { const m2 = window.HHSync.rid("m_"); settle(await client.write("assignJob", [j.id, who.value], { mid: m2, label: "Assign " + j.customerName, jobId: j.id }), m2, err); }
       toast("Lead accepted · on the schedule"); go("#/");
-    } }, "Book job → put on schedule");
+    } }, t("Book job → put on schedule"));
     const decline = h("button", { class: "block", id: "lead-decline", onclick: async (e) => {
       err.textContent = ""; busy(e.currentTarget, true);
       const mid = window.HHSync.rid("m_");
@@ -320,25 +334,25 @@
       if (r.error && r.error.code === "conflict") return showConflict(r, mid, err, { status: "declined" });
       if (settle(r, mid, err) === "error") return busy(e.currentTarget, false);
       toast("Lead declined"); go("#/");
-    } }, "Pass on lead");
-    const kids = [h("h2", {}, j.status === "new" ? "New lead" : "Declined lead"),
+    } }, t("Pass on lead"));
+    const kids = [h("h2", {}, j.status === "new" ? "New lead" : t("Declined lead")),
       h("p", { class: "small muted" }, j.status === "new" ? "Pick a day (and time) to put it on the schedule, or decline it. Crew can't see leads." : "This lead was declined. You can still accept it."),
-      h("label", { for: "lead-date" }, "Day"), d, h("label", { for: "lead-time" }, "Time (optional)"), tm,
-      h("label", { for: "lead-assign" }, "Assign to"), who, h("div", { class: "gap" }), accept];
+      h("label", { for: "lead-date" }, "Day"), d, h("label", { for: "lead-time" }, t("Time (optional)")), tm,
+      h("label", { for: "lead-assign" }, t("Assign to")), who, h("div", { class: "gap" }), accept];
     if (j.status === "new") kids.push(decline);
     return h("section", { class: "card", id: "lead-box" }, kids);
   }
   function bottomBar() {
-    return h("nav", { class: "bar", "aria-label": "Main" },
-      h("button", { onclick: () => go("#/") }, "Today"),
-      h("button", { onclick: () => go("#/new") }, "+ Job"),
-      can("request:read") ? h("button", { id: "bar-requests", onclick: () => go("#/requests") }, "Requests") : null,
-      h("button", { onclick: () => go("#/money") }, "Money"));
+    return h("nav", { class: "bar", "aria-label": t("Main") },
+      h("button", { onclick: () => go("#/") }, t("Today")),
+      h("button", { onclick: () => go("#/new") }, t("+ Job")),
+      can("request:read") ? h("button", { id: "bar-requests", onclick: () => go("#/requests") }, t("Requests")) : null,
+      h("button", { onclick: () => go("#/money") }, t("Money")));
   }
-  function back() { return h("button", { class: "link back", id: "back", onclick: () => go("#/") }, "‹ Back"); }
+  function back() { return h("button", { class: "link back", id: "back", onclick: () => go("#/") }, t("‹ Back")); }
   function viewOffline() {
-    show(syncBar(), h("h1", {}, "No saved copy yet"), h("p", {}, "This phone has no saved copy of your jobs. Connect once and they'll be here with no signal."),
-      h("button", { class: "primary block", onclick: () => route() }, "Try again"));
+    show(syncBar(), h("h1", {}, t("No saved copy yet")), h("p", {}, "This phone has no saved copy of your jobs. Connect once and they'll be here with no signal."),
+      h("button", { class: "primary block", onclick: () => route() }, t("Try again")));
   }
 
   async function signOut(force) {
@@ -347,8 +361,8 @@
       const box = h("section", { class: "card warn", id: "signout-confirm" },
         h("p", {}, r.blocked + (r.blocked === 1 ? " change hasn't" : " changes haven't") + " been sent yet."),
         h("p", { class: "small" }, "If you sign out now they stay saved on this phone for you only, and send the next time you sign in."),
-        h("div", { class: "row" }, h("button", { id: "signout-cancel", onclick: () => box.remove() }, "Stay signed in"),
-          h("button", { class: "primary", id: "signout-force", onclick: () => signOut(true) }, "Sign out anyway")));
+        h("div", { class: "row" }, h("button", { id: "signout-cancel", onclick: () => box.remove() }, t("Stay signed in")),
+          h("button", { class: "primary", id: "signout-force", onclick: () => signOut(true) }, t("Sign out anyway"))));
       $app.prepend(box); window.scrollTo(0, 0); return;
     }
     stopIncomingAlerts();
@@ -366,16 +380,16 @@
       h("h1", { class: "wrap-any" }, j.customerName),
       h("p", { class: "muted wrap-any" }, j.service + " · " + fmtDay(j.date) + (j.start ? " · " + fmtTime(j.start) : "")),
       pend.length ? h("p", { class: "tag pending", id: "job-pending" }, pend.length + " change" + (pend.length > 1 ? "s" : "") + " · Pending sync") : null,
-      h("p", { class: "wrap-any" }, j.address || "No address"),
+      h("p", { class: "wrap-any" }, j.address || t("No address")),
       h("div", { class: "row" },
         j.address || j.lat != null ? h("a", { class: "btn", id: "nav-link", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions") : null,
-        j.customerPhone ? h("a", { class: "btn", href: "tel:" + C.normPhone(j.customerPhone) }, "Call") : null),
+        j.customerPhone ? h("a", { class: "btn", href: "tel:" + C.normPhone(j.customerPhone) }, t("Call")) : null),
       j.customerEmail ? h("p", { class: "small wrap-any", id: "cust-email" }, "Email: " + j.customerEmail) : null,
       h("p", { class: "small muted" }, "Source: " + j.source + (j.externalRef ? " · Lead " + j.externalRef : "") + " · Assigned: " + nameOf(j.assignedTo)),
       err];
     if (C.isLead(j)) {
       if (can("lead:decide")) parts.push(leadSection(j, err));
-      if (j.notes) parts.push(h("h2", {}, "Lead details"), h("p", { class: "wrap-any", id: "lead-notes" }, j.notes));
+      if (j.notes) parts.push(h("h2", {}, t("Lead details")), h("p", { class: "wrap-any", id: "lead-notes" }, j.notes));
       show(parts);
       if (focusLead) { const box = document.getElementById("lead-box"); if (box) box.scrollIntoView({ block: "start" }); }
       return;
@@ -383,70 +397,70 @@
 
     // status (crew: own jobs only)
     if (can("job:status", j)) {
-      parts.push(h("h2", {}, "Status"), h("div", { class: "status-row", id: "status-row" }, ["on_the_way", "in_progress", "done", "cancelled"].map((s) =>
-        h("button", { class: j.status === s ? "primary" : "", "data-status": s, onclick: (e) => saveJob(j, { status: s }, e.currentTarget, err) }, STATUS_TXT[s]))));
-    } else parts.push(h("p", {}, h("span", { class: "tag" }, STATUS_TXT[j.status])));
+      parts.push(h("h2", {}, t("Status")), h("div", { class: "status-row", id: "status-row" }, ["on_the_way", "in_progress", "done", "cancelled"].map((s) =>
+        h("button", { class: j.status === s ? "primary" : "", "data-status": s, onclick: (e) => saveJob(j, { status: s }, e.currentTarget, err) }, statusLabel(s)))));
+    } else parts.push(h("p", {}, h("span", { class: "tag" }, statusLabel(j.status))));
     if (can("job:notes", j)) {
       const ta = h("textarea", { id: "notes", maxlength: 500, rows: 3 }); ta.value = j.notes || "";
-      parts.push(h("label", { for: "notes" }, "Notes"), ta, h("button", { id: "save-notes", onclick: (e) => saveJob(j, { notes: ta.value }, e.currentTarget, err) }, "Save notes"));
-    } else if (j.notes) parts.push(h("h2", {}, "Notes"), h("p", { class: "wrap-any" }, j.notes));
+      parts.push(h("label", { for: "notes" }, t("Notes")), ta, h("button", { id: "save-notes", onclick: (e) => saveJob(j, { notes: ta.value }, e.currentTarget, err) }, t("Save notes")));
+    } else if (j.notes) parts.push(h("h2", {}, t("Notes")), h("p", { class: "wrap-any" }, j.notes));
 
     if (can("job:assign")) {
-      const sel = h("select", { id: "assign" }, h("option", { value: "" }, "Unassigned"), ws.members.map((m) => h("option", { value: m.id, selected: m.id === j.assignedTo }, m.name)));
+      const sel = h("select", { id: "assign" }, h("option", { value: "" }, t("Unassigned")), ws.members.map((m) => h("option", { value: m.id, selected: m.id === j.assignedTo }, m.name)));
       sel.addEventListener("change", async () => { const mid = window.HHSync.rid("m_"); const r = await client.write("assignJob", [j.id, sel.value || null], { mid, label: "Assign " + j.customerName, jobId: j.id }); if (settle(r, mid, err) !== "error") route(); });
-      parts.push(h("label", { for: "assign" }, "Assigned to"), sel);
+      parts.push(h("label", { for: "assign" }, t("Assigned to")), sel);
     }
     if (j.money) parts.push(moneySection(j, owner, err));
     if (can("job:photo", j)) parts.push(photoSection(j, err));
-    else if (j.photos.length) parts.push(h("h2", {}, "Photos"), h("p", { class: "small muted" }, j.photos.length + " photo(s)"));
+    else if (j.photos.length) parts.push(h("h2", {}, t("Photos")), h("p", { class: "small muted" }, j.photos.length + " photo(s)"));
     show(parts);
     loadThumbs(j);
   }
   async function saveJob(j, patch, btn, err) {
     busy(btn, true); err.textContent = "";
     const mid = window.HHSync.rid("m_");
-    const r = await client.write("updateJob", [j.id, { ...patch, expectedVersion: expectedVersion(j) }], { mid, label: (patch.status ? "Status → " + STATUS_TXT[patch.status] : "Notes") + " · " + j.customerName, jobId: j.id });
+    const r = await client.write("updateJob", [j.id, { ...patch, expectedVersion: expectedVersion(j) }], { mid, label: (patch.status ? "Status → " + statusLabel(patch.status) : t("Notes")) + " · " + j.customerName, jobId: j.id });
     if (r.error && r.error.code === "conflict") return showConflict(r, mid, err, patch);
     if (settle(r, mid, err) === "error") return busy(btn, false);
     route();
   }
   function showConflict(r, opId, err, patch) {
     const cur = r.error.current || {};
-    err.replaceChildren(h("span", { id: "conflict" }, "Someone else changed this job. Theirs: " + (STATUS_TXT[cur.status] || "?") + (cur.notes ? ", notes \"" + C.cleanText(cur.notes, 60) + "\"" : "") +
-      ". Yours: " + (patch.status ? STATUS_TXT[patch.status] : "notes \"" + C.cleanText(patch.notes, 60) + "\"") + "."),
-      h("span", { class: "row" }, h("button", { id: "use-mine", onclick: async () => { await client.retryFailed(opId, { force: true }); route(); } }, "Use mine"),
-        h("button", { id: "keep-theirs", onclick: () => { client.discardFailed(opId); route(); } }, "Keep theirs")));
+    err.replaceChildren(h("span", { id: "conflict" }, t("Someone else changed this job. Theirs: ") + (statusLabel(cur.status) || "?") + (cur.notes ? ", notes \"" + C.cleanText(cur.notes, 60) + "\"" : "") +
+      ". Yours: " + (patch.status ? statusLabel(patch.status) : "notes \"" + C.cleanText(patch.notes, 60) + "\"") + "."),
+      h("span", { class: "row" }, h("button", { id: "use-mine", onclick: async () => { await client.retryFailed(opId, { force: true }); route(); } }, t("Use mine")),
+        h("button", { id: "keep-theirs", onclick: () => { client.discardFailed(opId); route(); } }, t("Keep theirs"))));
   }
 
   function moneySection(j, owner, err) {
     const pp = pendingOps(j.id).filter((o) => o.method === "recordPayment");
     const m = j.money;
-    const wrap = h("section", { id: "money-section" }, h("h2", {}, "Payment"),
-      h("p", { id: "pay-status" }, h("span", { class: "tag " + (pp.length ? "pending" : m.status.replace(" ", "-")), id: "pay-tag" }, pp.length ? "Pending sync" : TAG_TXT[m.status] || m.status),
+    const wrap = h("section", { id: "money-section" }, h("h2", {}, t("Payment")),
+      h("p", { id: "pay-status" }, h("span", { class: "tag " + (pp.length ? "pending" : m.status.replace(" ", "-")), id: "pay-tag" }, pp.length ? t("Pending sync") : tagLabel(m.status)),
         " " + C.fmtMoney(m.net) + " of " + C.fmtMoney(j.price) + (owner && m.owed ? " · " + C.fmtMoney(m.owed) + " still owed" : "")));
     pp.forEach((o) => add(wrap, h("p", { class: "small pending-pay" }, (o.args[1].kind === "payment" ? "Collected " : o.args[1].kind === "refund" ? "Refund " : "Correction ") + (o.args[1].amount ? C.fmtMoney(C.parseCents(o.args[1].amount)) : "") + " · Pending sync")));
     if (!owner) return wrap;
     if (j.entries && j.entries.length) {
       const reversed = new Set(j.entries.filter((e) => e.kind === "reversal").map((e) => e.reverses));
       add(wrap, h("ul", { class: "team", id: "ledger" }, j.entries.map((e) => h("li", { "data-entry": e.id },
-        h("span", { class: "wrap-any" }, (e.kind === "payment" ? "Collected by " : e.kind === "refund" ? "Refund by " : "Correction (undo) · ") + (e.collectorId ? short(nameOf(e.collectorId)) : "someone else")),
+        h("span", { class: "wrap-any" }, (e.kind === "payment" ? t("Collected by ") : e.kind === "refund" ? "Refund by " : "Correction (undo) · ") + (e.collectorId ? short(nameOf(e.collectorId)) : "someone else")),
         h("span", {}, (e.kind === "payment" ? "" : "−") + C.fmtMoney(e.amount),
-          e.kind !== "reversal" && !reversed.has(e.id) ? h("button", { class: "link", "data-reverse": e.id, onclick: (ev) => pay(j, { kind: "reversal", reverses: e.id }, ev.currentTarget, err) }, "Undo") : null,
+          e.kind !== "reversal" && !reversed.has(e.id) ? h("button", { class: "link", "data-reverse": e.id, onclick: (ev) => pay(j, { kind: "reversal", reverses: e.id }, ev.currentTarget, err) }, t("Undo")) : null,
           reversed.has(e.id) ? h("span", { class: "small muted" }, " undone") : null)))));
     }
-    add(wrap, payForm(j, "payment", "Amount collected", "I collected this", err), payForm(j, "refund", "Refund amount", "Record refund", err));
+    add(wrap, payForm(j, "payment", t("Amount collected"), t("I collected this"), err), payForm(j, "refund", t("Refund amount"), t("Record refund"), err));
     // helper wages
-    const wn = h("input", { id: "wage-name", maxlength: 60, placeholder: "Helper name" }), wa = h("input", { id: "wage-amt", inputmode: "decimal", placeholder: "0.00" });
+    const wn = h("input", { id: "wage-name", maxlength: 60, placeholder: t("Helper name") }), wa = h("input", { id: "wage-amt", inputmode: "decimal", placeholder: "0.00" });
     const werr = inlineErr("wage-err");
-    add(wrap, h("h2", {}, "Helper wages"), (j.wages || []).length ? h("ul", { class: "team" }, j.wages.map((w) => h("li", {}, h("span", { class: "wrap-any" }, w.name), h("span", {}, C.fmtMoney(w.amount))))) : null,
+    add(wrap, h("h2", {}, t("Helper wages")), (j.wages || []).length ? h("ul", { class: "team" }, j.wages.map((w) => h("li", {}, h("span", { class: "wrap-any" }, w.name), h("span", {}, C.fmtMoney(w.amount))))) : null,
       h("div", { class: "row" }, wn, wa), h("button", { id: "wage-add", onclick: async (e) => {
         werr.textContent = ""; const c = C.parseCents(wa.value);
-        if (!C.cleanText(wn.value, 60)) return (werr.textContent = "Helper name is required");
-        if (c === null || Number.isNaN(c) || c <= 0) return (werr.textContent = c === null ? "Enter an amount" : Number.isNaN(c) ? "Amount must look like 120 or 120.50" : "Amount must be more than $0");
+        if (!C.cleanText(wn.value, 60)) return (werr.textContent = t("Helper name is required"));
+        if (c === null || Number.isNaN(c) || c <= 0) return (werr.textContent = c === null ? t("Enter an amount") : Number.isNaN(c) ? t("Amount must look like 120 or 120.50") : t("Amount must be more than $0"));
         busy(e.currentTarget, true); const mid = window.HHSync.rid("m_");
         const r = await client.write("addWage", [j.id, { name: wn.value, amount: wa.value }], { mid, label: "Helper wage · " + j.customerName, jobId: j.id });
         if (settle(r, mid, werr) === "error") return busy(e.currentTarget, false); route();
-      } }, "Add helper wage"), werr);
+      } }, t("Add helper wage")), werr);
     return wrap;
   }
   function payForm(j, kind, label, btnText, jobErr) {
@@ -464,9 +478,9 @@
     err.textContent = "";
     if (p.kind !== "reversal") {
       const c = C.parseCents(p.amount);
-      if (c === null) return (err.textContent = "Enter an amount");
-      if (Number.isNaN(c)) return (err.textContent = "Amount must look like 120 or 120.50");
-      if (c <= 0) return (err.textContent = "Amount must be more than $0");
+      if (c === null) return (err.textContent = t("Enter an amount"));
+      if (Number.isNaN(c)) return (err.textContent = t("Amount must look like 120 or 120.50"));
+      if (c <= 0) return (err.textContent = t("Amount must be more than $0"));
       if (p.kind === "payment" && !confirmed) {
         const pend = pendingOps(j.id).filter((o) => o.method === "recordPayment" && o.args[1].kind === "payment");
         if (pend.some((o) => C.parseCents(o.args[1].amount) === c)) return askConfirm(err, "You already have " + C.fmtMoney(c) + " waiting to send for this job. Add it again?", "confirm-repeat", () => pay(j, p, btn, err, form, true));
@@ -481,7 +495,7 @@
       return askConfirm(err, r.error.message + " Record it anyway?", "confirm-over", async () => { busy(btn, true); await client.retryFailed(paymentId, { force: true }); route(); }, () => client.discardFailed(paymentId));
     }
     if (settle(r, paymentId, err) === "error") return busy(btn, false);
-    if (r.result) toast(p.kind === "reversal" ? "Undone" : "Saved");
+    if (r.result) toast(p.kind === "reversal" ? t("Undone") : t("Saved"));
     route();
   }
   function askConfirm(el, msg, id, yes, no) {
@@ -498,13 +512,13 @@
         const f = inp.files && inp.files[0]; if (!f) return;
         err.textContent = "";
         let dataUrl;
-        try { dataUrl = await shrink(f); } catch (e) { err.textContent = "Couldn't read that photo. Try again."; return; }
+        try { dataUrl = await shrink(f); } catch (e) { err.textContent = t("Couldn't read that photo. Try again."); return; }
         const mid = window.HHSync.rid("m_");
-        const r = await client.write("addPhoto", [j.id, { kind, dataUrl }], { mid, label: (kind === "after" ? "After" : "Before") + " photo · " + j.customerName, jobId: j.id });
+        const r = await client.write("addPhoto", [j.id, { kind, dataUrl }], { mid, label: (kind === "after" ? t("After") : t("Before")) + " photo · " + j.customerName, jobId: j.id });
         if (r.error && r.error.code === "storage_full") { err.textContent = r.error.message; return; } // kept in Needs attention
         if (settle(r, mid, err) !== "error") route();
       });
-      return h("label", { class: "btn file-btn", for: "photo-" + kind }, kind === "after" ? "Add AFTER photo" : "Add BEFORE photo", inp);
+      return h("label", { class: "btn file-btn", for: "photo-" + kind }, kind === "after" ? t("Add AFTER photo") : t("Add BEFORE photo"), inp);
     };
     return h("section", { id: "photos" }, h("h2", {}, "Photos (" + j.photos.length + ")"), h("div", { class: "row" }, mk("before"), mk("after")),
       h("div", { class: "thumbs", id: "thumbs" }));
@@ -531,14 +545,14 @@
     const err = inlineErr("new-err");
     const mid = window.HHSync.rid("m_"); // one id per form: a double tap or retry can't make two jobs
     const lat = h("input", { type: "hidden", name: "lat" }), lng = h("input", { type: "hidden", name: "lng" });
-    const locMsg = h("span", { class: "small muted", id: "loc-msg" }, "No location saved");
-    const save = h("button", { class: "primary block", type: "submit", id: "save-job" }, "Save job");
+    const locMsg = h("span", { class: "small muted", id: "loc-msg" }, t("No location saved"));
+    const save = h("button", { class: "primary block", type: "submit", id: "save-job" }, t("Save job"));
     const field = (label, name, attrs) => [h("label", { for: "f-" + name }, label), h("input", Object.assign({ id: "f-" + name, name }, attrs || {}))];
     const form = h("form", { id: "new-form", onsubmit: async (e) => {
       e.preventDefault(); if (save.disabled) return; err.textContent = "";
       const f = Object.fromEntries(new FormData(form));
-      if (!C.cleanText(f.customerName, 80)) return (err.textContent = "Customer name is required");
-      if (f.price && Number.isNaN(C.parseCents(f.price))) return (err.textContent = "Price must look like 120 or 120.50");
+      if (!C.cleanText(f.customerName, 80)) return (err.textContent = t("Customer name is required"));
+      if (f.price && Number.isNaN(C.parseCents(f.price))) return (err.textContent = t("Price must look like 120 or 120.50"));
       const input = { customerName: f.customerName, customerPhone: f.customerPhone, address: f.address, service: f.service, source: f.source, externalRef: f.externalRef,
         date: f.date, start: f.start, price: f.price, notes: f.notes, lat: f.lat || null, lng: f.lng || null };
       if (f.assignedTo) input.assignedTo = f.assignedTo;
@@ -552,44 +566,44 @@
       if (r.result) toast("Job saved");
       go("#/");
     } },
-      field("Customer name *", "customerName", { required: true, maxlength: 80, autocomplete: "off" }),
-      field("Phone", "customerPhone", { type: "tel", maxlength: 25, inputmode: "tel" }),
-      field("Address", "address", { maxlength: 160 }),
-      h("div", { class: "row" }, h("button", { type: "button", id: "use-loc", onclick: () => locate((p) => { lat.value = p.lat; lng.value = p.lng; locMsg.textContent = "Location saved (" + p.lat.toFixed(4) + ", " + p.lng.toFixed(4) + ")"; }, (m) => (locMsg.textContent = m)) }, "Use my location"), locMsg),
+      field(t("Customer name *"), "customerName", { required: true, maxlength: 80, autocomplete: "off" }),
+      field(t("Phone"), "customerPhone", { type: "tel", maxlength: 25, inputmode: "tel" }),
+      field(t("Address"), "address", { maxlength: 160 }),
+      h("div", { class: "row" }, h("button", { type: "button", id: "use-loc", onclick: () => locate((p) => { lat.value = p.lat; lng.value = p.lng; locMsg.textContent = t("Location saved (") + p.lat.toFixed(4) + ", " + p.lng.toFixed(4) + ")"; }, (m) => (locMsg.textContent = m)) }, "Use my location"), locMsg),
       lat, lng,
-      field("Service", "service", { maxlength: 60 }),
-      h("label", { for: "f-source" }, "Source"), h("select", { id: "f-source", name: "source" }, C.SOURCES.map((s) => h("option", { value: s }, s))),
-      field("Lead number (if any)", "externalRef", { maxlength: 60 }),
-      h("div", { class: "row" }, h("div", {}, field("Date *", "date", { type: "date", required: true, value: today() })), h("div", {}, field("Start", "start", { type: "time" }))),
-      can("job:edit") ? field("Price", "price", { inputmode: "decimal", placeholder: "0.00" }) : null,
-      can("job:assign") ? [h("label", { for: "f-assign" }, "Assign to"), h("select", { id: "f-assign", name: "assignedTo" }, h("option", { value: "" }, "Unassigned"), ws.members.map((m) => h("option", { value: m.id }, m.name)))] : h("p", { class: "small muted" }, "New jobs start unassigned. The owner assigns them."),
-      h("label", { for: "f-notes" }, "Notes"), h("textarea", { id: "f-notes", name: "notes", maxlength: 500, rows: 3 }),
+      field(t("Service"), "service", { maxlength: 60 }),
+      h("label", { for: "f-source" }, t("Source")), h("select", { id: "f-source", name: "source" }, C.SOURCES.map((s) => h("option", { value: s }, s))),
+      field(t("Lead number (if any)"), "externalRef", { maxlength: 60 }),
+      h("div", { class: "row" }, h("div", {}, field(t("Date *"), "date", { type: "date", required: true, value: today() })), h("div", {}, field(t("Start"), "start", { type: "time" }))),
+      can("job:edit") ? field(t("Price"), "price", { inputmode: "decimal", placeholder: "0.00" }) : null,
+      can("job:assign") ? [h("label", { for: "f-assign" }, t("Assign to")), h("select", { id: "f-assign", name: "assignedTo" }, h("option", { value: "" }, t("Unassigned")), ws.members.map((m) => h("option", { value: m.id }, m.name)))] : h("p", { class: "small muted" }, "New jobs start unassigned. The owner assigns them."),
+      h("label", { for: "f-notes" }, t("Notes")), h("textarea", { id: "f-notes", name: "notes", maxlength: 500, rows: 3 }),
       h("div", { class: "gap" }), save, err);
-    show(back(), syncBar(), h("h1", {}, "New job"), form);
+    show(back(), syncBar(), h("h1", {}, t("New job")), form);
   }
   function showPossibleDup(cur, mid, err) {
-    err.replaceChildren(h("span", { id: "possible-dup" }, "This looks like a job already on the board: " + (cur ? cur.customerName + " · " + fmtDay(cur.date) + " · " + (cur.service || "") : "") + ". Nothing was merged."),
+    err.replaceChildren(h("span", { id: "possible-dup" }, t("This looks like a job already on the board: ") + (cur ? cur.customerName + " · " + fmtDay(cur.date) + " · " + (cur.service || "") : "") + ". Nothing was merged."),
       h("span", { class: "row" },
-        cur ? h("button", { type: "button", id: "dup-open", onclick: () => { client.discardFailed(mid); go("#/job/" + encodeURIComponent(cur.id)); } }, "Open that job") : null,
-        h("button", { type: "button", id: "dup-save", class: "primary", onclick: async () => { await client.retryFailed(mid, { force: true }); toast("Saved as a new job"); go("#/"); } }, "Save as new anyway")));
+        cur ? h("button", { type: "button", id: "dup-open", onclick: () => { client.discardFailed(mid); go("#/job/" + encodeURIComponent(cur.id)); } }, t("Open that job")) : null,
+        h("button", { type: "button", id: "dup-save", class: "primary", onclick: async () => { await client.retryFailed(mid, { force: true }); toast("Saved as a new job"); go("#/"); } }, t("Save as new anyway"))));
   }
   function locate(ok, bad) {
-    if (!("geolocation" in navigator)) return bad("Location isn't available on this phone");
+    if (!("geolocation" in navigator)) return bad(t("Location isn't available on this phone"));
     navigator.geolocation.getCurrentPosition((p) => { here = { lat: p.coords.latitude, lng: p.coords.longitude }; ok(here); },
-      (e) => bad(e.code === 1 ? "Location is off for this app. You can still type the address." : "Couldn't get a location. Type the address instead."), { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+      (e) => bad(e.code === 1 ? t("Location is off for this app. You can still type the address.") : t("Couldn't get a location. Type the address instead.")), { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   }
 
   // ---------- near me ----------
   async function viewNear() {
     const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
-    const t = today(); const open = jobs.filter((j) => j.date >= t && !["done", "cancelled"].includes(j.status) && !C.isLead(j));
+    const day = today(); const open = jobs.filter((j) => j.date >= day && !["done", "cancelled"].includes(j.status) && !C.isLead(j));
     const list = h("div", { id: "near-list" }, h("p", { class: "muted" }, "Finding you…"));
-    show(back(), h("h1", {}, "Jobs near me"), list);
+    show(back(), h("h1", {}, t("Jobs near me")), list);
     const render = () => {
       const withLoc = open.filter((j) => j.lat != null).map((j) => ({ j, d: here ? C.distanceMiles(here, j) : null })).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
       const noLoc = open.filter((j) => j.lat == null);
       list.replaceChildren(...[...withLoc.map(({ j, d }) => h("div", {}, d != null ? h("p", { class: "dist" }, d.toFixed(1) + " mi") : null, jobCard(j))),
-        noLoc.length ? h("h2", { id: "no-loc" }, "No location saved") : null, ...noLoc.map(jobCard)].filter(Boolean));
+        noLoc.length ? h("h2", { id: "no-loc" }, t("No location saved")) : null, ...noLoc.map(jobCard)].filter(Boolean));
       if (!list.children.length) list.append(h("p", { class: "empty" }, "No open jobs."));
     };
     locate(() => render(), (m) => { render(); list.prepend(h("p", { class: "err", id: "geo-err" }, m)); });
@@ -597,8 +611,8 @@
 
 
   // ---------- Jobs & Leads (#/list): date + ZIP + status + search, filtered on the phone from the cached list ----------
-  const LIST_PRESET_TXT = { today: "Today", this_week: "This week", next_week: "Next week", past_30: "Past 30 days", custom: "Custom" };
-  const LIST_STATUS_TXT = { new: "New leads", scheduled: "Scheduled", done: "Done", closed: "Closed" };
+  const LIST_PRESET_TXT = () => ({ today: t("Today"), this_week: t("This week"), next_week: t("Next week"), past_30: t("Past 30 days"), custom: t("Custom") });
+  const LIST_STATUS_TXT = () => ({ new: t("New leads"), scheduled: t("Scheduled"), done: t("Done"), closed: t("Closed") });
   const LIST_DEFAULT = () => ({ preset: "this_week", from: "", to: "", statuses: ["new", "scheduled"], zips: [], favs: [] });
   function listPrefsKey() { return "hh-list:" + (me && me.id); }
   function loadListPrefs() {
@@ -616,40 +630,40 @@
   async function viewList() {
     const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
     const P = loadListPrefs(); let q = "";
-    const dateRow = h("div", { class: "chips", id: "list-dates", role: "group", "aria-label": "Dates" });
+    const dateRow = h("div", { class: "chips", id: "list-dates", role: "group", "aria-label": t("Dates") });
     const custom = h("div", { class: "row", id: "list-custom" });
-    const zipRow = h("div", { class: "chips", id: "list-zips", role: "group", "aria-label": "ZIP codes" });
-    const statusRow = h("div", { class: "chips", id: "list-status", role: "group", "aria-label": "Status" });
+    const zipRow = h("div", { class: "chips", id: "list-zips", role: "group", "aria-label": t("ZIP codes") });
+    const statusRow = h("div", { class: "chips", id: "list-status", role: "group", "aria-label": t("Status") });
     const count = h("p", { class: "count", id: "list-count", "aria-live": "polite" });
     const results = h("div", { id: "list-results" });
-    const search = h("input", { id: "list-search", type: "search", placeholder: "Search name, phone, job, address", autocomplete: "off", "aria-label": "Search" });
+    const search = h("input", { id: "list-search", type: "search", placeholder: t("Search name, phone, job, address"), autocomplete: "off", "aria-label": t("Search") });
     search.addEventListener("input", () => { q = search.value; render(); });
-    const zipIn = h("input", { id: "list-zip-in", inputmode: "numeric", maxlength: 5, placeholder: "ZIP", "aria-label": "Add a favorite ZIP" });
+    const zipIn = h("input", { id: "list-zip-in", inputmode: "numeric", maxlength: 5, placeholder: "ZIP", "aria-label": t("Add a favorite ZIP") });
     const zipErr = h("p", { class: "err small", id: "list-zip-err", role: "alert" });
     const addZip = h("button", { type: "button", id: "list-zip-add", onclick: () => {
       const z = zipIn.value.trim(); zipErr.textContent = "";
-      if (!/^\d{5}$/.test(z)) { zipErr.textContent = "Type a 5-digit ZIP."; return; }
+      if (!/^\d{5}$/.test(z)) { zipErr.textContent = t("Type a 5-digit ZIP."); return; }
       if (!P.favs.includes(z)) P.favs.push(z); if (!P.zips.includes(z)) P.zips.push(z); zipIn.value = ""; saveListPrefs(P); render();
-    } }, "+ ZIP");
-    const from = h("input", { id: "list-from", type: "date", value: P.from, "aria-label": "From" });
-    const to = h("input", { id: "list-to", type: "date", value: P.to, "aria-label": "To" });
+    } }, t("+ ZIP"));
+    const from = h("input", { id: "list-from", type: "date", value: P.from, "aria-label": t("From") });
+    const to = h("input", { id: "list-to", type: "date", value: P.to, "aria-label": t("To") });
     const onDate = () => { P.from = from.value; P.to = to.value; saveListPrefs(P); render(); };
     from.addEventListener("change", onDate); to.addEventListener("change", onDate);
-    custom.append(h("label", { class: "inline" }, "From", from), h("label", { class: "inline" }, "To", to));
+    custom.append(h("label", { class: "inline" }, t("From"), from), h("label", { class: "inline" }, t("To"), to));
     const toggle = (arr, v) => { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); };
     function render() {
       const range = C.listRange(P.preset, today(), P.from, P.to);
       const res = C.filterJobsList(jobs, { range, preset: P.preset, statuses: P.statuses, zips: P.zips, q });
-      dateRow.replaceChildren(...C.LIST_PRESETS.map((k) => chip(LIST_PRESET_TXT[k], P.preset === k, { "data-preset": k, onclick: () => { P.preset = k; saveListPrefs(P); render(); } })));
+      dateRow.replaceChildren(...C.LIST_PRESETS.map((k) => chip(LIST_PRESET_TXT()[k], P.preset === k, { "data-preset": k, onclick: () => { P.preset = k; saveListPrefs(P); render(); } })));
       custom.hidden = P.preset !== "custom";
       const seen = new Map(res.zipCounts.map((x) => [x.zip, x.n]));
       const zips = [...P.favs.filter((z) => !seen.has(z)).map((z) => ({ zip: z, n: 0 })), ...res.zipCounts];
       zips.sort((a, b) => (P.favs.includes(b.zip) - P.favs.includes(a.zip)) || b.n - a.n || a.zip.localeCompare(b.zip));
-      zipRow.replaceChildren(chip("All", !P.zips.length, { "data-zip": "all", onclick: () => { P.zips = []; saveListPrefs(P); render(); } }),
+      zipRow.replaceChildren(chip(t("All"), !P.zips.length, { "data-zip": "all", onclick: () => { P.zips = []; saveListPrefs(P); render(); } }),
         ...zips.map(({ zip, n }) => chip((P.favs.includes(zip) ? "★ " : "") + zip + " (" + n + ")", P.zips.includes(zip), { "data-zip": zip, onclick: () => { toggle(P.zips, zip); saveListPrefs(P); render(); } })),
         res.noZip || P.zips.includes("none") ? chip("No ZIP (" + res.noZip + ")", P.zips.includes("none"), { "data-zip": "none", onclick: () => { toggle(P.zips, "none"); saveListPrefs(P); render(); } }) : null);
-      statusRow.replaceChildren(...Object.keys(C.LIST_STATUS).map((g) => chip(LIST_STATUS_TXT[g], P.statuses.includes(g), { "data-status": g, onclick: () => { toggle(P.statuses, g); saveListPrefs(P); render(); } })));
-      const zipTxt = P.zips.length ? P.zips.map((z) => z === "none" ? "No ZIP" : z).join(", ") : "All ZIPs";
+      statusRow.replaceChildren(...Object.keys(C.LIST_STATUS).map((g) => chip(LIST_STATUS_TXT()[g], P.statuses.includes(g), { "data-status": g, onclick: () => { toggle(P.statuses, g); saveListPrefs(P); render(); } })));
+      const zipTxt = P.zips.length ? P.zips.map((z) => z === "none" ? t("No ZIP") : z).join(", ") : t("All ZIPs");
       const dateTxt = range.from === range.to ? fmtShort(range.from) : fmtShort(range.from) + " – " + fmtShort(range.to);
       count.textContent = res.rows.length + (res.rows.length === 1 ? " job" : " jobs") + " · " + zipTxt + " · " + dateTxt;
       if (!jobs.length) return results.replaceChildren(h("p", { class: "empty", id: "list-empty" }, "No jobs or leads yet."));
@@ -658,15 +672,15 @@
         h("button", { type: "button", class: "block", id: "list-reset", onclick: () => { const d = LIST_DEFAULT(); Object.assign(P, d, { favs: P.favs }); q = ""; search.value = ""; from.value = ""; to.value = ""; saveListPrefs(P); render(); } }, "Reset filters"));
       results.replaceChildren(...res.rows.map(listRow));
     }
-    show(back(), syncBar(), h("h1", { id: "list-title" }, "Jobs & Leads"),
-      h("h2", { class: "sub" }, "Dates"), dateRow, custom,
+    show(back(), syncBar(), h("h1", { id: "list-title" }, t("Jobs & Leads")),
+      h("h2", { class: "sub" }, t("Dates")), dateRow, custom,
       h("h2", { class: "sub" }, "ZIP"), zipRow, h("div", { class: "zip-add" }, zipIn, addZip), zipErr,
-      h("h2", { class: "sub" }, "Status"), statusRow, search, count, results, bottomBar());
+      h("h2", { class: "sub" }, t("Status")), statusRow, search, count, results, bottomBar());
     render();
   }
   function leadButtons(j) {
     const err = h("p", { class: "err small", role: "alert" });
-    const acc = h("button", { class: "primary", "data-act": "accept", onclick: () => go("#/job/" + encodeURIComponent(j.id) + "/accept") }, "Book job");
+    const acc = h("button", { class: "primary", "data-act": "accept", onclick: () => go("#/job/" + encodeURIComponent(j.id) + "/accept") }, t("Book job"));
     const dec = j.status === "new" ? h("button", { "data-act": "decline", onclick: async (e) => {
       const b = e.currentTarget; err.textContent = "";
       if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again to pass"; b.classList.add("attn"); return; }
@@ -675,7 +689,7 @@
       if (r.error && r.error.code === "conflict") return showConflict(r, mid, err, { status: "declined" });
       if (settle(r, mid, err) === "error") return busy(b, false);
       toast("Lead declined"); route();
-    } }, "Pass") : null;
+    } }, t("Pass")) : null;
     return [h("div", { class: "actions lead-actions" }, acc, dec), err];
   }
   function listRow(j) {
@@ -685,7 +699,7 @@
     const when = card.querySelector(".when"); if (when) when.textContent = fmtDay(j.date) + " · " + when.textContent;
     card.querySelectorAll(".tag").forEach((t) => { if (t.textContent && Object.values(TAG_TXT).includes(t.textContent)) t.remove(); }); // no money on this list
     add(card, h("div", { class: "actions list-links" },
-      j.customerPhone && C.normPhone(j.customerPhone) ? h("a", { class: "btn", "data-act": "call", href: "tel:" + C.normPhone(j.customerPhone), "aria-label": "Call " + j.customerPhone }, "Call") : null,
+      j.customerPhone && C.normPhone(j.customerPhone) ? h("a", { class: "btn", "data-act": "call", href: "tel:" + C.normPhone(j.customerPhone), "aria-label": "Call " + j.customerPhone }, t("Call")) : null,
       j.address ? h("a", { class: "btn", "data-act": "map", href: C.mapUrl(j.address), target: "_blank", rel: "noopener" }, "Map") : null));
     if (C.isLead(j) && can("lead:decide")) add(card, leadButtons(j));
     return card;
@@ -694,22 +708,22 @@
   // ---------- expense ----------
   function viewExpense() {
     const err = inlineErr("exp-err"); const mid = window.HHSync.rid("m_");
-    const save = h("button", { class: "primary block", type: "submit", id: "save-exp" }, "Save expense");
+    const save = h("button", { class: "primary block", type: "submit", id: "save-exp" }, t("Save expense"));
     const form = h("form", { id: "exp-form", onsubmit: async (e) => {
       e.preventDefault(); if (save.disabled) return; err.textContent = "";
       const f = Object.fromEntries(new FormData(form)); const c = C.parseCents(f.amount);
-      if (!f.date) return (err.textContent = "Date is required");
-      if (c === null || Number.isNaN(c) || c <= 0) return (err.textContent = c === null ? "Enter an amount" : Number.isNaN(c) ? "Amount must look like 120 or 120.50" : "Amount must be more than $0");
+      if (!f.date) return (err.textContent = t("Date is required"));
+      if (c === null || Number.isNaN(c) || c <= 0) return (err.textContent = c === null ? t("Enter an amount") : Number.isNaN(c) ? t("Amount must look like 120 or 120.50") : t("Amount must be more than $0"));
       busy(save, true);
       const r = await client.write("addExpense", [wsId, f], { mid, label: "Expense " + C.fmtMoney(c) });
       if (settle(r, mid, err) === "error") return busy(save, false);
       if (r.result) toast("Expense saved"); go("#/");
     } },
-      h("label", { for: "e-date" }, "Date *"), h("input", { id: "e-date", name: "date", type: "date", required: true, value: today() }),
-      h("label", { for: "e-amount" }, "Amount *"), h("input", { id: "e-amount", name: "amount", inputmode: "decimal", placeholder: "0.00" }),
-      h("label", { for: "e-cat" }, "Category"), h("select", { id: "e-cat", name: "category" }, ["Supplies", "Fuel", "Dump fee", "Tools", "Other"].map((x) => h("option", {}, x))),
-      h("label", { for: "e-note" }, "Note"), h("input", { id: "e-note", name: "note", maxlength: 200 }), h("div", { class: "gap" }), save, err);
-    show(back(), h("h1", {}, "Add expense"), h("p", { class: "small muted" }, "Only you see your expenses."), form);
+      h("label", { for: "e-date" }, t("Date *")), h("input", { id: "e-date", name: "date", type: "date", required: true, value: today() }),
+      h("label", { for: "e-amount" }, t("Amount *")), h("input", { id: "e-amount", name: "amount", inputmode: "decimal", placeholder: "0.00" }),
+      h("label", { for: "e-cat" }, t("Category")), h("select", { id: "e-cat", name: "category" }, [t("Supplies"), t("Fuel"), t("Dump fee"), t("Tools"), t("Other")].map((x) => h("option", {}, x))),
+      h("label", { for: "e-note" }, t("Note")), h("input", { id: "e-note", name: "note", maxlength: 200 }), h("div", { class: "gap" }), save, err);
+    show(back(), h("h1", {}, t("Add expense")), h("p", { class: "small muted" }, "Only you see your expenses."), form);
   }
 
   // ---------- money: day picker + week ----------
@@ -719,7 +733,7 @@
     const m = await guard(() => client.call("getEarnings", wsId, me.id, from, to)); if (!m) return viewOffline();
     const pick = h("input", { type: "date", id: "money-day", value: d });
     pick.addEventListener("change", () => go("#/money/" + pick.value + (week ? "/week" : "")));
-    show(back(), h("h1", {}, "My money"), h("div", { class: "row" }, pick,
+    show(back(), h("h1", {}, t("My money")), h("div", { class: "row" }, pick,
       h("button", { id: "money-day-btn", class: week ? "" : "primary", onclick: () => go("#/money/" + d) }, "Day"),
       h("button", { id: "money-week-btn", class: week ? "primary" : "", onclick: () => go("#/money/" + d + "/week") }, "Week")),
       moneyCard(m, week ? "Week of " + fmtDay(from) + " – " + fmtDay(to) : fmtDay(d), "r"), h("p", { class: "small muted" }, m.jobs + " of your jobs in this range."));
@@ -727,14 +741,14 @@
   async function viewPayments() {
     const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
     if (!can("money:all")) return viewNotFound();
-    show(back(), h("h1", {}, "All payments"), h("ul", { class: "team", id: "pay-all-list" }, jobs.filter((j) => j.money).sort((a, b) => b.date.localeCompare(a.date)).map(payRow)));
+    show(back(), h("h1", {}, t("All payments")), h("ul", { class: "team", id: "pay-all-list" }, jobs.filter((j) => j.money).sort((a, b) => b.date.localeCompare(a.date)).map(payRow)));
   }
 
   // ---------- alerts ----------
   async function viewAlerts() {
     const ns = await guard(() => client.call("notifications")); if (!ns) return viewOffline();
-    const txt = { assigned: "New job assigned to you", done: "Job marked done", new_lead: "New Angi lead" };
-    show(back(), h("h1", {}, "Alerts"), ns.length ? h("ul", { class: "team", id: "alerts" }, ns.slice().reverse().map((n) => h("li", { class: n.seen ? "" : "unseen" },
+    const txt = { assigned: t("New job assigned to you"), done: t("Job marked done"), new_lead: t("New Angi lead") };
+    show(back(), h("h1", {}, t("Alerts")), ns.length ? h("ul", { class: "team", id: "alerts" }, ns.slice().reverse().map((n) => h("li", { class: n.seen ? "" : "unseen" },
       h("button", { class: "link", onclick: () => go("#/job/" + encodeURIComponent(n.jobId)) }, txt[n.event] || n.event), h("span", { class: "small muted" }, n.seen ? "" : "New")))) : h("p", { class: "empty" }, "No alerts."),
       h("p", { class: "small muted" }, "Phone push alerts come in a later step."));
     const unseen = ns.filter((n) => !n.seen).map((n) => n.id); if (unseen.length && client.online) client.call("markSeen", unseen).catch(() => {});
@@ -746,19 +760,19 @@
     const card = (op) => {
       const c = op.error.code;
       const btns = [];
-      if (c === "conflict") btns.push(h("button", { "data-act": "mine", onclick: async () => { await client.retryFailed(op.id, { force: true }); route(); } }, "Use mine"), h("button", { "data-act": "theirs", onclick: () => { client.discardFailed(op.id); route(); } }, "Keep theirs"));
-      else if (c === "possible_duplicate") btns.push(h("button", { "data-act": "saveanyway", onclick: async () => { await client.retryFailed(op.id, { force: true }); route(); } }, "Save as new anyway"));
-      else if (c === "overpay") btns.push(h("button", { "data-act": "over", onclick: async () => { await client.retryFailed(op.id, { force: true }); route(); } }, "Record anyway"));
-      else if (c !== "wrong_user") btns.push(h("button", { "data-act": "retry", class: "primary", onclick: async () => { await client.retryFailed(op.id); route(); } }, "Try again"));
+      if (c === "conflict") btns.push(h("button", { "data-act": "mine", onclick: async () => { await client.retryFailed(op.id, { force: true }); route(); } }, t("Use mine")), h("button", { "data-act": "theirs", onclick: () => { client.discardFailed(op.id); route(); } }, t("Keep theirs")));
+      else if (c === "possible_duplicate") btns.push(h("button", { "data-act": "saveanyway", onclick: async () => { await client.retryFailed(op.id, { force: true }); route(); } }, t("Save as new anyway")));
+      else if (c === "overpay") btns.push(h("button", { "data-act": "over", onclick: async () => { await client.retryFailed(op.id, { force: true }); route(); } }, t("Record anyway")));
+      else if (c !== "wrong_user") btns.push(h("button", { "data-act": "retry", class: "primary", onclick: async () => { await client.retryFailed(op.id); route(); } }, t("Try again")));
       const disc = h("button", { "data-act": "discard", onclick: () => { if (disc.dataset.sure) { client.discardFailed(op.id); route(); } else { disc.dataset.sure = "1"; disc.textContent = "Tap again to throw it away"; } } }, "Discard");
       btns.push(disc);
       const cur = op.error.current;
-      const detail = c === "conflict" && cur ? "Now on the board: " + (STATUS_TXT[cur.status] || cur.status) + (cur.notes ? " · notes \"" + C.cleanText(cur.notes, 60) + "\"" : "")
+      const detail = c === "conflict" && cur ? "Now on the board: " + (statusLabel(cur.status)) + (cur.notes ? " · notes \"" + C.cleanText(cur.notes, 60) + "\"" : "")
         : c === "possible_duplicate" && cur && cur.customerName ? "Looks like: " + cur.customerName + " · " + fmtDay(cur.date) : null;
       return h("article", { class: "card", "data-op": op.id }, h("b", { class: "wrap-any" }, op.label), h("p", { class: "err" }, op.error.message),
         detail ? h("p", { class: "small wrap-any" }, detail) : null, h("div", { class: "row" }, btns));
     };
-    show(back(), h("h1", {}, "Needs your attention"), h("p", { class: "small muted" }, "These changes didn't go through. Nothing is thrown away unless you discard it."),
+    show(back(), h("h1", {}, t("Needs your attention")), h("p", { class: "small muted" }, "These changes didn't go through. Nothing is thrown away unless you discard it."),
       f.length ? h("div", { id: "attention-list" }, f.map(card)) : h("p", { class: "empty" }, "All clear."));
   }
 
@@ -767,22 +781,22 @@
     if (!me.platformAdmin) return viewNotFound();
     try {
       const rows = await client.call("klcAdminOverview");
-      show(back(), h("h1", {}, "KLC admin"), h("ul", { class: "team", id: "admin-list" }, rows.map((r) => h("li", {}, h("span", { class: "wrap-any" }, r.name), h("span", {}, (r.founder ? "Founder" : r.plan) + " · " + r.members + " people · " + r.jobs + " jobs")))));
+      show(back(), h("h1", {}, t("KLC admin")), h("ul", { class: "team", id: "admin-list" }, rows.map((r) => h("li", {}, h("span", { class: "wrap-any" }, r.name), h("span", {}, (r.founder ? t("Founder") : r.plan) + " · " + r.members + " people · " + r.jobs + " jobs")))));
     } catch (e) {
       if (e.code !== "step_up") { toast(e.message); return go("#/"); }
       const err = inlineErr("admin-err"); const pw = h("input", { type: "password", id: "admin-pw", autocomplete: "current-password" });
-      const btn = h("button", { class: "primary block", type: "submit", id: "admin-unlock" }, "Unlock");
-      show(back(), h("h1", {}, "KLC admin"), h("p", {}, "Enter your password again to open KLC admin."),
+      const btn = h("button", { class: "primary block", type: "submit", id: "admin-unlock" }, t("Unlock"));
+      show(back(), h("h1", {}, t("KLC admin")), h("p", {}, "Enter your password again to open KLC admin."),
         h("form", { id: "admin-form", onsubmit: async (ev) => { ev.preventDefault(); busy(btn, true); try { await client.unlockAdmin(pw.value); route(); } catch (x) { err.textContent = x.message; busy(btn, false); } } },
-          h("label", { for: "admin-pw" }, "Password"), pw, h("div", { class: "gap" }), btn, err));
+          h("label", { for: "admin-pw" }, t("Password")), pw, h("div", { class: "gap" }), btn, err));
     }
   }
   function viewWorkspaces() {
-    show(back(), h("h1", {}, "Choose a workspace"), h("div", { id: "ws-list" }, me.memberships.map((m) =>
+    show(back(), h("h1", {}, t("Choose a workspace")), h("div", { id: "ws-list" }, me.memberships.map((m) =>
       h("button", { class: "block" + (m.workspaceId === wsId ? " primary" : ""), "data-ws": m.workspaceId, onclick: () => { kv.set("hh-ws:" + me.id, m.workspaceId); ws = null; go("#/"); } },
         (m.workspaceName || m.workspaceId) + " · " + m.role))));
   }
-  function viewNotFound() { show(back(), h("h1", { id: "not-found" }, "Job not found"), h("p", {}, "That link doesn't match anything you can see."), h("button", { class: "primary block", onclick: () => go("#/") }, "Go to today")); }
+  function viewNotFound() { show(back(), h("h1", { id: "not-found" }, t("Job not found")), h("p", {}, "That link doesn't match anything you can see."), h("button", { class: "primary block", onclick: () => go("#/") }, "Go to today")); }
 
 
   function workspaceAccessAllowed(w, membership) {
@@ -801,17 +815,17 @@
   function viewPaywall(w) {
     const id = (w && w.id) || wsId;
     show(
-      h("h1", { id: "paywall-title" }, "Start your trial to use HandHop"),
+      h("h1", { id: "paywall-title" }, t("Start your trial to use HandHop")),
       h("p", {}, "Your login is ready. Start the 90-day free trial to see jobs and leads."),
       h("p", {}, h("a", { class: "primary block", id: "paywall-trial", href: checkoutUrl("contractor", id) }, "Start 90-day free trial")),
       h("p", {}, h("a", { class: "block", id: "paywall-founding", href: checkoutUrl("founding", id) }, "Join as a founding crew, $49/mo")),
       h("p", { class: "muted" }, "By continuing to checkout you agree to our Terms. After the trial, the plan is $99/mo, or $49/mo for founding crews."),
       me.memberships && me.memberships.length > 1 ? h("p", {}, h("button", { class: "link", onclick: () => go("#/ws") }, "Switch workspace")) : null,
-      h("p", {}, h("button", { class: "link", onclick: () => signOut() }, "Sign out"))
+      h("p", {}, h("button", { class: "link", onclick: () => signOut() }, t("Sign out")))
     );
   }
 
-  // ---------- open slots (homepage "Crews in your area") ----------
+  // ---------- open slots (homepage t("Crews in your area")) ----------
   const FRONT_DESK = "(812) 940-3556";
   function slotAreaLine(s) {
     const area = s && s.area ? s.area : "";
@@ -826,8 +840,8 @@
   }
   function verifiedBadge(count) {
     const n = Math.max(0, parseInt(count, 10) || 0);
-    if (n >= 1) return "Verified local crew · " + n + " completed job" + (n === 1 ? "" : "s");
-    return "Local crew · Verified";
+    if (n >= 1) return t(n === 1 ? "Verified local crew · {n} completed job" : "Verified local crew · {n} completed jobs", { n: n });
+    return t("Local crew · Verified");
   }
   function ratingLine(s) {
     const countRaw = s && (s.reviewCount != null ? s.reviewCount : s.review_count);
@@ -835,7 +849,8 @@
     const count = parseInt(countRaw, 10);
     const avg = avgRaw == null || avgRaw === "" ? NaN : parseFloat(avgRaw);
     if (!(count >= 1) || !Number.isFinite(avg)) return "";
-    return "★ " + avg.toFixed(1) + " · " + count + (count === 1 ? " review" : " reviews");
+    const key = count === 1 ? "★ {avg} · {n} HandHop Verified review" : "★ {avg} · {n} HandHop Verified reviews";
+    return t(key, { avg: avg.toFixed(1), n: count });
   }
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -868,9 +883,9 @@
     const link = uuid
       ? "https://handhop.klcautomation.net/post-a-job/?slot=" + id
       : "https://handhop.klcautomation.net";
-    const parts = ["Already nearby · no trip charge", "", line];
+    const parts = [t("Already nearby · no trip charge"), "", line];
     if (note) parts.push("", note);
-    if (/^HH-\d{4}$/.test(code)) parts.push("", "Code: " + code);
+    if (/^HH-\d{4}$/.test(code)) parts.push("", t("Code: {code}", { code: code }));
     parts.push("", link);
     return parts.join("\n");
   }
@@ -888,14 +903,14 @@
     const textBox = h("input", { type: "checkbox", id: "os-allow-text", name: "allowText" });
     const phone = h("input", { id: "os-phone", name: "contactPhone", type: "tel", maxlength: 24, inputmode: "tel", autocomplete: "tel", placeholder: "(812) 940-3556" });
     const phoneWrap = h("div", { id: "os-phone-wrap", hidden: true },
-      h("label", { for: "os-phone" }, "Public contact phone"),
+      h("label", { for: "os-phone" }, t("Public contact phone")),
       h("p", { class: "small muted", id: "os-phone-hint" }, "Shown only if you allow Call now or Text now. Use the KLC desk if you don't want your personal cell on the site."),
       phone,
-      h("button", { type: "button", id: "os-front-desk", class: "block", onclick: () => { phone.value = FRONT_DESK; } }, "Use KLC AI Front Desk " + FRONT_DESK));
+      h("button", { type: "button", id: "os-front-desk", class: "block", onclick: () => { phone.value = FRONT_DESK; } }, t("Use KLC AI Front Desk ") + FRONT_DESK));
     const syncPhone = () => { const on = callBox.checked || textBox.checked; phoneWrap.hidden = !on; phone.required = on; };
     callBox.addEventListener("change", syncPhone);
     textBox.addEventListener("change", syncPhone);
-    const save = h("button", { class: "primary block", type: "submit", id: "os-save" }, "Post open slot");
+    const save = h("button", { class: "primary block", type: "submit", id: "os-save" }, t("Post open slot"));
     const form = canWrite ? h("form", { id: "open-slot-form", onsubmit: async (e) => {
       e.preventDefault(); if (save.disabled) return; err.textContent = "";
       const f = Object.fromEntries(new FormData(form));
@@ -903,12 +918,12 @@
       const windowLabel = C.cleanText(f.window, 80);
       const note = C.cleanText(f.note, 280);
       const route = C.cleanText(f.routeLabel, 80);
-      if (!f.date) return (err.textContent = "Date is required");
-      if (area.length < 2) return (err.textContent = "Neighborhood or ZIP is required");
-      if (windowLabel.length < 2) return (err.textContent = "Open time window is required");
+      if (!f.date) return (err.textContent = t("Date is required"));
+      if (area.length < 2) return (err.textContent = t("Neighborhood or ZIP is required"));
+      if (windowLabel.length < 2) return (err.textContent = t("Open time window is required"));
       const allowCall = !!callBox.checked, allowText = !!textBox.checked;
       const contactPhone = C.cleanText(f.contactPhone, 24);
-      if ((allowCall || allowText) && contactPhone.length < 7) return (err.textContent = "Add a public contact phone, or use the KLC AI Front Desk.");
+      if ((allowCall || allowText) && contactPhone.length < 7) return (err.textContent = t("Add a public contact phone, or use the KLC AI Front Desk."));
       const input = { date: f.date, area, window: windowLabel, note, routeLabel: route, allowCall, allowText };
       if (allowCall || allowText) input.contactPhone = contactPhone;
       busy(save, true);
@@ -917,16 +932,16 @@
       toast("Open slot posted");
       go("#/open-slot");
     } },
-      h("div", { class: "row" }, h("div", {}, field("Date *", "date", { type: "date", required: true, value: tomorrow, min: today() }))),
-      field("Neighborhood / ZIP *", "area", { maxlength: 80, autocomplete: "off", placeholder: "Lyndon / Louisville 40222" }),
+      h("div", { class: "row" }, h("div", {}, field(t("Date *"), "date", { type: "date", required: true, value: tomorrow, min: today() }))),
+      field(t("Neighborhood / ZIP *"), "area", { maxlength: 80, autocomplete: "off", placeholder: "Lyndon / Louisville 40222" }),
       h("p", { class: "hint", id: "os-area-hint" }, "Area only — no customer name or address"),
-      field("Open time window *", "window", { maxlength: 80, placeholder: "Open after 2:00 PM" }),
-      h("label", { for: "os-note" }, "Short note"),
-      h("textarea", { id: "os-note", name: "note", maxlength: 280, rows: 3, placeholder: "Already in the neighborhood. Ask about a neighbor rate." }),
-      field("On the way back toward (optional)", "routeLabel", { maxlength: 80, autocomplete: "off", placeholder: "e.g., Jeffersonville / Charlestown or along I-265" }),
+      field(t("Open time window *"), "window", { maxlength: 80, placeholder: "Open after 2:00 PM" }),
+      h("label", { for: "os-note" }, t("Short note")),
+      h("textarea", { id: "os-note", name: "note", maxlength: 280, rows: 3, placeholder: t("Already in the neighborhood. Ask about a neighbor rate.") }),
+      field(t("On the way back toward (optional)"), "routeLabel", { maxlength: 80, autocomplete: "off", placeholder: t("e.g., Jeffersonville / Charlestown or along I-265") }),
       h("div", { class: "toggle-row" },
-        h("label", { class: "toggle", for: "os-allow-call" }, callBox, h("span", {}, 'Allow "Call now"')),
-        h("label", { class: "toggle", for: "os-allow-text" }, textBox, h("span", {}, 'Allow "Text now"'))),
+        h("label", { class: "toggle", for: "os-allow-call" }, callBox, h("span", {}, 'Allow t("Call now")')),
+        h("label", { class: "toggle", for: "os-allow-text" }, textBox, h("span", {}, 'Allow t("Text now")'))),
       phoneWrap,
       h("div", { class: "gap" }), save, err) : null;
 
@@ -935,34 +950,34 @@
         const btn = e.currentTarget;
         if (!btn.dataset.sure) { btn.dataset.sure = "1"; btn.textContent = "Tap again to hide"; return; }
         const hid = window.HHSync.rid("m_");
-        busy(btn, true, "Hiding…");
-        client.write("hideOpenSlot", [wsId, s.id], { mid: hid, label: "Hide open slot" }).then((r) => {
-          if (settle(r, hid, err) === "error") return busy(btn, false, "Hide");
+        busy(btn, true, t("Hiding…"));
+        client.write("hideOpenSlot", [wsId, s.id], { mid: hid, label: t("Hide open slot") }).then((r) => {
+          if (settle(r, hid, err) === "error") return busy(btn, false, t("Hide"));
           toast("Open slot hidden"); route();
         });
-      } }, "Hide") : null;
+      } }, t("Hide")) : null;
       const fillBtn = canWrite ? h("button", { type: "button", class: "primary", id: "os-fill-" + s.id, onclick: (e) => {
         const btn = e.currentTarget;
         const hid = window.HHSync.rid("m_");
-        busy(btn, true, "Saving…");
-        client.write("fillOpenSlot", [wsId, s.id], { mid: hid, label: "Mark filled" }).then((r) => {
-          if (settle(r, hid, err) === "error") return busy(btn, false, "Mark filled");
+        busy(btn, true, t("Saving…"));
+        client.write("fillOpenSlot", [wsId, s.id], { mid: hid, label: t("Mark filled") }).then((r) => {
+          if (settle(r, hid, err) === "error") return busy(btn, false, t("Mark filled"));
           toast("Marked filled"); route();
         });
-      } }, "Mark filled") : null;
+      } }, t("Mark filled")) : null;
       const badges = [];
-      if (s.allowCall) badges.push(h("span", { class: "tag slot-badge" }, "Call"));
-      if (s.allowText) badges.push(h("span", { class: "tag slot-badge" }, "Text"));
+      if (s.allowCall) badges.push(h("span", { class: "tag slot-badge" }, t("Call")));
+      if (s.allowText) badges.push(h("span", { class: "tag slot-badge" }, t("Text")));
       const slotCode = String(s.slotCode || s.slot_code || "").trim();
-      const refLine = /^HH-\d{4}$/.test(slotCode) ? h("p", { class: "meta slot-ref" }, "Ref: " + slotCode) : null;
+      const refLine = /^HH-\d{4}$/.test(slotCode) ? h("p", { class: "meta slot-ref" }, t("Ref: {code}", { code: slotCode })) : null;
       const count = s.completedJobsCount != null ? s.completedJobsCount : s.completed_jobs_count;
       const shareBtn = h("button", { type: "button", class: "block", id: "os-share-" + s.id, onclick: async (e) => {
         const btn = e.currentTarget;
         const ok = await copyText(shareOpenSlotBlurb(s));
         const prev = btn.textContent;
-        btn.textContent = ok ? "Copied!" : "Copy failed";
+        btn.textContent = ok ? t("Copied!") : t("Copy failed");
         window.setTimeout(() => { btn.textContent = prev; }, 1600);
-      } }, "Share my open slot");
+      } }, t("Share my open slot"));
       return h("article", { class: "card", "data-slot": s.id },
         h("div", { class: "when" }, fmtDay(s.date) + " · " + (s.window || "")),
         h("div", { class: "cust wrap-any" }, slotAreaLine(s)),
@@ -976,14 +991,14 @@
     });
 
     const weatherRescue = canWrite ? h("div", { id: "os-weather-rescue", hidden: true }) : null;
-    show(back(), syncBar(), h("h1", { id: "open-slots-heading" }, canWrite ? "Post open slot" : "Open slots"),
-      canWrite ? h("p", { class: "muted" }, "This posts to the HandHop homepage under “Crews in your area.” Neighborhood and ZIP only — never a customer name or street address.") : null,
+    show(back(), syncBar(), h("h1", { id: "open-slots-heading" }, canWrite ? t("Post open slot") : t("Open slots")),
+      canWrite ? h("p", { class: "muted" }, t("This posts to the HandHop homepage under “Crews in your area.” Neighborhood and ZIP only — never a customer name or street address.")) : null,
       weatherRescue,
       form,
       h("section", { id: "my-open-slots" },
-        h("h2", {}, "Active open slots"),
-        slots.length ? cards : h("p", { class: "empty", id: "os-empty" }, "No active open slots."),
-        canWrite ? null : h("p", { class: "small muted" }, "The owner or an admin can post, hide, or mark a slot filled.")));
+        h("h2", {}, t("Active open slots")),
+        slots.length ? cards : h("p", { class: "empty", id: "os-empty" }, t("No active open slots.")),
+        canWrite ? null : h("p", { class: "small muted" }, t("The owner or an admin can post, hide, or mark a slot filled."))));
     if (canWrite && window.HandHopWeather && typeof window.HandHopWeather.load === "function") {
       window.HandHopWeather.load().then(function (wx) {
         const box = document.getElementById("os-weather-rescue");
@@ -1001,7 +1016,7 @@
           if (note && preset.note) note.value = preset.note;
           if (area) area.value = keepArea;
           if (date) date.value = keepDate;
-        } }, preset.button);
+        } }, t(preset.button));
         box.replaceChildren(btn);
         box.hidden = false;
       }).catch(function () {});
@@ -1013,7 +1028,7 @@
     return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? fmtDay(day) : "";
   }
   function requestStatusLabel(status) {
-    return ({ pending_review: "Needs review", approved: "On the board", claimed: "Booked", completed: "Completed", closed: "Passed" })[status] || status;
+    return ({ pending_review: t("Needs review"), approved: t("On the board"), claimed: "Booked", completed: "Completed", closed: "Passed" })[status] || status;
   }
   function telHref(phone) {
     const d = String(phone || "").replace(/\D/g, "");
@@ -1042,7 +1057,7 @@
   }
   function requestPhoto(r) {
     if (!r || !r.photoPath) return null;
-    const img = h("img", { class: "request-photo", alt: "Job photo", "data-photo": r.photoPath });
+    const img = h("img", { class: "request-photo", alt: t("Job photo"), "data-photo": r.photoPath });
     client.call("signJobRequestPhoto", r.photoPath).then((url) => {
       if (url && img.isConnected) img.src = url;
     }).catch(() => {});
@@ -1056,45 +1071,45 @@
     const mine = isMine(r);
     const unclaimed = !r.claimedByWorkspaceId && (r.status === "pending_review" || r.status === "approved");
     const book = canAct && unclaimed ? h("button", { class: "primary", type: "button", id: "req-book-" + r.id, onclick: async (e) => {
-      const btn = e.currentTarget; busy(btn, true, "Booking…");
+      const btn = e.currentTarget; busy(btn, true, t("Booking…"));
       const mid = window.HHSync.rid("m_");
-      const res = await client.write("claimJobRequest", [wsId, r.id], { mid, label: "Book job request" });
-      if (settle(res, mid, err) === "error") return busy(btn, false, "Book job");
+      const res = await client.write("claimJobRequest", [wsId, r.id], { mid, label: t("Book job request") });
+      if (settle(res, mid, err) === "error") return busy(btn, false, t("Book job"));
       toast("Job booked"); route();
-    } }, "Book job") : null;
+    } }, t("Book job")) : null;
     const approve = canAct && unclaimed && r.status === "pending_review" ? h("button", { type: "button", id: "req-approve-" + r.id, onclick: async (e) => {
-      const btn = e.currentTarget; busy(btn, true, "Approving…");
+      const btn = e.currentTarget; busy(btn, true, t("Approving…"));
       const mid = window.HHSync.rid("m_");
-      const res = await client.write("approveJobRequest", [wsId, r.id], { mid, label: "Approve to board" });
-      if (settle(res, mid, err) === "error") return busy(btn, false, "Approve to board");
+      const res = await client.write("approveJobRequest", [wsId, r.id], { mid, label: t("Approve to board") });
+      if (settle(res, mid, err) === "error") return busy(btn, false, t("Approve to board"));
       toast("Approved to the board"); route();
-    } }, "Approve to board") : null;
+    } }, t("Approve to board")) : null;
     const pass = canAct && unclaimed ? h("button", { type: "button", id: "req-pass-" + r.id, onclick: async (e) => {
-      const btn = e.currentTarget; busy(btn, true, "Saving…");
+      const btn = e.currentTarget; busy(btn, true, t("Saving…"));
       const mid = window.HHSync.rid("m_");
-      const res = await client.write("dismissJobRequest", [wsId, r.id], { mid, label: "Pass on request" });
-      if (settle(res, mid, err) === "error") return busy(btn, false, "Pass");
+      const res = await client.write("dismissJobRequest", [wsId, r.id], { mid, label: t("Pass on request") });
+      if (settle(res, mid, err) === "error") return busy(btn, false, t("Pass"));
       toast("Passed"); route();
-    } }, "Pass") : null;
+    } }, t("Pass")) : null;
     const release = can("request:release") && mine && r.status === "claimed" ? h("button", { type: "button", id: "req-release-" + r.id, onclick: async (e) => {
-      const btn = e.currentTarget; busy(btn, true, "Releasing…");
+      const btn = e.currentTarget; busy(btn, true, t("Releasing…"));
       const mid = window.HHSync.rid("m_");
-      const res = await client.write("releaseJobRequest", [wsId, r.id], { mid, label: "Release back to pool" });
-      if (settle(res, mid, err) === "error") return busy(btn, false, "Release back to the pool");
+      const res = await client.write("releaseJobRequest", [wsId, r.id], { mid, label: t("Release back to pool") });
+      if (settle(res, mid, err) === "error") return busy(btn, false, t("Release back to the pool"));
       toast("Released back to the pool"); route();
-    } }, "Release back to pool") : null;
+    } }, t("Release back to pool")) : null;
     const complete = canAct && mine && r.status === "claimed" ? h("button", { class: "primary", type: "button", id: "req-complete-" + r.id, onclick: async (e) => {
-      const btn = e.currentTarget; busy(btn, true, "Saving…");
+      const btn = e.currentTarget; busy(btn, true, t("Saving…"));
       const mid = window.HHSync.rid("m_");
-      const res = await client.write("completeJobRequest", [wsId, r.id], { mid, label: "Mark completed" });
-      if (settle(res, mid, err) === "error") return busy(btn, false, "Mark completed");
+      const res = await client.write("completeJobRequest", [wsId, r.id], { mid, label: t("Mark completed") });
+      if (settle(res, mid, err) === "error") return busy(btn, false, t("Mark completed"));
       toast("Marked completed"); route();
-    } }, "Mark completed") : null;
+    } }, t("Mark completed")) : null;
     const slot = r.sourceSlot;
     const slotLine = slot ? [fmtStamp(slot.date), slot.area, slot.window].filter(Boolean).join(" · ") : "";
     const lines = [
       h("div", { class: "when" }, (fmtStamp(r.createdAt) || "New request") + (r.category ? " · " + r.category : "")),
-      h("div", { class: "cust wrap-any" }, r.title || "Job request"),
+      h("div", { class: "cust wrap-any" }, r.title || t("Job request")),
       h("p", { class: "meta wrap-any" }, [r.townOrZip, r.timing, r.budgetNote].filter(Boolean).join(" · ")),
       r.description ? h("p", { class: "meta wrap-any", "data-desc": "1" }, r.description) : null,
       slotLine ? h("span", { class: "tag slot-badge" }, "Open slot · " + slotLine) : null,
@@ -1108,7 +1123,7 @@
       lines.push(requestPhoto(r));
       if (telHref(r.customerPhone) || textHomeownerHref(r)) {
         lines.push(h("div", { class: "row request-contact-actions" },
-          telHref(r.customerPhone) ? h("a", { class: "btn", id: "req-call-" + r.id, href: telHref(r.customerPhone) }, "Call") : null,
+          telHref(r.customerPhone) ? h("a", { class: "btn", id: "req-call-" + r.id, href: telHref(r.customerPhone) }, t("Call")) : null,
           textHomeownerHref(r) ? h("a", { class: "btn", id: "req-text-" + r.id, href: textHomeownerHref(r) }, "Text homeowner") : null
         ));
       }
@@ -1130,23 +1145,23 @@
     const open = list.filter((r) => r.status !== "pending_review" && !isMine(r));
     const mine = list.filter((r) => isMine(r));
     const err = inlineErr("requests-err");
-    const headingKids = ["Incoming requests"];
+    const headingKids = [t("Incoming requests")];
     if (pending.length) headingKids.push(h("span", { class: "badge", id: "requests-badge" }, String(pending.length)));
     const ordered = pending.concat(open, mine);
     const alertErr = inlineErr("alert-err");
     const enabled = h("input", { type: "checkbox", id: "alert-email-enabled", name: "emailAlerts" });
     const emailInput = h("input", { id: "alert-email", name: "alertEmail", type: "email", maxlength: 120, autocomplete: "email", placeholder: client.email() || "you@example.com" });
-    const savedNote = h("p", { class: "small muted", id: "alert-saved", hidden: true }, "Saved. Alerts include a job summary only until you claim the request. Text (SMS) alerts will unlock once carrier approval completes.");
-    const saveAlerts = h("button", { type: "button", class: "primary", id: "alert-save" }, "Save alerts");
+    const savedNote = h("p", { class: "small muted", id: "alert-saved", hidden: true }, t("Saved. Alerts include a job summary only until you claim the request. Text (SMS) alerts will unlock once carrier approval completes."));
+    const saveAlerts = h("button", { type: "button", class: "primary", id: "alert-save" }, t("Save alerts"));
     const alertsCard = h("article", { class: "card", id: "crew-alerts" },
-      h("h2", { id: "crew-alerts-title" }, "New job request alerts"),
-      h("label", { class: "toggle", for: "alert-email-enabled" }, enabled, h("span", {}, "Email me when a new job request comes in")),
-      h("label", { for: "alert-email" }, "Alert email"),
+      h("h2", { id: "crew-alerts-title" }, t("New job request alerts")),
+      h("label", { class: "toggle", for: "alert-email-enabled" }, enabled, h("span", {}, t("Email me when a new job request comes in"))),
+      h("label", { for: "alert-email" }, t("Alert email")),
       emailInput,
       h("div", { class: "actions alert-actions" }, saveAlerts),
       h("div", { class: "chime-row", id: "alert-chime-row" },
         h("button", { type: "button", id: "alert-chime-toggle", "aria-pressed": isChimeOn() ? "true" : "false", onclick: onChimeToggle }, chimeToggleLabel()),
-        h("button", { type: "button", id: "alert-chime-test", onclick: () => playAlertChime(true) }, "Test chime")),
+        h("button", { type: "button", id: "alert-chime-test", onclick: () => playAlertChime(true) }, t("Test chime"))),
       savedNote,
       alertErr);
     const loadPrefs = () => client.call("getCrewAlertPrefs", wsId).then((prefs) => {
@@ -1154,32 +1169,32 @@
       enabled.checked = !!p.emailAlertsEnabled;
       const em = (p.alertEmail || "").trim();
       emailInput.value = em || client.email() || "";
-    }).catch((e) => { alertErr.textContent = (e && e.message) || "Couldn’t load alert settings."; });
+    }).catch((e) => { alertErr.textContent = (e && e.message) || t("Couldn’t load alert settings."); });
     saveAlerts.addEventListener("click", async () => {
       alertErr.textContent = "";
       savedNote.hidden = true;
       if (saveAlerts.disabled) return;
       const em = (emailInput.value || "").trim() || client.email() || "";
-      if (enabled.checked && !em) { alertErr.textContent = "Add an email address to turn on alerts."; return; }
-      busy(saveAlerts, true, "Saving…");
+      if (enabled.checked && !em) { alertErr.textContent = t("Add an email address to turn on alerts."); return; }
+      busy(saveAlerts, true, t("Saving…"));
       try {
         const saved = await client.call("saveCrewAlertPrefs", wsId, !!enabled.checked, em, []);
         if (saved && saved.alertEmail) emailInput.value = saved.alertEmail;
         enabled.checked = !!(saved && saved.emailAlertsEnabled);
         savedNote.hidden = false;
       } catch (e) {
-        alertErr.textContent = (e && e.message) || "Couldn’t save alert settings.";
+        alertErr.textContent = (e && e.message) || t("Couldn’t save alert settings.");
       }
-      busy(saveAlerts, false, "Save alerts");
+      busy(saveAlerts, false, t("Save alerts"));
     });
     loadPrefs();
 
     const reviewsErr = inlineErr("google-review-err");
-    const googleUrlInput = h("input", { id: "google-review-url", type: "url", maxlength: "500", autocomplete: "off", placeholder: "https://g.page/r/your-place/review", "aria-label": "Google review link" });
+    const googleUrlInput = h("input", { id: "google-review-url", type: "url", maxlength: "500", autocomplete: "off", placeholder: "https://g.page/r/your-place/review", "aria-label": t("Google review link") });
     const googleSaved = h("p", { class: "small muted", id: "google-review-saved", hidden: true }, "Saved.");
-    const googleSave = h("button", { type: "button", class: "primary", id: "google-review-save" }, "Save review link");
-    const embedSnippet = h("textarea", { id: "website-embed-snippet", readonly: true, rows: 3, "aria-label": "Website embed snippet" });
-    const embedCopy = h("button", { type: "button", id: "website-embed-copy" }, "Copy embed");
+    const googleSave = h("button", { type: "button", class: "primary", id: "google-review-save" }, t("Save review link"));
+    const embedSnippet = h("textarea", { id: "website-embed-snippet", readonly: true, rows: 3, "aria-label": t("Website embed snippet") });
+    const embedCopy = h("button", { type: "button", id: "website-embed-copy" }, t("Copy embed"));
     const embedCopied = h("p", { class: "small muted", id: "website-embed-copied", hidden: true }, "Copied.");
     function googleReviewUrlOk(url) {
       const raw = String(url || "").trim();
@@ -1201,8 +1216,8 @@
       const n = parseInt(count, 10) || 0;
       const a = Number(avg);
       const label = (n >= 1 && isFinite(a))
-        ? ("Rated " + (Math.round(a * 10) / 10) + " out of 5 on HandHop by KLC (" + n + (n === 1 ? " review" : " reviews") + ")")
-        : "Verified local crew on HandHop by KLC";
+        ? t(n === 1 ? "Rated {avg} out of 5 on HandHop by KLC ({n} review)" : "Rated {avg} out of 5 on HandHop by KLC ({n} reviews)", { avg: (Math.round(a * 10) / 10), n: n })
+        : t("Verified local crew on HandHop by KLC");
       return '<a href="https://handhop.klcautomation.net">' + label + "</a>";
     }
     function paintReviewSettings(row) {
@@ -1225,41 +1240,41 @@
     }
     paintReviewSettings({ reviewCount: 0, reviewAvg: null });
     const reviewsCard = h("article", { class: "card", id: "crew-reviews" },
-      h("h2", { id: "crew-reviews-title" }, "Reviews & Google link"),
-      h("p", { class: "muted" }, "Paste your Google Business Profile review link. Homeowners who review you on HandHop can copy their review and post it on Google — for every 1 to 5 star rating."),
-      h("label", { for: "google-review-url" }, "Google review link"),
+      h("h2", { id: "crew-reviews-title" }, t("Reviews & Google link")),
+      h("p", { class: "muted" }, t("Paste your Google Business Profile review link. Homeowners who review you on HandHop can copy their review and post it on Google — for every 1 to 5 star rating.")),
+      h("label", { for: "google-review-url" }, t("Google review link")),
       googleUrlInput,
       h("div", { class: "actions review-settings-actions" }, googleSave),
       googleSaved,
       reviewsErr,
-      h("h3", { id: "website-embed-title" }, "Website embed"),
-      h("p", { class: "muted" }, "Add this line to your website. It links to HandHop and shows your live HandHop rating once you have at least one review."),
+      h("h3", { id: "website-embed-title" }, t("Website embed")),
+      h("p", { class: "muted" }, t("Add this line to your website. It links to HandHop and shows your live HandHop rating once you have at least one review.")),
       embedSnippet,
       h("div", { class: "actions" }, embedCopy),
       embedCopied);
     const loadReviewSettings = () => client.call("getCrewReviewSettings", wsId).then((row) => {
       paintReviewSettings(row);
-    }).catch((e) => { reviewsErr.textContent = (e && e.message) || "Couldn’t load review settings."; });
+    }).catch((e) => { reviewsErr.textContent = (e && e.message) || t("Couldn’t load review settings."); });
     googleSave.addEventListener("click", async () => {
       reviewsErr.textContent = "";
       googleSaved.hidden = true;
       if (googleSave.disabled) return;
       const raw = (googleUrlInput.value || "").trim();
-      if (raw && !googleReviewUrlOk(raw)) { reviewsErr.textContent = "Enter a valid Google review link."; return; }
-      busy(googleSave, true, "Saving…");
+      if (raw && !googleReviewUrlOk(raw)) { reviewsErr.textContent = t("Enter a valid Google review link."); return; }
+      busy(googleSave, true, t("Saving…"));
       try {
         const saved = await client.call("saveCrewReviewSettings", wsId, raw);
         paintReviewSettings(saved);
         googleSaved.hidden = false;
       } catch (e) {
-        reviewsErr.textContent = (e && e.message) || "Couldn’t save the review link.";
+        reviewsErr.textContent = (e && e.message) || t("Couldn’t save the review link.");
       }
-      busy(googleSave, false, "Save review link");
+      busy(googleSave, false, t("Save review link"));
     });
     embedCopy.addEventListener("click", () => {
       embedCopied.hidden = true;
       copyText(embedSnippet.value || "").then(() => { embedCopied.hidden = false; embedCopied.textContent = "Copied."; })
-        .catch(() => { embedCopied.hidden = false; embedCopied.textContent = "Copy wasn’t available. Select the snippet and copy it yourself."; });
+        .catch(() => { embedCopied.hidden = false; embedCopied.textContent = t("Copy wasn’t available. Select the snippet and copy it yourself."); });
     });
     loadReviewSettings();
 
@@ -1318,7 +1333,7 @@
   function setChimeOn(on) {
     try { localStorage.setItem(CHIME_KEY, on ? "on" : "off"); } catch (e) {}
   }
-  function chimeToggleLabel() { return isChimeOn() ? "Alert chime: On" : "Alert chime: Off"; }
+  function chimeToggleLabel() { return isChimeOn() ? t("Alert chime: On") : t("Alert chime: Off"); }
   function onChimeToggle() {
     setChimeOn(!isChimeOn());
     const btn = document.getElementById("alert-chime-toggle");
@@ -1361,9 +1376,9 @@
     el = h("div", { id: "incoming-alert", class: "incoming-alert", hidden: true, role: "status", "aria-live": "polite" },
       h("p", { class: "incoming-alert-text", id: "incoming-alert-text" }),
       h("div", { class: "incoming-alert-actions" },
-        h("button", { type: "button", class: "primary", id: "incoming-alert-view" }, "View & claim"),
+        h("button", { type: "button", class: "primary", id: "incoming-alert-view" }, t("View & claim")),
         h("button", { type: "button", id: "incoming-alert-chime", onclick: onChimeToggle }, chimeToggleLabel()),
-        h("button", { type: "button", class: "incoming-alert-dismiss", id: "incoming-alert-dismiss", "aria-label": "Dismiss" }, "×")));
+        h("button", { type: "button", class: "incoming-alert-dismiss", id: "incoming-alert-dismiss", "aria-label": t("Dismiss") }, "×")));
     document.body.appendChild(el);
     el.querySelector("#incoming-alert-view").addEventListener("click", () => {
       const id = el.dataset.requestId || "";
@@ -1380,9 +1395,9 @@
   }
   function showIncomingBanner(r) {
     const el = ensureIncomingBanner();
-    const title = (r && (r.title || r.category)) || "Job request";
+    const title = (r && (r.title || r.category)) || t("Job request");
     const place = (r && r.townOrZip) || "";
-    const line = "Incoming job request nearby: " + title + (place ? " · " + place : "") + " — claim first";
+    const line = t("Incoming job request nearby: {title}{place} — claim first", { title: title, place: place ? " · " + place : "" });
     const text = document.getElementById("incoming-alert-text");
     if (text) text.textContent = line;
     const chimeBtn = document.getElementById("incoming-alert-chime");
@@ -1446,9 +1461,9 @@
       lastRouteDay = today();
       const link = bootLink || takeLink(); bootLink = null; if (link) return await handleLink(link);
       if (!me) me = await client.me().catch((e) => { if (e && e.code === "network") return null; throw e; });
-      if (!me) { stopIncomingAlerts(); return viewLogin(client.needsSignIn ? "Please sign in again." : ""); }
+      if (!me) { stopIncomingAlerts(); return viewLogin(client.needsSignIn ? t("Please sign in again.") : ""); }
       if (me.mustSetPassword) return viewSetPassword("required");
-      if (!me.memberships.length) return show(h("h1", {}, "No workspace yet"), h("p", {}, "Ask your owner to add you. If you just signed up, open the newest email link, or create your login at HandHop."), h("p", {}, h("a", { class: "primary block", href: "https://handhop.klcautomation.net/join/" }, "Create your login")), h("button", { class: "link", onclick: () => signOut() }, "Sign out"));
+      if (!me.memberships.length) return show(h("h1", {}, t("No workspace yet")), h("p", {}, "Ask your owner to add you. If you just signed up, open the newest email link, or create your login at HandHop."), h("p", {}, h("a", { class: "primary block", href: "https://handhop.klcautomation.net/join/" }, "Create your login")), h("button", { class: "link", onclick: () => signOut() }, t("Sign out")));
       const saved = kv.get("hh-ws:" + me.id);
       const pick = me.memberships.find((m) => m.workspaceId === saved) || me.memberships[0];
       if (!ws || ws.id !== pick.workspaceId) { wsId = pick.workspaceId; ws = await client.call("workspace", wsId); }
@@ -1475,11 +1490,11 @@
       if (r === "requests") return await viewIncomingRequests();
       return viewNotFound();
     } catch (e) {
-      if (e && e.code === "unauthenticated") { me = null; return viewLogin("Please sign in again."); }
+      if (e && e.code === "unauthenticated") { me = null; return viewLogin(t("Please sign in again.")); }
       if (e && e.code === "network") return viewOffline();
       if (e && e.code === "payment_required") return viewPaywall(ws);
       if (e && e.code === "forbidden") return viewNotFound();
-      show(h("h1", { id: "error-screen" }, "Something went wrong"), h("p", {}, "Your saved changes are safe on this phone."), h("button", { class: "primary block", onclick: () => go("#/") }, "Go to today"));
+      show(h("h1", { id: "error-screen" }, t("Something went wrong")), h("p", {}, "Your saved changes are safe on this phone."), h("button", { class: "primary block", onclick: () => go("#/") }, "Go to today"));
     }
   }
 
@@ -1493,4 +1508,8 @@
   setInterval(async () => { const changed = await syncNow(); if (changed || today() !== lastRouteDay) { if (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) route(); } }, 30000);
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
   (async () => { if (B && B.ready) await B.ready; await syncNow(); route(); })();
+
+  if (window.HH_I18N && typeof window.HH_I18N.onChange === "function") {
+    window.HH_I18N.onChange(function () { route(); });
+  }
 })();

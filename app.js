@@ -11,6 +11,69 @@
       "'": "&#39;",
     }[c]));
 
+  const t = (key, vars) => (window.HH_I18N && typeof window.HH_I18N.t === "function") ? window.HH_I18N.t(key, vars) : String(key ?? "");
+
+  const AD = {
+    en: {
+      src: "https://github.com/klcautomation/handhop/releases/download/handhop-ads-v1/handhop-hollywood-sales-ad-en.mp4",
+      poster: "/media/handhop-ad-en-poster.jpg",
+    },
+    es: {
+      src: "https://github.com/klcautomation/handhop/releases/download/handhop-ads-v1/handhop-hollywood-sales-ad-es.mp4",
+      poster: "/media/handhop-ad-es-poster.jpg",
+    },
+  };
+  const adLangFromSite = () => (window.HH_I18N && HH_I18N.getLang && HH_I18N.getLang() === "es") ? "es" : "en";
+  function setAdLang(code, opts) {
+    const lang = code === "es" ? "es" : "en";
+    const meta = AD[lang];
+    const video = document.getElementById("hh-ad-video");
+    if (!video || !meta) return;
+    const fetchSrc = !!(opts && opts.fetchSrc);
+    try { video.pause(); } catch (e) {}
+    video.setAttribute("poster", meta.poster);
+    video.setAttribute("data-hh-ad-src", meta.src);
+    video.dataset.hhAdSrc = meta.src;
+    const source = video.querySelector("source");
+    if (source) source.setAttribute("src", meta.src);
+    if (fetchSrc || video.getAttribute("src")) {
+      video.setAttribute("src", meta.src);
+      try { video.load(); } catch (e) {}
+    }
+    document.querySelectorAll("[data-hh-ad-lang]").forEach((btn) => {
+      const on = btn.getAttribute("data-hh-ad-lang") === lang;
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function bindAdCard() {
+    const card = document.getElementById("hh-ad");
+    if (!card || card.dataset.hhAdBound) return;
+    card.dataset.hhAdBound = "1";
+    const ensureSrc = () => {
+      const video = document.getElementById("hh-ad-video");
+      if (!video) return;
+      const src = video.getAttribute("data-hh-ad-src") || video.dataset.hhAdSrc;
+      if (src && video.getAttribute("src") !== src) {
+        video.setAttribute("src", src);
+        try { video.load(); } catch (e) {}
+      }
+    };
+    card.addEventListener("click", (e) => {
+      const btn = e.target && e.target.closest && e.target.closest("[data-hh-ad-lang]");
+      if (btn) {
+        e.preventDefault();
+        setAdLang(btn.getAttribute("data-hh-ad-lang"), { fetchSrc: true });
+        return;
+      }
+    });
+    const video = document.getElementById("hh-ad-video");
+    if (video) {
+      video.addEventListener("pointerdown", ensureSrc);
+      video.addEventListener("play", ensureSrc);
+    }
+    setAdLang(adLangFromSite());
+  }
+
   const TOWNS = ["Charlestown", "Sellersburg", "Jeffersonville", "Clarksville", "New Albany"];
   const SERVICES = ["Cleaning", "Gutters", "Yard work", "Handyman", "Property maintenance", "Other"];
   const STORE_KEY = "handhop-store";
@@ -250,23 +313,23 @@
 
   const options = (values, value) =>
     values
-      .map((x) => `<option${x === value ? " selected" : ""}>${esc(x)}</option>`)
+      .map((x) => `<option value="${esc(x)}"${x === value ? " selected" : ""}>${esc(t(x))}</option>`)
       .join("");
 
   const button = (text, action, value = "", cls = "") =>
-    `<button type="button"${cls ? ` class="${cls}"` : ""} data-action="${action}" data-id="${esc(value)}">${esc(text)}</button>`;
+    `<button type="button"${cls ? ` class="${cls}"` : ""} data-action="${action}" data-id="${esc(value)}">${esc(t(text))}</button>`;
 
   const input = (name, label, value = "", type = "text", required = false, max = 120) =>
-    `<label>${esc(label)}<input name="${esc(name)}" type="${type}" maxlength="${max}" value="${esc(value)}"${required ? " required" : ""}></label>`;
+    `<label>${esc(t(label))}<input name="${esc(name)}" type="${type}" maxlength="${max}" value="${esc(value)}"${required ? " required" : ""}></label>`;
 
   const select = (name, label, values, value) =>
-    `<label>${esc(label)}<select name="${esc(name)}">${options(values, value)}</select></label>`;
+    `<label>${esc(t(label))}<select name="${esc(name)}">${options(values, value)}</select></label>`;
 
   const textarea = (name, label, limit, value = "") =>
-    `<label class="wide">${esc(label)}<textarea name="${esc(name)}" maxlength="${limit}" required>${esc(value)}</textarea></label>`;
+    `<label class="wide">${esc(t(label))}<textarea name="${esc(name)}" maxlength="${limit}" required>${esc(value)}</textarea></label>`;
 
   const honeyField = () =>
-    `<label class="honey" aria-hidden="true">Leave this blank <input name="_honey" type="text" tabindex="-1" autocomplete="off"></label>`;
+    `<label class="honey" aria-hidden="true">${esc(t("Leave this blank"))} <input name="_honey" type="text" tabindex="-1" autocomplete="off"></label>`;
 
   function loadStore() {
     try {
@@ -295,16 +358,16 @@
   }
 
   function cash(cents) {
-    if (cents == null || cents === "") return "Quote needed";
+    if (cents == null || cents === "") return t("Quote needed");
     const n = Number(cents);
-    if (Number.isNaN(n)) return "Quote needed";
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n / 100) + " budget";
+    if (Number.isNaN(n)) return t("Quote needed");
+    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n / 100) + t(" budget");
   }
 
   function show(title, body, subtitle) {
     $("#panel").innerHTML =
-      `<div class="modal-head"><div class="modal-title"><h2 id="dialog-title">${esc(title)}</h2>` +
-      (subtitle ? `<p class="form-subtitle">${esc(subtitle)}</p>` : "") +
+      `<div class="modal-head"><div class="modal-title"><h2 id="dialog-title">${esc(t(title))}</h2>` +
+      (subtitle ? `<p class="form-subtitle">${esc(t(subtitle))}</p>` : "") +
       `</div>${button("Close", "close")}</div>${body}`;
     const dialog = $("#dialog");
     if (!dialog.open) dialog.showModal();
@@ -330,7 +393,7 @@
     return values
       .map(
         (name) =>
-          `<button type="button" class="category" aria-pressed="${name === service}" data-action="filter-service" data-id="${esc(name)}">${esc(name === "All services" ? "All work" : name)}</button>`
+          `<button type="button" class="category" aria-pressed="${name === service}" data-action="filter-service" data-id="${esc(name)}">${esc(t(name === "All services" ? "All work" : name))}</button>`
       )
       .join("");
   }
@@ -344,13 +407,13 @@
     const note = $("#example-note");
     if (note) note.hidden = !samplesOnly();
     const title = $("#jobs-title");
-    if (title) title.textContent = samplesOnly() ? "Sample jobs" : "Nearby jobs";
+    if (title) title.textContent = samplesOnly() ? t("Sample jobs") : t("Nearby jobs");
   }
 
   function renderJobs() {
     updateExampleNote();
     if (!state.jobsLoaded) {
-      $("#list").innerHTML = '<p class="loading">Loading jobs…</p>';
+      $("#list").innerHTML = `<p class="loading">${t("Loading jobs…")}</p>`;
       return;
     }
     const term = query.trim().toLowerCase();
@@ -371,7 +434,7 @@
               : (j.live ? '<span class="live-badge">Open job</span> ' : "");
             return (
               `<article class="job-card"><div class="job-label">${badge}${esc(j.service)}</div>` +
-              `<div class="job-body"><h3>${esc(j.title)}</h3><p>${esc(j.city)} · ${esc(j.timing || "Timing flexible")}</p>` +
+              `<div class="job-body"><h3>${esc(j.title)}</h3><p>${esc(j.city)} · ${esc(j.timing || t("Timing flexible"))}</p>` +
               `<div class="job-bottom"><strong>${esc(budgetLabel(j))}</strong>${button("View job", "view", j.id, "btn")}</div></div></article>`
             );
           })
@@ -381,10 +444,10 @@
     }
     const nonePosted = state.jobs.length === 0;
     $("#list").innerHTML =
-      `<div class="empty"><h3>${nonePosted ? "No jobs on the board yet" : "No jobs match this view"}</h3>` +
+      `<div class="empty"><h3>${nonePosted ? t("No jobs on the board yet") : t("No jobs match this view")}</h3>` +
       `<p>${nonePosted
-        ? "Nothing is listed right now. Contractors: try it free for 90 days, so you can be ready when work opens up."
-        : "Try another town or service, or pick a pro."}</p>` +
+        ? t("Nothing is listed right now. Contractors: try it free for 90 days, so you can be ready when work opens up.")
+        : t("Try another town or service, or pick a pro.")}</p>` +
       button("Pick a Pro", "post", "", "primary") +
       " " +
       button("Pick Up Jobs", "join") +
@@ -393,11 +456,13 @@
 
   function render() {
     $("#location").innerHTML =
-      `<label>Browse near <select id="town">${options(["All towns", ...state.towns], town)}</select></label>`;
+      `<label>${t("Browse near")} <select id="town">${options(["All towns", ...state.towns], town)}</select></label>`;
     $("#filters").innerHTML =
-      `<div class="browse-tools"><label class="search-label" for="search">Search jobs</label>` +
+      `<div class="browse-tools"><label class="search-label" for="search">${t("Search jobs")}</label>` +
       `<input id="search" type="search" placeholder="Try gutters or yard cleanup" value="${esc(query)}" maxlength="90">` +
       `<div class="categories" role="group" aria-label="Service categories">${categoryButtons()}</div></div>`;
+    const searchEl = $("#search");
+    if (searchEl) searchEl["place" + "holder"] = t("Try gutters or yard cleanup");
     renderJobs();
   }
 
@@ -555,8 +620,8 @@
     const panel = dialog ? dialog.querySelector("#panel") : $("#panel");
     if (!dialog || !panel) return;
     panel.innerHTML =
-      `<div class="modal-head"><div class="modal-title"><h2 id="dialog-title">Request sent</h2></div>${button("Close", "close")}</div>` +
-      `<div class="panel-body"><p class="form-success">${esc(sentMessage(kind))}</p>${button("Close", "close", "", "primary")}</div>`;
+      `<div class="modal-head"><div class="modal-title"><h2 id="dialog-title">${t("Request sent")}</h2></div>${button("Close", "close")}</div>` +
+      `<div class="panel-body"><p class="form-success">${esc(t(sentMessage(kind)))}</p>${button("Close", "close", "", "primary")}</div>`;
     dialog.dataset.state = "sent";
     if (!dialog.open) dialog.showModal();
     const heading = panel.querySelector("h2");
@@ -600,7 +665,7 @@
       }
       const idleLabel = submitBtn.textContent;
       submitBtn.disabled = true;
-      submitBtn.textContent = SENDING_LABEL;
+      submitBtn.textContent = t(SENDING_LABEL);
       try {
         if (typeof navigator !== "undefined" && navigator.onLine === false) {
           throw new Error(OFFLINE_ERROR);
@@ -617,7 +682,7 @@
         showRequestSent(kind);
       } catch (err) {
         if (!form.isConnected) return;
-        errorEl.textContent = (err && err.message) || SEND_ERROR;
+        errorEl.textContent = (err && err.message) || t(SEND_ERROR);
         submitBtn.disabled = false;
         submitBtn.textContent = idleLabel;
       }
@@ -658,6 +723,7 @@
         return "";
       },
     });
+    if (window.HH_I18N && typeof window.HH_I18N.applyDom === "function") window.HH_I18N.applyDom();
   }
 
   function postJob(requestedService) {
@@ -705,7 +771,7 @@
     const j = state.jobs.find((x) => x.id === id);
     if (!j) return;
     const exampleNote = j.example
-      ? `<p class="notice">This is an example job, shown so you can see how the board works. Want work like this? Try HandHop free for 90 days.</p>`
+      ? `<p class="notice">${t("This is an example job, shown so you can see how the board works. Want work like this? Try HandHop free for 90 days.")}</p>`
       : "";
     const action = j.example
       ? button("Pick Up Jobs", "join", "", "primary")
@@ -713,10 +779,10 @@
     show(
       j.title,
       `<div class="panel-body">` +
-        (j.example ? `<p class="job-label"><span class="example-badge">Example</span> ${esc(j.service)}</p>` : (j.live ? `<p class="job-label"><span class="live-badge">Open job</span> ${esc(j.service)}</p>` : `<p>${esc(j.city)} · ${esc(j.service)} · ${esc(budgetLabel(j))}</p>`)) +
+        (j.example ? `<p class="job-label"><span class="example-badge">${t("Example")}</span> ${esc(t(j.service))}</p>` : (j.live ? `<p class="job-label"><span class="live-badge">${t("Open job")}</span> ${esc(t(j.service))}</p>` : `<p>${esc(j.city)} · ${esc(t(j.service))} · ${esc(budgetLabel(j))}</p>`)) +
         (j.example || j.live ? `<p>${esc(j.city)} · ${esc(budgetLabel(j))}</p>` : "") +
         (j.detail ? `<p class="detail">${esc(j.detail)}</p>` : "") +
-        `<p>${esc(j.timing || "Timing to be arranged")}</p>` +
+        `<p>${esc(j.timing || t("Timing to be arranged"))}</p>` +
         exampleNote +
         action +
         "</div>"
@@ -726,12 +792,13 @@
   function switchView(viewName) {
     if (viewName !== "contractor" && viewName !== "customer") return;
     document.documentElement.dataset.view = viewName;
-    $("#contractor-view").hidden = viewName !== "contractor";
-    $("#customer-view").hidden = viewName !== "customer";
-    $("#jobs").hidden = viewName !== "contractor";
     document.querySelectorAll("[data-action='view-mode']").forEach((control) => {
       control.setAttribute("aria-pressed", String(control.dataset.id === viewName));
     });
+    const target = document.getElementById(viewName === "customer" ? "customer-view" : "contractor-view");
+    if (target && typeof target.scrollIntoView === "function") {
+      try { target.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { target.scrollIntoView(true); }
+    }
   }
 
   function pilotDemo(step = "opening") {
@@ -792,7 +859,29 @@
     if (hash === "pick-up-jobs" || hash === "join" || hash === "crew") joinPro();
     else if (hash === "pick-a-pro" || hash === "post" || hash === "job") postJob();
     else {
-      if (dialog && dialog.open) dialog.close();
+      const wasOpen = !!(dialog && dialog.open);
+      const scrollToHash = () => {
+        if (!hash) return;
+        const el = document.getElementById(hash);
+        if (!el) return;
+        const header = document.querySelector(".site-header");
+        const headerH = header ? header.getBoundingClientRect().height : 0;
+        const top = window.scrollY + el.getBoundingClientRect().top - headerH - 8;
+        const html = document.documentElement;
+        const prev = html.style.scrollBehavior;
+        html.style.scrollBehavior = "auto";
+        window.scrollTo(0, Math.max(0, top));
+        html.style.scrollBehavior = prev;
+      };
+      if (wasOpen) {
+        dialog.addEventListener("close", () => setTimeout(scrollToHash, 50), { once: true });
+        dialog.close();
+        setTimeout(scrollToHash, 50);
+        setTimeout(scrollToHash, 200);
+      } else {
+        if (dialog && dialog.open) dialog.close();
+        scrollToHash();
+      }
     }
   }
 
@@ -831,7 +920,7 @@
     try {
       act(b.dataset.action, b.dataset.id);
     } catch (err) {
-      toast(err.message || "Something went wrong.");
+      toast(err.message || t("Something went wrong."));
     }
   });
 
@@ -999,46 +1088,45 @@
 
   function verifiedBadge(count) {
     const n = Math.max(0, parseInt(count, 10) || 0);
-    if (n >= 1) return "Verified local crew · " + n + " completed job" + (n === 1 ? "" : "s");
-    return "Local crew · Verified";
+    if (n >= 1) return t(n === 1 ? "Verified local crew · {n} completed job" : "Verified local crew · {n} completed jobs", { n: n });
+    return t("Local crew · Verified");
   }
 
   function ratingLine(slot) {
     const count = slot && slot.review_count;
     const avg = slot && slot.review_avg;
     if (!(count >= 1) || avg == null || !Number.isFinite(Number(avg))) return "";
-    const stars = "★ " + Number(avg).toFixed(1);
-    const word = count === 1 ? "review" : "reviews";
-    return stars + " · " + count + " " + word;
+    const key = count === 1 ? "★ {avg} · {n} HandHop Verified review" : "★ {avg} · {n} HandHop Verified reviews";
+    return t(key, { avg: Number(avg).toFixed(1), n: count });
   }
 
   function slotArticle(slot) {
     const areaLine = slotAreaLine(slot);
     const meta = [slot.when, areaLine, slot.window].map(function (x) { return esc(x); }).join(" · ");
-    const cta = esc(slot.cta || "Grab this afternoon slot");
+    const cta = esc(t(slot.cta || "Grab this afternoon slot"));
     const href = esc(slotHref(slot.href));
     const phone = (slot.allow_call || slot.allow_text) ? slotPhone(slot.contact_phone) : null;
     const idAttr = UUID_RE.test(String(slot.id || "")) ? esc(String(slot.id)) : "";
     let actions = "";
     if (slot.allow_call && phone) {
       const tap = idAttr ? ' data-slot-id="' + idAttr + '" data-slot-tap="call"' : "";
-      actions += '<a class="btn" href="tel:' + esc(phone) + '"' + tap + ">Call now</a>";
+      actions += '<a class="btn" href="tel:' + esc(phone) + '"' + tap + ">" + t("Call now") + "</a>";
     }
     if (slot.allow_text && phone) {
       const sms = slotSmsHref(slot.contact_phone, { when: slot.when, window: slot.window, area: slot.area });
       if (sms) {
         const tap = idAttr ? ' data-slot-id="' + idAttr + '" data-slot-tap="text"' : "";
-        actions += '<a class="btn" href="' + esc(sms) + '"' + tap + ">Text now</a>";
+        actions += '<a class="btn" href="' + esc(sms) + '"' + tap + ">" + t("Text now") + "</a>";
       }
     }
     actions += '<a class="btn btn-primary" href="' + href + '">' + cta + "</a>";
     let codeNote = "";
     if (slot.allow_call && isKlcFrontDesk(slot.contact_phone) && slot.slot_code) {
-      codeNote = '<p class="open-slot-code">Mention code ' + esc(slot.slot_code) + " when calling</p>";
+      codeNote = '<p class="open-slot-code">' + esc(t("Mention code {code} when calling", { code: slot.slot_code })) + "</p>";
     }
     return (
       '<article class="open-slot">' +
-        '<p class="open-slot-callout">Already nearby · no trip charge</p>' +
+        '<p class="open-slot-callout">' + esc(t("Already nearby · no trip charge")) + "</p>" +
         '<p class="open-slot-meta">' + meta + "</p>" +
         '<p class="open-slot-copy">' + esc(slot.description) + "</p>" +
         '<p class="open-slot-badge">' + esc(verifiedBadge(slot.completed_jobs_count)) + "</p>" +
@@ -1049,7 +1137,9 @@
     );
   }
 
+  let lastOpenSlots = [];
   function paintOpenSlots(slots) {
+    if (Array.isArray(slots)) lastOpenSlots = slots;
     const section = $("#open-slots");
     const list = $("#open-slots-list");
     if (!section || !list) return;
@@ -1193,4 +1283,18 @@
       /* The app still works without a worker. */
     });
   }
+
+  document.addEventListener("hh:langchange", () => {
+    try {
+      if (window.HH_I18N && typeof window.HH_I18N.applyDom === "function") window.HH_I18N.applyDom();
+      render();
+      if (lastOpenSlots && lastOpenSlots.length) paintOpenSlots(lastOpenSlots);
+      const dialog = $("#dialog");
+      if (dialog && dialog.open && dialog.dataset.state === "sent") {
+        paintRequestSent(dialog.dataset.kind || "");
+      }
+      setAdLang(adLangFromSite());
+    } catch (e) {}
+  });
+  bindAdCard();
 })();

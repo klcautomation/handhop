@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main" data-i18n="Skip to content">Skip to content</a>
 
   <header class="site-header">
     <div class="header-inner">
@@ -32,17 +32,25 @@
         <img class="brand-mark" src="/images/logo.png" width="40" height="40" alt="">
         <span class="brand-text">HandHop <small>by KLC</small></span>
       </a>
-      <div class="header-actions">
-        <a class="btn btn-quiet" href="/#pick-up-jobs">Pick Up Jobs</a>
-        <a class="btn" href="/#pick-a-pro">Pick a Pro</a>
+      <div class="header-tools">
+        <div class="lang-toggle" data-hh-lang-toggle role="group" aria-label="Language">
+          <button type="button" data-hh-lang="en" aria-pressed="true">EN</button>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <button type="button" data-hh-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <div class="header-actions">
+        <a class="btn btn-quiet" href="/#pick-up-jobs" data-i18n="Pick Up Jobs">Pick Up Jobs</a>
+        <a class="btn" href="/#pick-a-pro" data-i18n="Pick a Pro">Pick a Pro</a>
+      </div>
       </div>
     </div>
   </header>
 
   <main id="main" class="page">
     <div class="page-body">
-      <h1>Privacy policy</h1>
-      <p class="updated">Last updated November 30, 2026</p>
+      <aside class="legal-lang-note" data-i18n-show="es" data-i18n="This official legal page stays in English. You can use the rest of HandHop in Spanish with the EN | ES control." hidden></aside>
+      <h1 data-i18n="Privacy policy">Privacy policy</h1>
+      <p class="updated" data-i18n="Last updated November 30, 2026">Last updated November 30, 2026</p>
       <p>HandHop is a local job board run by KLC Automation LLC. This page explains what we collect when you use HandHop, why, and who helps us handle it.</p>
 
       <h2>What we collect</h2>
@@ -93,9 +101,10 @@
   </main>
 
   <footer class="site-footer">
-    <p>HandHop by KLC. A Southern Indiana job board for crews and for people who need a hand around the house.</p>
-    <p class="footer-contact">Questions? Email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
-    <p class="footer-links"><a href="/privacy/">Privacy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
+    <p data-i18n="HandHop by KLC. A Southern Indiana job board for crews and for people who need a hand around the house.">HandHop by KLC. A Southern Indiana job board for crews and for people who need a hand around the house.</p>
+    <p class="footer-contact"><span data-i18n="Questions? Email">Questions? Email</span> <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
+    <p class="footer-links"><a href="/privacy/" data-i18n="Privacy">Privacy</a><span aria-hidden="true"> · </span><a href="/terms/" data-i18n="Terms">Terms</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
   </footer>
+  <script src="/i18n.js" defer></script>
 </body>
 </html>

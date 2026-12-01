@@ -1,6 +1,8 @@
 (() => {
   "use strict";
 
+  const t = (key, vars) => (window.HH_I18N && typeof window.HH_I18N.t === "function") ? window.HH_I18N.t(key, vars) : String(key ?? "");
+
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const SUBMIT_TIMEOUT_MS = 30000;
@@ -32,7 +34,7 @@
     const m = String(date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (!m) return "";
     return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0)
-      .toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+      .toLocaleDateString((window.HH_I18N && HH_I18N.getLang && HH_I18N.getLang() === "es") ? "es-US" : "en-US", { weekday: "short", month: "short", day: "numeric" });
   }
 
   function slotFromRow(row) {
@@ -56,7 +58,7 @@
     }
     const line = [slot.when, slot.area, slot.window].filter(Boolean).join(" · ");
     banner.hidden = false;
-    banner.innerHTML = "<p>Requesting open slot" + (line ? ": <strong>" + escapeHtml(line) + "</strong>" : ".") + "</p>";
+    banner.innerHTML = "<p>" + escapeHtml(t("Requesting open slot")) + (line ? ": <strong>" + escapeHtml(line) + "</strong>" : ".") + "</p>";
   }
 
   function escapeHtml(x) {
@@ -168,7 +170,7 @@
     success.hidden = false;
     if (id && refEl) {
       refEl.hidden = false;
-      refEl.textContent = "Reference: " + id;
+      refEl.textContent = t("Reference: {id}", { id: id });
     }
     const actions = document.getElementById("status-link-actions");
     const view = document.getElementById("view-status");
@@ -184,7 +186,7 @@
           if (!tok) return;
           const label = copyBtn.textContent;
           copyText(statusUrl(tok)).then(function (ok) {
-            copyBtn.textContent = ok ? "Copied!" : "Copy status link";
+            copyBtn.textContent = ok ? t("Copied!") : t("Copy status link");
             window.setTimeout(function () { copyBtn.textContent = label; }, 1600);
           });
         });
@@ -206,22 +208,24 @@
 
   function receiptMessage(status) {
     if (status === "pending_review" || status === "approved") {
-      return "Request received — waiting on 1 local crew to claim";
+      return t("Request received — waiting on 1 local crew to claim");
     }
-    if (status === "claimed") return "Claimed by a local crew — expect a message shortly";
-    if (status === "completed") return "Job completed";
-    if (status === "closed") return "This request is closed.";
-    return "Request received.";
+    if (status === "claimed") return t("Claimed by a local crew — expect a message shortly");
+    if (status === "completed") return t("Job completed");
+    if (status === "closed") return t("This request is closed.");
+    return t("Request received.");
   }
 
   function formatStamp(ts) {
     if (!ts) return "";
     const d = new Date(ts);
     if (isNaN(d.getTime())) return "";
-    return d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    return d.toLocaleString((window.HH_I18N && HH_I18N.getLang && HH_I18N.getLang() === "es") ? "es-US" : "en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   }
 
+  let lastReceiptRow = undefined;
   function paintReceipt(row) {
+    lastReceiptRow = row;
     const badge = document.getElementById("status-badge");
     const heading = document.getElementById("status-heading");
     const msg = document.getElementById("status-message");
@@ -235,13 +239,13 @@
     if (badge) {
       badge.hidden = false;
       badge.className = "status-badge is-" + kind;
-      badge.textContent = kind === "waiting" ? "Waiting" : (kind === "claimed" ? "Claimed" : (kind === "completed" ? "Completed" : (kind === "closed" ? "Closed" : "Status")));
+      badge.textContent = t(kind === "waiting" ? "Waiting" : (kind === "claimed" ? "Claimed" : (kind === "completed" ? "Completed" : (kind === "closed" ? "Closed" : "Status"))));
     }
-    if (heading) heading.textContent = kind === "claimed" ? "Your request was claimed" : (kind === "completed" ? "Job completed" : (kind === "closed" ? "Request closed" : "Request received"));
+    if (heading) heading.textContent = t(kind === "claimed" ? "Your request was claimed" : (kind === "completed" ? "Job completed" : (kind === "closed" ? "Request closed" : "Request received")));
     if (msg) msg.textContent = receiptMessage(status);
     if (summary) {
       const bits = [
-        ["Job", [row && row.title, row && row.category].filter(Boolean).join(" · ")],
+        ["Job", [row && row.title, row && row.category ? t(row.category) : ""].filter(Boolean).join(" · ")],
         ["Town or ZIP", row && row.town_or_zip],
         ["When", row && row.timing],
         ["Claimed", (status === "claimed" || status === "completed") ? formatStamp(row && row.claimed_at) : ""],
@@ -249,7 +253,7 @@
       ].filter(function (pair) { return pair[1]; });
       summary.hidden = bits.length === 0;
       summary.innerHTML = bits.map(function (pair) {
-        return "<div><dt>" + escapeHtml(pair[0]) + "</dt><dd>" + escapeHtml(pair[1]) + "</dd></div>";
+        return "<div><dt>" + escapeHtml(t(pair[0])) + "</dt><dd>" + escapeHtml(pair[1]) + "</dd></div>";
       }).join("");
     }
     if (trust) trust.hidden = kind === "closed";
@@ -257,15 +261,16 @@
   }
 
   function paintReceiptUnknown() {
+    lastReceiptRow = null;
     const badge = document.getElementById("status-badge");
     const heading = document.getElementById("status-heading");
     const msg = document.getElementById("status-message");
     const summary = document.getElementById("status-summary");
     const trust = document.getElementById("status-trust");
     const refresh = document.getElementById("status-refresh");
-    if (badge) { badge.className = "status-badge is-unknown"; badge.textContent = "Not found"; }
-    if (heading) heading.textContent = "We couldn’t find that request";
-    if (msg) msg.innerHTML = 'That status link isn’t valid. You can <a href="/post-a-job/">post a job</a> any time.';
+    if (badge) { badge.className = "status-badge is-unknown"; badge.textContent = t("Not found"); }
+    if (heading) heading.textContent = t("We couldn’t find that request");
+    if (msg) msg.innerHTML = t("That status link isn’t valid. You can <a href=\"/post-a-job/\">post a job</a> any time.");
     if (summary) { summary.hidden = true; summary.innerHTML = ""; }
     if (trust) trust.hidden = true;
     if (refresh) refresh.hidden = true;
@@ -371,9 +376,9 @@
       const copied = document.getElementById("review-copied");
       if (!text) return;
       copyText(text).then(function () {
-        if (copied) { copied.hidden = false; copied.textContent = "Copied."; }
+        if (copied) { copied.hidden = false; copied.textContent = t("Copied."); }
       }).catch(function () {
-        if (copied) { copied.hidden = false; copied.textContent = "Copy wasn’t available. Select the comment and copy it yourself."; }
+        if (copied) { copied.hidden = false; copied.textContent = t("Copy wasn’t available. Select the comment and copy it yourself."); }
       });
     });
   }
@@ -396,16 +401,15 @@
     const out = document.getElementById("review-comment-out");
     const share = document.getElementById("review-share");
     const copyBtn = document.getElementById("review-copy");
-    const gLink = document.getElementById("review-google");
     const copied = document.getElementById("review-copied");
     if (!box) return;
     box.hidden = false;
     if (form) form.hidden = true;
     if (rec) rec.hidden = false;
-    if (heading) heading.textContent = "Thanks for reviewing your local crew.";
+    if (heading) heading.textContent = t("Thanks for reviewing your local crew on HandHop.");
     if (stars) {
       stars.textContent = starLabel(rating);
-      stars.setAttribute("aria-label", rating + (rating === 1 ? " star" : " stars"));
+      stars.setAttribute("aria-label", t(rating === 1 ? "{n} star" : "{n} stars", { n: rating }));
     }
     const cmt = (comment || "").trim();
     if (out) {
@@ -413,23 +417,11 @@
       out.textContent = cmt;
     }
     if (copied) copied.hidden = true;
-    const href = googleReviewUrlOk(googleUrl);
     if (copyBtn) {
       copyBtn.hidden = !cmt;
       copyBtn.setAttribute("data-comment", cmt);
     }
-    if (gLink) {
-      if (href) {
-        gLink.hidden = false;
-        gLink.setAttribute("href", href);
-        gLink.setAttribute("target", "_blank");
-        gLink.setAttribute("rel", "noopener noreferrer");
-      } else {
-        gLink.hidden = true;
-        gLink.removeAttribute("href");
-      }
-    }
-    if (share) share.hidden = !cmt && !href;
+    if (share) share.hidden = !cmt;
     bindReviewShare();
   }
 
@@ -465,11 +457,11 @@
       const commentEl = document.getElementById("review-comment");
       if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
       if (!(chosen >= 1 && chosen <= 5)) {
-        if (errEl) { errEl.hidden = false; errEl.textContent = "Please choose a rating from 1 to 5 stars."; }
+        if (errEl) { errEl.hidden = false; errEl.textContent = t("Please choose a rating from 1 to 5 stars."); }
         return;
       }
       const comment = commentEl ? commentEl.value.trim() : "";
-      if (submit) { submit.disabled = true; submit.textContent = "Sending…"; }
+      if (submit) { submit.disabled = true; submit.textContent = t("Sending…"); }
       fetch(cfg.url + "/rest/v1/rpc/hh_submit_job_review", {
         method: "POST",
         cache: "no-cache",
@@ -480,7 +472,7 @@
           let data = null;
           try { data = txt ? JSON.parse(txt) : null; } catch (err) { data = null; }
           if (!res.ok) {
-            const msg = (data && (data.message || data.error || data.hint)) || "Review could not be sent.";
+            const msg = (data && (data.message || data.error || data.hint)) || t("Review could not be sent.");
             throw new Error(msg);
           }
           return data;
@@ -496,10 +488,10 @@
         }
         if (errEl) {
           errEl.hidden = false;
-          errEl.textContent = msg || "Review could not be sent.";
+          errEl.textContent = msg || t("Review could not be sent.");
         }
       }).finally(function () {
-        if (submit) { submit.disabled = false; submit.textContent = "Submit review"; }
+        if (submit) { submit.disabled = false; submit.textContent = t("Submit review"); }
       });
     });
   }
@@ -533,11 +525,11 @@
       refresh.dataset.bound = "1";
       refresh.addEventListener("click", function () {
         refresh.disabled = true;
-        refresh.textContent = "Refreshing…";
+        refresh.textContent = t("Refreshing…");
         readPublicSupabase()
           .then(function (cfg) { return loadReceipt(token, cfg); })
           .catch(function () { paintReceiptUnknown(); })
-          .finally(function () { refresh.disabled = false; refresh.textContent = "Refresh status"; });
+          .finally(function () { refresh.disabled = false; refresh.textContent = t("Refresh status"); });
       });
     }
     readPublicSupabase()
@@ -609,7 +601,7 @@
     const existing = Array.prototype.slice.call(row.querySelectorAll('[data-chip="job"]'));
     promoted.slice().reverse().forEach(function (chip) {
       let btn = existing.find(function (el) {
-        return el.getAttribute("data-title") === chip.title || el.textContent.trim() === chip.label;
+        return el.getAttribute("data-title") === chip.title || el.getAttribute("data-category") === chip.category && el.getAttribute("data-title") === chip.title;
       });
       if (!btn) {
         btn = document.createElement("button");
@@ -619,7 +611,10 @@
         btn.setAttribute("data-category", chip.category);
         btn.setAttribute("data-title", chip.title);
         btn.setAttribute("data-weather-chip", "1");
-        btn.textContent = chip.label;
+        btn.setAttribute("data-i18n", chip.label);
+        btn.textContent = t(chip.label);
+      } else {
+        btn.textContent = t(btn.getAttribute("data-i18n") || btn.getAttribute("data-title") || chip.label);
       }
       row.insertBefore(btn, row.firstChild);
     });
@@ -694,7 +689,7 @@
       if (!file) { clearPhoto(); return; }
       if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
         clearPhoto();
-        showError("Please choose a JPEG, PNG, or WebP photo.");
+        showError(t("Please choose a JPEG, PNG, or WebP photo."));
         return;
       }
       clearError();
@@ -720,7 +715,7 @@
       if (!file) return resolve(null);
       const type = file.type || "";
       if (!/^image\/(jpeg|png|webp)$/.test(type)) {
-        return reject(new Error("Please choose a JPEG, PNG, or WebP photo."));
+        return reject(new Error(t("Please choose a JPEG, PNG, or WebP photo.")));
       }
       const url = URL.createObjectURL(file);
       const img = new Image();
@@ -737,7 +732,7 @@
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext("2d");
-        if (!ctx) { URL.revokeObjectURL(url); return reject(new Error("That photo could not be read.")); }
+        if (!ctx) { URL.revokeObjectURL(url); return reject(new Error(t("That photo could not be read."))); }
         ctx.drawImage(img, 0, 0, w, h);
         URL.revokeObjectURL(url);
         const outType = type === "image/png" ? "image/png" : (type === "image/webp" ? "image/webp" : "image/jpeg");
@@ -746,19 +741,19 @@
         const tryQ = function (i) {
           const q = outType === "image/png" ? undefined : qualities[Math.min(i, qualities.length - 1)];
           canvas.toBlob(function (blob) {
-            if (!blob) return reject(new Error("That photo could not be read."));
+            if (!blob) return reject(new Error(t("That photo could not be read.")));
             if (blob.size > PHOTO_MAX_BYTES && outType !== "image/png" && i < qualities.length - 1) {
               return tryQ(i + 1);
             }
             if (blob.size > PHOTO_MAX_BYTES) {
-              return reject(new Error("That photo is too large. Try a smaller one."));
+              return reject(new Error(t("That photo is too large. Try a smaller one.")));
             }
             resolve({ blob: blob, ext: ext, type: outType });
           }, outType, q);
         };
         tryQ(0);
       };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("That photo could not be read.")); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error(t("That photo could not be read."))); };
       img.src = url;
     });
   }
@@ -776,7 +771,7 @@
       },
       body: packed.blob
     }).then(function (res) {
-      if (!res || !res.ok) throw new Error("We couldn’t attach that photo. Try again, or send the request without a photo.");
+      if (!res || !res.ok) throw new Error(t("We couldn’t attach that photo. Try again, or send the request without a photo."));
       return path;
     });
   }
@@ -796,19 +791,19 @@
     const budget = (form.budget.value || "").trim();
     const description = (form.description.value || "").trim();
     if (!name || !email || !city || !jobType || !description) {
-      showError("Please fill in every required field, including email.");
+      showError(t("Please fill in every required field, including email."));
       if (!email) form.email.focus();
       return;
     }
     if (!EMAIL_RE.test(email)) {
-      showError("Enter a valid email address.");
+      showError(t("Enter a valid email address."));
       form.email.focus();
       return;
     }
     if (phone) {
       const digits = phone.replace(/\D/g, "");
       if (!(/^\d{10}$/.test(digits) || /^1\d{10}$/.test(digits))) {
-        showError("Enter a valid U.S. phone number.");
+        showError(t("Enter a valid U.S. phone number."));
         form.phone.focus();
         return;
       }
@@ -816,7 +811,7 @@
     const loadedAt = Number(form.dataset.loadedAt || 0);
     const dwell = loadedAt ? (Date.now() - loadedAt) : 0;
     if (dwell < 2000) {
-      showError("That went a little too fast. Please wait a second and send it again.");
+      showError(t("That went a little too fast. Please wait a second and send it again."));
       return;
     }
     if (honey) {
@@ -828,7 +823,7 @@
       return;
     }
     submit.disabled = true;
-    submit.textContent = "Sending…";
+    submit.textContent = t("Sending…");
     const photoFile = photoInput && photoInput.files && photoInput.files[0] ? photoInput.files[0] : null;
     const controller = "AbortController" in window ? new AbortController() : null;
     const timer = window.setTimeout(function () { if (controller) controller.abort(); }, SUBMIT_TIMEOUT_MS);
@@ -861,7 +856,7 @@
       }))
       .then((res) => {
         if (!res || !res.ok) return res && res.json().catch(function () { return {}; }).then(function (j) {
-          const msg = (j && (j.message || j.error)) || "We couldn’t send that just now. Please try again in a minute.";
+          const msg = (j && (j.message || j.error)) || t("We couldn’t send that just now. Please try again in a minute.");
           throw new Error(msg);
         });
         return res.json();
@@ -874,11 +869,11 @@
       })
       .catch((e) => {
         const msg = (e && e.name === "AbortError")
-          ? "We couldn’t send that just now. Please try again in a minute."
-          : ((e && e.message) || "We couldn’t send that just now. Please try again in a minute.");
+          ? t("We couldn’t send that just now. Please try again in a minute.")
+          : ((e && e.message) || t("We couldn’t send that just now. Please try again in a minute."));
         showError(msg);
         submit.disabled = false;
-        submit.textContent = "Send request";
+        submit.textContent = t("Send request");
       })
       .finally(function () {
         window.clearTimeout(timer);
@@ -898,4 +893,25 @@
       applyWeatherChips(wx);
     }).catch(function () {});
   }
+
+  document.addEventListener("hh:langchange", function () {
+    if (window.HH_I18N && typeof window.HH_I18N.applyDom === "function") window.HH_I18N.applyDom();
+    document.querySelectorAll('[data-chip="job"]').forEach(function (btn) {
+      const key = btn.getAttribute("data-i18n") || btn.getAttribute("data-title") || btn.textContent;
+      btn.textContent = t(key);
+    });
+    if (lastReceiptRow) paintReceipt(lastReceiptRow);
+    else if (lastReceiptRow === null) paintReceiptUnknown();
+    const copyBtn = document.getElementById("copy-status-link");
+    if (copyBtn && copyBtn.textContent) copyBtn.textContent = t("Copy status link");
+    const submitBtn = document.getElementById("submit");
+    if (submitBtn && form && !form.hidden && !submitBtn.disabled) submitBtn.textContent = t("Send request");
+    const reviewSubmit = document.getElementById("review-submit");
+    if (reviewSubmit && !reviewSubmit.disabled) reviewSubmit.textContent = t("Submit review");
+    const refresh = document.getElementById("status-refresh");
+    if (refresh && !refresh.disabled) refresh.textContent = t("Refresh status");
+    if (window.HandHopWeather && typeof window.HandHopWeather.load === "function") {
+      window.HandHopWeather.load().then(function (wx) { applyWeatherChips(wx); }).catch(function () {});
+    }
+  });
 })();

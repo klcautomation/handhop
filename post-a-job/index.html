@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main" data-i18n="Skip to content">Skip to content</a>
 
   <header class="site-header">
     <div class="header-inner">
@@ -35,16 +35,23 @@
         <img class="brand-mark" src="/images/logo.png" width="40" height="40" alt="">
         <span class="brand-text">HandHop <small>by KLC</small></span>
       </a>
-      <div class="header-actions">
-        <a class="btn btn-quiet" href="/">Back to HandHop</a>
+      <div class="header-tools">
+        <div class="lang-toggle" data-hh-lang-toggle role="group" aria-label="Language">
+          <button type="button" data-hh-lang="en" aria-pressed="true">EN</button>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <button type="button" data-hh-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <div class="header-actions">
+        <a class="btn btn-quiet" href="/" data-i18n="Back to HandHop">Back to HandHop</a>
+      </div>
       </div>
     </div>
   </header>
 
   <main id="main" class="page">
     <div class="page-body">
-      <h1>Post a Job</h1>
-      <p class="lead">Tell crews nearby what you need. Homeowners stay free. We review requests before they appear on the board.</p>
+      <h1 data-i18n="Post a Job">Post a Job</h1>
+      <p class="lead" data-i18n="Tell crews nearby what you need. Homeowners stay free. We review requests before they appear on the board.">Tell crews nearby what you need. Homeowners stay free. We review requests before they appear on the board.</p>
 
       <aside id="weather-banner" class="weather-banner" data-weather-banner hidden aria-live="polite"></aside>
 
@@ -52,78 +59,78 @@
 
       <form class="job-form" id="job-form" novalidate>
         <p>
-          <label for="name">Name <span class="req" aria-hidden="true">*</span></label>
+          <label for="name"><span data-i18n="Name">Name</span> <span class="req" aria-hidden="true">*</span></label>
           <input id="name" name="name" type="text" autocomplete="name" required maxlength="120">
         </p>
         <p>
-          <label for="email">Email <span class="req" aria-hidden="true">*</span></label>
+          <label for="email"><span data-i18n="Email">Email</span> <span class="req" aria-hidden="true">*</span></label>
           <input id="email" name="email" type="email" autocomplete="email" required maxlength="120">
         </p>
         <p>
-          <label for="phone">Phone</label>
+          <label for="phone" data-i18n="Phone">Phone</label>
           <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40">
         </p>
         <p>
-          <label for="street">Street address <span class="optional">(kept private)</span></label>
+          <label for="street"><span data-i18n="Street address">Street address</span> <span class="optional" data-i18n="(kept private)">(kept private)</span></label>
           <input id="street" name="street" type="text" autocomplete="street-address" maxlength="160">
         </p>
         <p>
-          <label for="city">Town or ZIP <span class="req" aria-hidden="true">*</span></label>
+          <label for="city"><span data-i18n="Town or ZIP">Town or ZIP</span> <span class="req" aria-hidden="true">*</span></label>
           <input id="city" name="city" type="text" autocomplete="address-level2" required maxlength="80">
         </p>
         <fieldset class="quick-picks" id="job-chips">
-          <legend>Job type</legend>
-          <div class="chips" role="group" aria-label="Job type">
-            <button type="button" class="chip" data-chip="job" data-category="Gutters" data-title="Gutter cleaning">Gutter cleaning</button>
-            <button type="button" class="chip" data-chip="job" data-category="Yard work" data-title="Yard cleanup">Yard cleanup</button>
-            <button type="button" class="chip" data-chip="job" data-category="Handyman" data-title="Handyman fix">Handyman fix</button>
-            <button type="button" class="chip" data-chip="job" data-category="Haul away" data-title="Haul away">Haul away</button>
-            <button type="button" class="chip" data-chip="job" data-category="Cleaning" data-title="Cleaning">Cleaning</button>
+          <legend data-i18n="Job type">Job type</legend>
+          <div class="chips" role="group" aria-label="Job type" data-i18n-aria="Job type">
+            <button type="button" class="chip" data-chip="job" data-category="Gutters" data-title="Gutter cleaning" data-i18n="Gutter cleaning">Gutter cleaning</button>
+            <button type="button" class="chip" data-chip="job" data-category="Yard work" data-title="Yard cleanup" data-i18n="Yard cleanup">Yard cleanup</button>
+            <button type="button" class="chip" data-chip="job" data-category="Handyman" data-title="Handyman fix" data-i18n="Handyman fix">Handyman fix</button>
+            <button type="button" class="chip" data-chip="job" data-category="Haul away" data-title="Haul away" data-i18n="Haul away">Haul away</button>
+            <button type="button" class="chip" data-chip="job" data-category="Cleaning" data-title="Cleaning" data-i18n="Cleaning">Cleaning</button>
           </div>
         </fieldset>
         <p>
-          <label for="jobType">Job type <span class="req" aria-hidden="true">*</span></label>
+          <label for="jobType"><span data-i18n="Job type">Job type</span> <span class="req" aria-hidden="true">*</span></label>
           <select id="jobType" name="jobType" required>
-            <option value="">Choose one</option>
-            <option value="Cleaning">Cleaning</option>
-            <option value="Gutters">Gutters</option>
-            <option value="Yard work">Yard work</option>
-            <option value="Handyman">Handyman</option>
-            <option value="Haul away">Haul away</option>
-            <option value="Property maintenance">Property maintenance</option>
-            <option value="Other">Other</option>
+            <option value="" data-i18n="Choose one">Choose one</option>
+            <option value="Cleaning" data-i18n="Cleaning">Cleaning</option>
+            <option value="Gutters" data-i18n="Gutters">Gutters</option>
+            <option value="Yard work" data-i18n="Yard work">Yard work</option>
+            <option value="Handyman" data-i18n="Handyman">Handyman</option>
+            <option value="Haul away" data-i18n="Haul away">Haul away</option>
+            <option value="Property maintenance" data-i18n="Property maintenance">Property maintenance</option>
+            <option value="Other" data-i18n="Other">Other</option>
           </select>
         </p>
         <p>
-          <label for="title">Short title <span class="optional">(optional)</span></label>
+          <label for="title"><span data-i18n="Short title">Short title</span> <span class="optional" data-i18n="(optional)">(optional)</span></label>
           <input id="title" name="title" type="text" maxlength="90">
         </p>
         <fieldset class="quick-picks" id="timing-chips">
-          <legend>When do you need this?</legend>
-          <div class="chips" role="group" aria-label="When do you need this?">
-            <button type="button" class="chip" data-chip="timing" data-timing="Today">Today</button>
-            <button type="button" class="chip" data-chip="timing" data-timing="This week">This week</button>
-            <button type="button" class="chip" data-chip="timing" data-timing="Flexible">Flexible</button>
+          <legend data-i18n="When do you need this?">When do you need this?</legend>
+          <div class="chips" role="group" aria-label="When do you need this?" data-i18n-aria="When do you need this?">
+            <button type="button" class="chip" data-chip="timing" data-timing="Today" data-i18n="Today">Today</button>
+            <button type="button" class="chip" data-chip="timing" data-timing="This week" data-i18n="This week">This week</button>
+            <button type="button" class="chip" data-chip="timing" data-timing="Flexible" data-i18n="Flexible">Flexible</button>
           </div>
         </fieldset>
         <p>
-          <label for="timing">When do you need this? <span class="optional">(optional)</span></label>
+          <label for="timing"><span data-i18n="When do you need this?">When do you need this?</span> <span class="optional" data-i18n="(optional)">(optional)</span></label>
           <input id="timing" name="timing" type="text" maxlength="80">
         </p>
         <p>
-          <label for="budget">Budget note <span class="optional">(optional)</span></label>
+          <label for="budget"><span data-i18n="Budget note">Budget note</span> <span class="optional" data-i18n="(optional)">(optional)</span></label>
           <input id="budget" name="budget" type="text" maxlength="80">
         </p>
         <p>
-          <label for="description">Description <span class="req" aria-hidden="true">*</span></label>
+          <label for="description"><span data-i18n="Description">Description</span> <span class="req" aria-hidden="true">*</span></label>
           <textarea id="description" name="description" required maxlength="2000"></textarea>
         </p>
         <p class="photo-field" id="photo-field">
-          <label for="photo">Photo <span class="optional">(optional, one picture — crews only)</span></label>
+          <label for="photo"><span data-i18n="Photo">Photo</span> <span class="optional" data-i18n="(optional, one picture — crews only)">(optional, one picture — crews only)</span></label>
           <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
           <span class="photo-preview-wrap" id="photo-preview-wrap" hidden>
-            <img id="photo-preview" alt="Selected photo preview">
-            <button type="button" class="btn" id="photo-remove">Remove photo</button>
+            <img id="photo-preview" alt="Selected photo preview" data-i18n-aria="Selected photo preview">
+            <button type="button" class="btn" id="photo-remove" data-i18n="Remove photo">Remove photo</button>
           </span>
         </p>
         <p class="hp" aria-hidden="true">
@@ -131,73 +138,73 @@
           <input id="company" name="_honey" type="text" tabindex="-1" autocomplete="off">
         </p>
         <p class="error" id="form-error" hidden></p>
-        <p class="trust-line" id="trust-line">One local crew claims your job — we never sell your number to a bunch of strangers.</p>
+        <p class="trust-line" id="trust-line" data-i18n="One local crew claims your job — we never sell your number to a bunch of strangers.">One local crew claims your job — we never sell your number to a bunch of strangers.</p>
         <p class="actions">
-          <button type="submit" class="btn btn-primary" id="submit">Send request</button>
+          <button type="submit" class="btn btn-primary" id="submit" data-i18n="Send request">Send request</button>
         </p>
       </form>
 
       <div class="form-success" id="form-success" hidden>
-        <p>Thanks, your request was sent. We review requests before they appear on the board.</p>
+        <p data-i18n="Thanks, your request was sent. We review requests before they appear on the board.">Thanks, your request was sent. We review requests before they appear on the board.</p>
         <p class="ref" id="form-ref" hidden></p>
         <p class="status-actions" id="status-link-actions" hidden>
-          <a class="btn" id="view-status" href="#">View live request status</a>
-          <button type="button" class="btn" id="copy-status-link">Copy status link</button>
+          <a class="btn" id="view-status" href="#" data-i18n="View live request status">View live request status</a>
+          <button type="button" class="btn" id="copy-status-link" data-i18n="Copy status link">Copy status link</button>
         </p>
-        <p>If you don’t hear back within a day, email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a>.</p>
-        <p class="actions"><a class="btn btn-primary" href="/">Back to HandHop</a></p>
+        <p><span data-i18n="If you don’t hear back within a day, email">If you don’t hear back within a day, email</span> <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a>.</p>
+        <p class="actions"><a class="btn btn-primary" href="/" data-i18n="Back to HandHop">Back to HandHop</a></p>
       </div>
 
       <section class="status-receipt" id="status-receipt" hidden>
         <p class="status-badge" id="status-badge"></p>
-        <h1 id="status-heading">Request status</h1>
+        <h1 data-i18n="Request status" id="status-heading">Request status</h1>
         <p class="lead" id="status-message"></p>
         <dl class="status-summary" id="status-summary" hidden></dl>
-        <p class="trust-line" id="status-trust">Only one local crew can claim your job — we never sell your number.</p>
+        <p class="trust-line" id="status-trust" data-i18n="Only one local crew can claim your job — we never sell your number.">Only one local crew can claim your job — we never sell your number.</p>
         <div class="review-box" id="review-box" hidden>
           <form class="review-form" id="review-form">
-            <p class="review-prompt" id="review-prompt">How did your local crew do?</p>
-            <div class="star-picker" id="star-picker" role="group" aria-label="Star rating">
-              <button type="button" class="star-btn" data-rating="1" aria-label="1 star" aria-pressed="false">★</button>
-              <button type="button" class="star-btn" data-rating="2" aria-label="2 stars" aria-pressed="false">★</button>
-              <button type="button" class="star-btn" data-rating="3" aria-label="3 stars" aria-pressed="false">★</button>
-              <button type="button" class="star-btn" data-rating="4" aria-label="4 stars" aria-pressed="false">★</button>
-              <button type="button" class="star-btn" data-rating="5" aria-label="5 stars" aria-pressed="false">★</button>
+            <p class="review-prompt" id="review-prompt" data-i18n="How did your local crew do?">How did your local crew do?</p>
+            <div class="star-picker" id="star-picker" role="group" aria-label="Star rating" data-i18n-aria="Star rating">
+              <button type="button" class="star-btn" data-rating="1" aria-label="1 star" data-i18n-aria="1 star" aria-pressed="false">★</button>
+              <button type="button" class="star-btn" data-rating="2" aria-label="2 stars" data-i18n-aria="2 stars" aria-pressed="false">★</button>
+              <button type="button" class="star-btn" data-rating="3" aria-label="3 stars" data-i18n-aria="3 stars" aria-pressed="false">★</button>
+              <button type="button" class="star-btn" data-rating="4" aria-label="4 stars" data-i18n-aria="4 stars" aria-pressed="false">★</button>
+              <button type="button" class="star-btn" data-rating="5" aria-label="5 stars" data-i18n-aria="5 stars" aria-pressed="false">★</button>
             </div>
             <p>
-              <label for="review-comment">Short comment <span class="optional">(optional)</span></label>
+              <label for="review-comment"><span data-i18n="Short comment">Short comment</span> <span class="optional" data-i18n="(optional)">(optional)</span></label>
               <textarea id="review-comment" name="review-comment" maxlength="400" rows="3"></textarea>
             </p>
             <p class="error" id="review-error" hidden></p>
             <p class="actions">
-              <button type="submit" class="btn btn-primary" id="review-submit">Submit review</button>
+              <button type="submit" class="btn btn-primary" id="review-submit" data-i18n="Submit review">Submit review</button>
             </p>
           </form>
           <div class="review-received" id="review-received" hidden>
-            <p class="review-heading" id="review-heading">Thanks for reviewing your local crew.</p>
-            <p class="review-stars" id="review-stars" aria-label="Your rating"></p>
+            <p class="review-heading" id="review-heading" data-i18n="Thanks for reviewing your local crew on HandHop.">Thanks for reviewing your local crew on HandHop.</p>
+            <p class="review-stars" id="review-stars" aria-label="Your rating" data-i18n-aria="Your rating"></p>
             <p class="review-comment-out" id="review-comment-out" hidden></p>
             <p class="review-actions" id="review-share" hidden>
-              <button type="button" class="btn" id="review-copy" hidden>Copy my review</button>
-              <a class="btn btn-primary" id="review-google" target="_blank" rel="noopener noreferrer" hidden>Post on Google</a>
+              <button type="button" class="btn" id="review-copy" hidden data-i18n="Copy my review">Copy my review</button>
             </p>
-            <p class="review-copied" id="review-copied" hidden>Copied.</p>
+            <p class="review-copied" id="review-copied" hidden data-i18n="Copied.">Copied.</p>
           </div>
         </div>
         <p class="error" id="status-error" hidden></p>
         <p class="actions" id="status-actions">
-          <button type="button" class="btn btn-primary" id="status-refresh">Refresh status</button>
-          <a class="btn" href="/post-a-job/">Post another job</a>
+          <button type="button" class="btn btn-primary" id="status-refresh" data-i18n="Refresh status">Refresh status</button>
+          <a class="btn" href="/post-a-job/" data-i18n="Post another job">Post another job</a>
         </p>
       </section>
     </div>
   </main>
 
   <footer class="site-footer">
-    <p>HandHop by KLC. A Southern Indiana job board for crews and for people who need a hand around the house.</p>
-    <p class="footer-contact">Questions? Email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
-    <p class="footer-links"><a href="/privacy/">Privacy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
+    <p data-i18n="HandHop by KLC. A Southern Indiana job board for crews and for people who need a hand around the house.">HandHop by KLC. A Southern Indiana job board for crews and for people who need a hand around the house.</p>
+    <p class="footer-contact"><span data-i18n="Questions? Email">Questions? Email</span> <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
+    <p class="footer-links"><a href="/privacy/" data-i18n="Privacy">Privacy</a><span aria-hidden="true"> · </span><a href="/terms/" data-i18n="Terms">Terms</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
   </footer>
+  <script src="/i18n.js" defer></script>
   <script src="/weather.js" defer></script>
   <script src="post.js" defer></script>
 </body>
