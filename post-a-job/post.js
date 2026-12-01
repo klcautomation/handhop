@@ -13,6 +13,7 @@
 
   let sourceSlotId = null;
   let chipSetTitle = "";
+  let activeJobChip = "";
   let statusPoll = 0;
   const TOKEN_RE = /^[0-9a-f]{32}$/i;
   const SITE = "https://handhop.klcautomation.net";
@@ -332,16 +333,32 @@
       .catch(function () { paintReceiptUnknown(); });
   }
 
+  function jobChipKey(btn) {
+    return (btn && (btn.getAttribute("data-title") || btn.textContent.trim())) || "";
+  }
+
   function syncJobChips() {
     const select = document.getElementById("jobType");
     const title = document.getElementById("title");
     const cat = select ? select.value : "";
-    document.querySelectorAll('[data-chip="job"]').forEach(function (btn) {
-      const on = btn.getAttribute("data-category") === cat;
+    if (title && chipSetTitle && title.value !== chipSetTitle) chipSetTitle = "";
+    const chips = Array.prototype.slice.call(document.querySelectorAll('[data-chip="job"]'));
+    if (activeJobChip) {
+      const activeBtn = chips.find(function (btn) { return jobChipKey(btn) === activeJobChip; });
+      if (!activeBtn || (cat && activeBtn.getAttribute("data-category") !== cat)) activeJobChip = "";
+    }
+    if (!activeJobChip && cat) {
+      const matches = chips.filter(function (btn) { return btn.getAttribute("data-category") === cat; });
+      const titleVal = title ? title.value.trim() : "";
+      const byTitle = titleVal && matches.find(function (btn) { return jobChipKey(btn) === titleVal; });
+      if (byTitle) activeJobChip = jobChipKey(byTitle);
+      else if (matches.length === 1) activeJobChip = jobChipKey(matches[0]);
+    }
+    chips.forEach(function (btn) {
+      const on = !!activeJobChip && jobChipKey(btn) === activeJobChip;
       btn.classList.toggle("is-on", on);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
-    if (title && chipSetTitle && title.value !== chipSetTitle) chipSetTitle = "";
   }
 
   function syncTimingChips() {
@@ -354,31 +371,81 @@
     });
   }
 
+  function applyJobChip(btn) {
+    const jobType = document.getElementById("jobType");
+    const title = document.getElementById("title");
+    const cat = btn.getAttribute("data-category") || "";
+    const chipTitle = btn.getAttribute("data-title") || "";
+    if (jobType) jobType.value = cat;
+    if (title && chipTitle && (!title.value.trim() || title.value === chipSetTitle)) {
+      title.value = chipTitle;
+      chipSetTitle = chipTitle;
+    }
+    activeJobChip = jobChipKey(btn);
+    syncJobChips();
+  }
+
+  function applyWeatherChips(wx) {
+    const row = document.querySelector("#job-chips .chips");
+    if (!row) return;
+    row.querySelectorAll("[data-weather-chip]").forEach(function (el) { el.remove(); });
+    const promoted = wx && wx.ok && wx.chips ? wx.chips : null;
+    if (!promoted || !promoted.length) return;
+    const existing = Array.prototype.slice.call(row.querySelectorAll('[data-chip="job"]'));
+    promoted.slice().reverse().forEach(function (chip) {
+      let btn = existing.find(function (el) {
+        return el.getAttribute("data-title") === chip.title || el.textContent.trim() === chip.label;
+      });
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.setAttribute("data-chip", "job");
+        btn.setAttribute("data-category", chip.category);
+        btn.setAttribute("data-title", chip.title);
+        btn.setAttribute("data-weather-chip", "1");
+        btn.textContent = chip.label;
+      }
+      row.insertBefore(btn, row.firstChild);
+    });
+    syncJobChips();
+  }
+
   function bindChips() {
     const jobType = document.getElementById("jobType");
     const title = document.getElementById("title");
     const timing = document.getElementById("timing");
-    document.querySelectorAll('[data-chip="job"]').forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const cat = btn.getAttribute("data-category") || "";
-        const chipTitle = btn.getAttribute("data-title") || "";
-        if (jobType) jobType.value = cat;
-        if (title && chipTitle && (!title.value.trim() || title.value === chipSetTitle)) {
-          title.value = chipTitle;
-          chipSetTitle = chipTitle;
-        }
-        syncJobChips();
+    const jobWrap = document.getElementById("job-chips");
+    const timingWrap = document.getElementById("timing-chips");
+    if (jobWrap && !jobWrap.dataset.bound) {
+      jobWrap.dataset.bound = "1";
+      jobWrap.addEventListener("click", function (e) {
+        const btn = e.target && e.target.closest ? e.target.closest('[data-chip="job"]') : null;
+        if (!btn || !jobWrap.contains(btn)) return;
+        applyJobChip(btn);
       });
-    });
-    document.querySelectorAll('[data-chip="timing"]').forEach(function (btn) {
-      btn.addEventListener("click", function () {
+    }
+    if (timingWrap && !timingWrap.dataset.bound) {
+      timingWrap.dataset.bound = "1";
+      timingWrap.addEventListener("click", function (e) {
+        const btn = e.target && e.target.closest ? e.target.closest('[data-chip="timing"]') : null;
+        if (!btn || !timingWrap.contains(btn)) return;
         if (timing) timing.value = btn.getAttribute("data-timing") || "";
         syncTimingChips();
       });
-    });
-    if (jobType) jobType.addEventListener("change", syncJobChips);
-    if (title) title.addEventListener("input", syncJobChips);
-    if (timing) timing.addEventListener("input", syncTimingChips);
+    }
+    if (jobType && !jobType.dataset.chipBound) {
+      jobType.dataset.chipBound = "1";
+      jobType.addEventListener("change", syncJobChips);
+    }
+    if (title && !title.dataset.chipBound) {
+      title.dataset.chipBound = "1";
+      title.addEventListener("input", syncJobChips);
+    }
+    if (timing && !timing.dataset.chipBound) {
+      timing.dataset.chipBound = "1";
+      timing.addEventListener("input", syncTimingChips);
+    }
     syncJobChips();
     syncTimingChips();
   }
@@ -611,4 +678,9 @@
   form.dataset.loadedAt = String(Date.now());
   bindChips();
   loadSlotBanner();
+  if (window.HandHopWeather && typeof window.HandHopWeather.load === "function") {
+    window.HandHopWeather.load().then(function (wx) {
+      applyWeatherChips(wx);
+    }).catch(function () {});
+  }
 })();

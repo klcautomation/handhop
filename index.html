@@ -52,6 +52,8 @@
 
     <p class="free-line">Always free for homeowners. Contractors: try it free for 90 days.</p>
 
+    <aside id="weather-banner" class="weather-banner" data-weather-banner hidden aria-live="polite"></aside>
+
     <div class="view-switch" role="group" aria-label="HandHop view">
       <button type="button" data-action="view-mode" data-id="contractor" aria-pressed="true" aria-controls="contractor-view">Contractor</button>
       <button type="button" data-action="view-mode" data-id="customer" aria-pressed="false" aria-controls="customer-view">Customer</button>
@@ -180,6 +182,7 @@
     <div id="panel"></div>
   </dialog>
   <div id="toast" role="status" hidden></div>
+  <script src="weather.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

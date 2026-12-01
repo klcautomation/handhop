@@ -965,13 +965,37 @@
         h("div", { class: "actions" }, shareBtn, fillBtn, hideBtn));
     });
 
+    const weatherRescue = canWrite ? h("div", { id: "os-weather-rescue", hidden: true }) : null;
     show(back(), syncBar(), h("h1", { id: "open-slots-heading" }, canWrite ? "Post open slot" : "Open slots"),
       canWrite ? h("p", { class: "muted" }, "This posts to the HandHop homepage under “Crews in your area.” Neighborhood and ZIP only — never a customer name or street address.") : null,
+      weatherRescue,
       form,
       h("section", { id: "my-open-slots" },
         h("h2", {}, "Active open slots"),
         slots.length ? cards : h("p", { class: "empty", id: "os-empty" }, "No active open slots."),
         canWrite ? null : h("p", { class: "small muted" }, "The owner or an admin can post, hide, or mark a slot filled.")));
+    if (canWrite && window.HandHopWeather && typeof window.HandHopWeather.load === "function") {
+      window.HandHopWeather.load().then(function (wx) {
+        const box = document.getElementById("os-weather-rescue");
+        if (!box || !document.getElementById("open-slot-form")) return;
+        const preset = wx && wx.ok ? wx.preset : null;
+        if (!preset) return;
+        const btn = h("button", { type: "button", class: "block", id: "os-weather-preset", onclick: function () {
+          const note = document.getElementById("os-note");
+          const win = document.getElementById("os-window");
+          const area = document.getElementById("os-area");
+          const date = document.getElementById("os-date");
+          const keepArea = area ? area.value : "";
+          const keepDate = date ? date.value : "";
+          if (win && preset.window) win.value = preset.window;
+          if (note && preset.note) note.value = preset.note;
+          if (area) area.value = keepArea;
+          if (date) date.value = keepDate;
+        } }, preset.button);
+        box.replaceChildren(btn);
+        box.hidden = false;
+      }).catch(function () {});
+    }
   }
 
   function fmtStamp(ts) {

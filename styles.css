@@ -1203,3 +1203,40 @@ h1 em {
   font-size: 0.95rem;
   font-weight: 650;
 }
+
+
+/* Phase 4: weather triggers — calm, light, never alarmist */
+.weather-banner {
+  max-width: var(--page);
+  margin: 0 auto 0.15rem;
+  padding: 0.15rem 1.1rem 0.35rem;
+}
+.weather-banner[hidden] { display: none; }
+.weather-banner .weather-copy {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line, #e4d8cc);
+  border-radius: 12px;
+  background: #fff8f3;
+  color: var(--ink);
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.weather-banner.is-clear {
+  padding-top: 0.1rem;
+  padding-bottom: 0.1rem;
+}
+.weather-banner.is-clear .weather-copy {
+  border: 0;
+  background: transparent;
+  padding: 0.15rem 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 550;
+  color: var(--muted, #5c4e48);
+}
+.page-body .weather-banner {
+  max-width: none;
+  margin: 0 0 1.15rem;
+  padding: 0;
+}
