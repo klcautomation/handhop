@@ -124,11 +124,13 @@
       <div class="hh-ad-inner">
         <h2 id="hh-ad-title" data-i18n="See HandHop in 30 seconds">See HandHop in 30 seconds</h2>
         <div class="hh-ad-langs" role="group" aria-label="Video language" data-i18n-aria="Video language">
-          <button type="button" data-hh-ad-lang="en" aria-pressed="true">English (32s)</button>
-          <button type="button" data-hh-ad-lang="es" aria-pressed="false">Español (32s)</button>
+          <button type="button" data-hh-ad-lang="en" aria-pressed="true" data-i18n="English (31s)">English (31s)</button>
+          <button type="button" data-hh-ad-lang="es" aria-pressed="false" data-i18n="Español (31s)">Español (31s)</button>
         </div>
         <div class="hh-ad-frame">
-          <video id="hh-ad-video" controls playsinline preload="metadata" poster="/media/handhop-ad-en-poster.jpg"></video>
+          <video id="hh-ad-video" controls playsinline webkit-playsinline preload="metadata" poster="/media/handhop-ad-en-poster.jpg" src="/media/handhop-homeowner-ad-en.mp4">
+            <source src="/media/handhop-homeowner-ad-en.mp4" type="video/mp4">
+          </video>
         </div>
       </div>
     </section>

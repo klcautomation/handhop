@@ -15,28 +15,32 @@
 
   const AD = {
     en: {
-      src: "https://github.com/klcautomation/handhop/releases/download/handhop-ads-v1/handhop-hollywood-sales-ad-en.mp4",
+      src: "/media/handhop-homeowner-ad-en.mp4",
       poster: "/media/handhop-ad-en-poster.jpg",
     },
     es: {
-      src: "https://github.com/klcautomation/handhop/releases/download/handhop-ads-v1/handhop-hollywood-sales-ad-es.mp4",
+      src: "/media/handhop-homeowner-ad-es.mp4",
       poster: "/media/handhop-ad-es-poster.jpg",
     },
   };
   const adLangFromSite = () => (window.HH_I18N && HH_I18N.getLang && HH_I18N.getLang() === "es") ? "es" : "en";
-  function setAdLang(code, opts) {
+  function setAdLang(code) {
     const lang = code === "es" ? "es" : "en";
     const meta = AD[lang];
     const video = document.getElementById("hh-ad-video");
     if (!video || !meta) return;
-    const fetchSrc = !!(opts && opts.fetchSrc);
-    try { video.pause(); } catch (e) {}
-    video.setAttribute("poster", meta.poster);
-    video.setAttribute("data-hh-ad-src", meta.src);
-    video.dataset.hhAdSrc = meta.src;
-    const source = video.querySelector("source");
-    if (source) source.setAttribute("src", meta.src);
-    if (fetchSrc || video.getAttribute("src")) {
+    const already = video.getAttribute("src") === meta.src && video.dataset.hhAdLang === lang;
+    if (!already) {
+      try { video.pause(); } catch (e) {}
+      video.setAttribute("poster", meta.poster);
+      video.setAttribute("data-hh-ad-src", meta.src);
+      video.dataset.hhAdSrc = meta.src;
+      video.dataset.hhAdLang = lang;
+      const source = video.querySelector("source");
+      if (source) {
+        source.setAttribute("src", meta.src);
+        source.setAttribute("type", "video/mp4");
+      }
       video.setAttribute("src", meta.src);
       try { video.load(); } catch (e) {}
     }
@@ -49,28 +53,14 @@
     const card = document.getElementById("hh-ad");
     if (!card || card.dataset.hhAdBound) return;
     card.dataset.hhAdBound = "1";
-    const ensureSrc = () => {
-      const video = document.getElementById("hh-ad-video");
-      if (!video) return;
-      const src = video.getAttribute("data-hh-ad-src") || video.dataset.hhAdSrc;
-      if (src && video.getAttribute("src") !== src) {
-        video.setAttribute("src", src);
-        try { video.load(); } catch (e) {}
-      }
-    };
     card.addEventListener("click", (e) => {
       const btn = e.target && e.target.closest && e.target.closest("[data-hh-ad-lang]");
       if (btn) {
         e.preventDefault();
-        setAdLang(btn.getAttribute("data-hh-ad-lang"), { fetchSrc: true });
+        setAdLang(btn.getAttribute("data-hh-ad-lang"));
         return;
       }
     });
-    const video = document.getElementById("hh-ad-video");
-    if (video) {
-      video.addEventListener("pointerdown", ensureSrc);
-      video.addEventListener("play", ensureSrc);
-    }
     setAdLang(adLangFromSite());
   }
 

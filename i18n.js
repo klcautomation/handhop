@@ -255,8 +255,8 @@
     "Thanks for reviewing your local crew on HandHop.": "Thanks for reviewing your local crew on HandHop.",
     "See HandHop in 30 seconds": "See HandHop in 30 seconds",
     "Video language": "Video language",
-    "English (32s)": "English (32s)",
-    "Español (32s)": "Español (32s)"
+    "English (31s)": "English (31s)",
+    "Español (31s)": "Español (31s)"
     },
     es: {
     "Skip to content": "Ir al contenido",
@@ -511,8 +511,8 @@
     "Thanks for reviewing your local crew on HandHop.": "Gracias por calificar a tu equipo local en HandHop.",
     "See HandHop in 30 seconds": "Conoce HandHop en 30 segundos",
     "Video language": "Idioma del video",
-    "English (32s)": "English (32s)",
-    "Español (32s)": "Español (32s)"
+    "English (31s)": "English (31s)",
+    "Español (31s)": "Español (31s)"
     }
   };
 
