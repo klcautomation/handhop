@@ -29,7 +29,7 @@
   let itemReads = new Set(), itemReadsWs = null, itemReadsUser = null;
   const today = () => C.louDay(Date.now());
   const STATUS_TXT = { new: "New lead", declined: "Declined", scheduled: "Scheduled", on_the_way: "On the way", in_progress: "Working", done: "Done", cancelled: "Cancelled" };
-  const TAG_TXT = { paid: "Paid", unpaid: "Unpaid", partial: "Part paid", overpaid: "Overpaid", refunded: "Refunded", "no charge": "No charge" };
+  const TAG_TXT = { paid: "Paid", unpaid: "Unpaid", partial: "Part paid", overpaid: "Overpaid", refunded: "Refunded", "no charge": "No price yet" };
   const statusLabel = (k) => t(STATUS_TXT[k] || k);
   const tagLabel = (k) => t(TAG_TXT[k] || k);
   const BUMPS = ["updateJob", "recordPayment", "addPhoto", "assignJob"]; // ops that raise the job version
@@ -1041,7 +1041,18 @@
   async function viewPayments() {
     const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
     if (!can("money:all")) return viewNotFound();
-    show(back(), h("h1", {}, t("All payments")), h("ul", { class: "team", id: "pay-all-list" }, jobs.filter((j) => j.money).sort((a, b) => b.date.localeCompare(a.date)).map(payRow)));
+    const rows = jobs.filter((j) => {
+      if (!j.money) return false;
+      const bal = j.money;
+      const paid = bal.paid || 0, refunded = bal.refunded || 0, net = bal.net || 0;
+      if ((j.price || 0) === 0 && paid === 0 && refunded === 0 && net === 0) return false;
+      if ((j.status === "declined" || j.status === "cancelled") && paid === 0 && refunded === 0) return false;
+      return true;
+    }).sort((a, b) => b.date.localeCompare(a.date));
+    show(back(), h("h1", {}, t("All payments")),
+      rows.length
+        ? h("ul", { class: "team", id: "pay-all-list" }, rows.map(payRow))
+        : h("p", { class: "empty" }, t("No priced or paid jobs yet. Add a price to a job or record a payment to see it here.")));
   }
 
   // ---------- alerts ----------
