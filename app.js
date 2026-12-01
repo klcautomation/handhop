@@ -779,12 +779,28 @@
     );
   }
 
-  function switchView(viewName) {
+  function isContractorView() {
+    return document.documentElement.dataset.view === "contractor";
+  }
+
+  function syncOpenSlotsVisibility() {
+    const section = document.getElementById("open-slots");
+    if (!section) return;
+    if (isContractorView()) {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = section.dataset.noSlots === "1";
+  }
+
+  function switchView(viewName, opts) {
     if (viewName !== "contractor" && viewName !== "customer") return;
     document.documentElement.dataset.view = viewName;
     document.querySelectorAll("[data-action='view-mode']").forEach((control) => {
       control.setAttribute("aria-pressed", String(control.dataset.id === viewName));
     });
+    syncOpenSlotsVisibility();
+    if (opts && opts.silent) return;
     const target = document.getElementById(viewName === "customer" ? "customer-view" : "contractor-view");
     if (target && typeof target.scrollIntoView === "function") {
       try { target.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { target.scrollIntoView(true); }
@@ -849,6 +865,7 @@
     if (hash === "pick-up-jobs" || hash === "join" || hash === "crew") joinPro();
     else if (hash === "pick-a-pro" || hash === "post" || hash === "job") postJob();
     else {
+      if (hash === "open-slots") switchView("customer", { silent: true });
       const wasOpen = !!(dialog && dialog.open);
       const scrollToHash = () => {
         if (!hash) return;
@@ -1134,13 +1151,15 @@
     const list = $("#open-slots-list");
     if (!section || !list) return;
     if (!slots.length) {
+      section.dataset.noSlots = "1";
       section.hidden = true;
       return;
     }
+    delete section.dataset.noSlots;
     const html = slots.map(slotArticle).join("");
     const norm = (s) => s.replace(/\s+/g, " ").trim();
     if (norm(list.innerHTML) !== norm(html)) list.innerHTML = html;
-    section.hidden = false;
+    section.hidden = isContractorView();
   }
 
   function bindOpenSlotTaps() {

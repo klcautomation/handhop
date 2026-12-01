@@ -1590,6 +1590,20 @@ h1 em {
   color: var(--muted);
   font-size: 0.98rem;
 }
+/* Customer-tab only: hide open slots when the Contractor tab is selected. */
+html[data-view="contractor"] #open-slots {
+  display: none !important;
+}
+.open-slots-fallback {
+  margin: 0.95rem 0 0.2rem;
+  max-width: 40rem;
+  color: var(--muted);
+  font-size: 1.02rem;
+  line-height: 1.55;
+}
+.open-slots-fallback a {
+  font-weight: 650;
+}
 .market-hero-crew {
   border-top: 1px solid var(--line);
   padding-top: 1.6rem;
