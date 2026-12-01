@@ -299,3 +299,22 @@ body:has(#incoming-alert:not([hidden])) #app {
   background: #222;
   color: #fff;
 }
+
+
+/* Live Local Leads (public feed) */
+.pub-leads { margin-top: 6px; }
+.pub-leads-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pub-leads-head h2 { margin: 10px 0 0; flex: 1 1 180px; }
+.how-btn { min-height: 48px; padding: 8px 14px; font-size: 1rem; flex: 0 0 auto; }
+.help-box { background: var(--brand-tint); color: var(--brand-dark); border-radius: 12px; padding: 12px 14px; margin: 10px 0 12px; font-size: 1.0625rem; line-height: 1.45; }
+.how-box { background: var(--soft); border-radius: 12px; padding: 12px 16px; margin: 0 0 14px; }
+.how-box ol { margin: 0; padding-left: 1.25em; }
+.how-box li { margin: 0 0 8px; }
+.how-box li:last-child { margin-bottom: 0; }
+.pub-leads #pub-leads-refresh { margin: 12px 0; min-height: 52px; }
+.pub-card .pub-title { font-size: 1.25rem; font-weight: 700; margin: 8px 0 6px; }
+.pub-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.source-badge { display: inline-block; font-size: 0.875rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--brand-tint); color: var(--brand-dark); }
+.pub-cta { width: 100%; margin-top: 12px; min-height: 52px; }
+.pub-attr { margin: 6px 0 0; }
+.tiny { font-size: 0.9375rem; }

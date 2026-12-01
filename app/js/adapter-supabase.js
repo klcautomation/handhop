@@ -230,6 +230,23 @@
     saveCrewReviewSettings(token, ws, googleReviewUrl) {
       return this._rpc(token, "hh_save_crew_review_settings", { ws, p_google_review_url: googleReviewUrl || "" });
     }
+    async listPublicLeads(token) {
+      const s = await this._session(token);
+      const path = "/rest/v1/hh_public_leads?is_active=eq.true&select=id,source,source_label,source_url,title,summary,trade,location,pay_text,posted_at,fetched_at&order=posted_at.desc.nullslast&limit=80";
+      const send = (access) => this._http(path, {
+        headers: { apikey: this.key, Authorization: "Bearer " + access, Accept: "application/json" }
+      });
+      let r = await send(s.a);
+      if (r.status === 401) {
+        const tkn = SupabaseServer._unpack(token);
+        if (tkn) { tkn.e = 0; const s2 = await this._session(JSON.stringify(tkn)); r = await send(s2.a); }
+      }
+      const txt = await r.text();
+      let j = null; try { j = txt ? JSON.parse(txt) : []; } catch (e) { j = []; }
+      if (r.status === 401) throw new BackendError("Please sign in again.", "unauthenticated");
+      if (!r.ok) throw new BackendError("Could not load live local leads.", "invalid");
+      return Array.isArray(j) ? j : [];
+    }
     async signJobRequestPhoto(token, path) {
       const p = String(path || "");
       if (!/^incoming\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$/i.test(p)) return null;

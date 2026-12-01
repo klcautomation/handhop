@@ -24,6 +24,7 @@
   let bootLink = takeLink(); // invite/recovery tokens leave the address bar before anything else runs
   const client = new window.HHSync.LocalClient(server, kv, { online: navigator.onLine });
   let me = null, ws = null, wsId = null, here = null, lastRouteDay = null;
+  let publicLeadFilter = "all", publicHowOpen = false;
   const today = () => C.louDay(Date.now());
   const STATUS_TXT = { new: "New lead", declined: "Declined", scheduled: "Scheduled", on_the_way: "On the way", in_progress: "Working", done: "Done", cancelled: "Cancelled" };
   const TAG_TXT = { paid: "Paid", unpaid: "Unpaid", partial: "Part paid", overpaid: "Overpaid", refunded: "Refunded", "no charge": "No charge" };
@@ -184,9 +185,10 @@
   async function viewDashboard() {
     const day = today();
     const res = await guard(() => Promise.all([client.call("listJobs", wsId), client.call("getStatus", wsId),
-      client.call("getEarnings", wsId, me.id, day, day), client.call("notifications").catch(() => [])]));
+      client.call("getEarnings", wsId, me.id, day, day), client.call("notifications").catch(() => []),
+      client.call("listPublicLeads").catch(() => [])]));
     if (!res) return viewOffline();
-    const [jobs, status, money, notes] = res;
+    const [jobs, status, money, notes, publicLeads] = res;
     let incoming = [];
     if (can("request:read")) {
       try {
@@ -217,7 +219,7 @@
 
     const quick = h("div", { class: "quick", id: "quick" },
       h("button", { id: "q-new", onclick: () => go("#/new") }, t("+ New job")),
-      can("lead:decide") ? h("button", { id: "q-leads", class: leads.length ? "attn" : "", onclick: () => go("#/leads") }, t("Leads") + (leads.length ? " (" + leads.length + ")" : "")) : null,
+      h("button", { id: "q-leads", class: (leads.length || (publicLeads && publicLeads.length)) ? "attn" : "", onclick: () => go("#/leads") }, t("Leads") + ((leads.length + ((publicLeads && publicLeads.length) || 0)) ? " (" + (leads.length + ((publicLeads && publicLeads.length) || 0)) + ")" : "")),
       h("button", { id: "q-near", onclick: () => go("#/near") }, t("Jobs near me")),
       h("button", { id: "q-exp", onclick: () => go("#/expense") }, t("Add expense")),
       h("button", { id: "q-alerts", onclick: () => go("#/alerts") }, t("Alerts") + (unseen ? " (" + unseen + ")" : "")),
@@ -301,14 +303,78 @@
         h("button", { class: "primary", onclick: () => go("#/job/" + encodeURIComponent(j.id)) }, t("Open lead")),
         j.customerPhone ? h("a", { class: "btn", href: "tel:" + C.normPhone(j.customerPhone) }, t("Call")) : null));
   }
+  function relPublicTime(iso) {
+    const ms = Date.parse(iso);
+    if (!ms) return "";
+    const s = Math.round((Date.now() - ms) / 1000);
+    if (s < 60) return t("Just now");
+    if (s < 3600) return t("{n} min ago", { n: Math.max(1, Math.floor(s / 60)) });
+    if (s < 86400) return t("{n} hr ago", { n: Math.max(1, Math.floor(s / 3600)) });
+    const d = Math.floor(s / 86400);
+    return d === 1 ? t("Yesterday") : t("{n} days ago", { n: d });
+  }
+  function isWeatherLead(row) { return row && (row.source === "weather" || row.trade === "Weather Alert"); }
+  function publicLeadCard(row) {
+    const weather = isWeatherLead(row);
+    const cta = weather
+      ? h("button", { class: "primary block pub-cta", type: "button", onclick: () => go("#/open-slot") }, t("Post an Open Slot"))
+      : h("a", { class: "btn primary block pub-cta", href: row.source_url, target: "_blank", rel: "noopener noreferrer" }, t("Open & Reply"));
+    return h("article", { class: "card pub-card", "data-source": row.source || "" },
+      h("div", { class: "pub-card-top" },
+        h("span", { class: "source-badge" }, row.source_label || t("Public Feed")),
+        row.trade ? h("span", { class: "tag" }, row.trade) : null),
+      h("h3", { class: "pub-title wrap-any" }, row.title),
+      row.summary ? h("p", { class: "small wrap-any" }, row.summary) : null,
+      h("p", { class: "meta small muted" },
+        [row.location, row.pay_text, relPublicTime(row.posted_at || row.fetched_at)].filter(Boolean).join(" · ")),
+      h("p", { class: "tiny muted pub-attr" }, t("This came from a public listing — it was not sent to HandHop directly.")),
+      cta);
+  }
+  function publicLeadsPanel(rows) {
+    const trades = ["all", "Gutter & Exterior", "Cleaning", "Lawn & Yard", "Moving & Hauling", "Handyman & Labor", "Weather Alert", "Estate Sale / Turnover", "Property Maintenance", "Commercial / Bid"];
+    const labels = { all: t("All") };
+    const filter = publicLeadFilter || "all";
+    const list = (rows || []).filter((r) => filter === "all" || r.trade === filter);
+    const chips = h("div", { class: "chips", id: "pub-lead-filters" },
+      trades.map((tr) => h("button", {
+        type: "button",
+        class: "chip" + (filter === tr ? " on" : ""),
+        "aria-pressed": String(filter === tr),
+        onclick: () => { publicLeadFilter = tr; route(); }
+      }, labels[tr] || tr)));
+    const how = h("div", { class: "how-box", id: "pub-leads-how", hidden: !publicHowOpen },
+      h("ol", {},
+        h("li", {}, t("Pick your trade or view all.")),
+        h("li", {}, t('Tap "Open & Reply" on any lead to jump straight to the customer\'s post.')),
+        h("li", {}, t("Watch Weather Alerts to post an Open Slot when demand spikes."))));
+    const head = h("div", { class: "pub-leads-head" },
+      h("h2", { id: "pub-leads-title" }, t("Live Local Leads (Public Feed)")),
+      h("button", {
+        type: "button", class: "how-btn", id: "pub-leads-how-btn",
+        "aria-expanded": String(!!publicHowOpen), "aria-controls": "pub-leads-how",
+        onclick: () => { publicHowOpen = !publicHowOpen; route(); }
+      }, publicHowOpen ? t("Hide how this works") : t("How this works")));
+    const help = h("p", { class: "help-box", id: "pub-leads-help" },
+      t("Free local job leads & demand alerts pulled automatically every 30 minutes around Louisville & Southern Indiana. Tap any card to see the post and reply, or tap \"Post an Open Slot\" when weather spikes demand."));
+    const refresh = h("button", { type: "button", class: "block", id: "pub-leads-refresh",
+      onclick: async (e) => { busy(e.currentTarget, true, t("Refreshing…")); await viewLeads(); } }, t("Refresh Leads"));
+    const body = list.length ? list.map(publicLeadCard) : h("p", { class: "empty", id: "pub-leads-empty" }, t("No live local leads in this trade right now. Tap Refresh Leads or check back in a bit."));
+    return h("section", { class: "pub-leads", id: "pub-leads" }, head, help, how, chips, refresh, body);
+  }
   async function viewLeads() {
-    if (!can("lead:decide")) return viewNotFound();
-    const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
-    const open = jobs.filter((j) => j.status === "new").sort((a, b) => b.updatedAt - a.updatedAt);
-    const declined = jobs.filter((j) => j.status === "declined").sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 10);
-    show(back(), syncBar(), h("h1", { id: "leads-title" }, t("Leads")),
+    const jobs = can("lead:decide") ? await guard(() => client.call("listJobs", wsId)) : [];
+    if (can("lead:decide") && !jobs) return viewOffline();
+    const open = can("lead:decide") && jobs ? jobs.filter((j) => j.status === "new").sort((a, b) => b.updatedAt - a.updatedAt) : [];
+    const declined = can("lead:decide") && jobs ? jobs.filter((j) => j.status === "declined").sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 10) : [];
+    let publicRows = [];
+    try { publicRows = await client.call("listPublicLeads") || []; }
+    catch (e) { if (e && e.code === "unauthenticated") throw e; publicRows = []; }
+    const board = can("lead:decide") ? [
       h("section", { id: "leads-open" }, open.length ? open.map(leadCard) : h("p", { class: "empty" }, "No new leads.")),
-      declined.length ? h("section", { id: "leads-declined" }, h("h2", {}, t("Recently declined")), declined.map(leadCard)) : null, bottomBar());
+      declined.length ? h("section", { id: "leads-declined" }, h("h2", {}, t("Recently declined")), declined.map(leadCard)) : null
+    ] : [];
+    show(back(), syncBar(), h("h1", { id: "leads-title" }, t("Leads")),
+      publicLeadsPanel(publicRows), ...board, bottomBar());
   }
   function leadSection(j, err) {
     const d = h("input", { id: "lead-date", type: "date", value: today(), required: true });
