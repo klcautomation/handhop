@@ -1,9 +1,10 @@
-const CACHE = "handhop-shell-v30";
+const CACHE = "handhop-shell-v31";
 const SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./i18n.js",
   "./weather.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
