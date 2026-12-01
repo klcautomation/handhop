@@ -880,6 +880,74 @@
       });
   });
 
+
+  function normalizePrefillType(raw) {
+    const s = String(raw || "").trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
+    if (!s) return "";
+    const map = {
+      gutters: "Gutters",
+      gutter: "Gutters",
+      "gutter cleaning": "Gutters",
+      "yard work": "Yard work",
+      yard: "Yard work",
+      "yard cleanup": "Yard work",
+      handyman: "Handyman",
+      "handyman fix": "Handyman",
+      cleaning: "Cleaning",
+      "property maintenance": "Property maintenance",
+      property: "Property maintenance",
+      maintenance: "Property maintenance",
+      other: "Other",
+      otro: "Other",
+      canaletas: "Gutters",
+      jardin: "Yard work",
+      "jardín": "Yard work",
+      arreglos: "Handyman",
+      limpieza: "Cleaning",
+      mantenimiento: "Property maintenance"
+    };
+    if (map[s]) return map[s];
+    const select = document.getElementById("jobType");
+    if (select) {
+      for (let i = 0; i < select.options.length; i++) {
+        const v = select.options[i].value;
+        if (v && v.toLowerCase() === s) return v;
+      }
+    }
+    return "";
+  }
+
+  function normalizePrefillTown(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    const low = s.toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
+    if (low === "other nearby" || low === "other" || low === "otro" || low === "otra cercana") return "";
+    const known = ["Louisville", "Jeffersonville", "New Albany", "Clarksville", "Charlestown", "Sellersburg"];
+    const hit = known.find(function (town) { return town.toLowerCase() === low; });
+    if (hit) return hit;
+    if (/^[A-Za-z0-9 .'-]{2,80}$/.test(s)) return s;
+    return "";
+  }
+
+  function applyQueryPrefill() {
+    let q;
+    try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    const type = normalizePrefillType(q.get("type") || q.get("jobType") || q.get("category") || "");
+    const town = normalizePrefillTown(q.get("town") || q.get("city") || q.get("zip") || "");
+    const jobType = document.getElementById("jobType");
+    const city = document.getElementById("city");
+    if (type && jobType && !jobType.value) {
+      jobType.value = type;
+      const chips = Array.prototype.slice.call(document.querySelectorAll('[data-chip="job"]'));
+      const match = chips.find(function (btn) { return btn.getAttribute("data-category") === type; });
+      if (match) applyJobChip(match);
+      else syncJobChips();
+    }
+    if (town && city && !String(city.value || "").trim()) {
+      city.value = town;
+    }
+  }
+
   const statusToken = queryStatusToken();
   if (statusToken) {
     openStatusView(statusToken);
@@ -887,6 +955,7 @@
   }
   form.dataset.loadedAt = String(Date.now());
   bindChips();
+  applyQueryPrefill();
   loadSlotBanner();
   if (window.HandHopWeather && typeof window.HandHopWeather.load === "function") {
     window.HandHopWeather.load().then(function (wx) {
