@@ -788,8 +788,85 @@
 
   window.addEventListener("hashchange", openFromHash);
 
+  // Homepage "Crews in your area" box. Source of truth for later edits:
+  // open-slots.json (and the matching static HTML / JSON in index.html).
+  // Only when, area, window, description, cta, and href are rendered — never
+  // name, phone, email, or street address fields, even if someone adds them.
+  const SLOT_HREF = "/post-a-job/";
+
+  function slotHref(href) {
+    if (typeof href !== "string") return SLOT_HREF;
+    if (!href.startsWith("/") || href.startsWith("//")) return SLOT_HREF;
+    if (!href.startsWith(SLOT_HREF)) return SLOT_HREF;
+    if (/[<>"']/.test(href)) return SLOT_HREF;
+    return href;
+  }
+
+  function slotStillOpen(slot) {
+    if (!slot || typeof slot !== "object") return false;
+    if (!slot.when || !slot.area || !slot.window || !slot.description) return false;
+    if (!slot.date) return true;
+    const m = String(slot.date).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return true;
+    const end = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59, 999);
+    return Date.now() <= end.getTime();
+  }
+
+  function readSlots(data) {
+    if (!data) return [];
+    const list = Array.isArray(data.slots) ? data.slots : (Array.isArray(data) ? data : []);
+    return list.filter(slotStillOpen);
+  }
+
+  function slotArticle(slot) {
+    const meta = [slot.when, slot.area, slot.window].map((x) => esc(x)).join(" · ");
+    const cta = esc(slot.cta || "Grab this afternoon slot");
+    const href = esc(slotHref(slot.href));
+    return (
+      `<article class="open-slot">` +
+        `<p class="open-slot-meta">${meta}</p>` +
+        `<p class="open-slot-copy">${esc(slot.description)}</p>` +
+        `<a class="btn btn-primary" href="${href}">${cta}</a>` +
+      `</article>`
+    );
+  }
+
+  function paintOpenSlots(slots) {
+    const section = $("#open-slots");
+    const list = $("#open-slots-list");
+    if (!section || !list) return;
+    if (!slots.length) {
+      section.hidden = true;
+      return;
+    }
+    const html = slots.map(slotArticle).join("");
+    const norm = (s) => s.replace(/\s+/g, " ").trim();
+    if (norm(list.innerHTML) !== norm(html)) list.innerHTML = html;
+    section.hidden = false;
+  }
+
+  function loadOpenSlots() {
+    const inline = $("#open-slots-data");
+    if (inline) {
+      try {
+        paintOpenSlots(readSlots(JSON.parse(inline.textContent)));
+      } catch {
+        /* Keep the static HTML already on the page. */
+      }
+    }
+    fetch("./open-slots.json", { cache: "no-cache", headers: { Accept: "application/json" } })
+      .then((res) => (res && res.ok ? res.json() : Promise.reject()))
+      .then((data) => {
+        paintOpenSlots(readSlots(data));
+      })
+      .catch(() => {
+        /* Keep the static HTML (or the inline JSON render) already on the page. */
+      });
+  }
+
   render();
   openFromHash();
+  loadOpenSlots();
 
   // Load the board from jobs.json; fall back to the built-in examples.
   fetchJobs()

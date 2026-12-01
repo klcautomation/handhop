@@ -355,6 +355,7 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 /* Heroes */
 .market-hero,
 #jobs,
+.open-slots,
 .how,
 .site-footer {
   max-width: var(--page);
@@ -518,6 +519,37 @@ h1 em {
   border-top: 1px dashed var(--red) !important;
   border-bottom: 1px dashed var(--red);
 }
+
+/* Open slots on the homepage. Edit open-slots.json (and the static fallback in index.html) to add, change, or remove slots. */
+.open-slots { padding-top: 2.4rem; padding-bottom: 0.25rem; }
+
+.open-slots-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.open-slot {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  padding: 1.25rem 1.2rem 1.3rem;
+}
+
+.open-slot-meta {
+  margin: 0 0 0.7rem;
+  font-weight: 650;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.open-slot-copy {
+  margin: 0 0 1.15rem;
+  max-width: 40rem;
+  color: var(--muted);
+  font-size: 1.08rem;
+  line-height: 1.55;
+}
+
+.open-slot .btn { margin: 0; }
 
 /* Jobs */
 #jobs { padding-top: 2.4rem; padding-bottom: 0.5rem; }
