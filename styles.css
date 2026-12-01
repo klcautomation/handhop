@@ -291,6 +291,30 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   vertical-align: 0.05em;
 }
 
+.live-badge {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0.08rem 0.4rem;
+  border: 1px solid var(--brand, #99331F);
+  color: var(--brand, #99331F);
+  letter-spacing: 0.06em;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  vertical-align: 0.05em;
+}
+
+.slot-banner {
+  margin: 0 0 1.25rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line, #e4d5c8);
+  border-radius: 12px;
+  background: #fff8f3;
+}
+.slot-banner p { margin: 0; }
+.job-form .optional { color: var(--muted); font-weight: 400; font-size: 0.92em; }
+.form-success .ref { font-weight: 700; }
+
 .honey {
   position: absolute;
   left: -10000px;
@@ -550,6 +574,12 @@ h1 em {
 }
 
 .open-slot .btn { margin: 0; }
+.open-slot-code {
+  margin: -0.55rem 0 1rem;
+  color: var(--ink);
+  font-size: 0.98rem;
+  font-weight: 650;
+}
 .open-slot-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.15rem; }
 .open-slot-actions .btn { margin: 0; }
 
@@ -1053,3 +1083,24 @@ h1 em {
 .page #join-form label:has(#terms) { font-weight: 400; font-size: 1rem; margin: 0.5rem 0 0; }
 .page #join-form label:has(#terms) input { margin-right: 0.45rem; }
 .page #join-form .error { color: var(--red-dark); }
+
+.trust-line {
+  margin: 0.6rem 0 0.85rem;
+  color: var(--text, #2b2118);
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.photo-field input[type="file"] { display: block; margin: 0.35rem 0 0.5rem; }
+.photo-preview-wrap { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem; margin-top: 0.4rem; }
+.photo-preview-wrap[hidden] { display: none; }
+.photo-preview-wrap img {
+  display: block;
+  max-width: 12rem;
+  max-height: 12rem;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--line, #e4d5c8);
+  object-fit: cover;
+}

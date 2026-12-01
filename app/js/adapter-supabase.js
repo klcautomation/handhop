@@ -211,6 +211,30 @@
     postOpenSlot(token, ws, input, mid) { return this._rpc(token, "hh_post_open_slot", { ws, input: input || {}, mid }); }
     hideOpenSlot(token, ws, slot, mid) { return this._rpc(token, "hh_hide_open_slot", { ws, slot, mid }); }
     fillOpenSlot(token, ws, slot, mid) { return this._rpc(token, "hh_fill_open_slot", { ws, slot, mid }); }
+    listJobRequests(token, ws) { return this._rpc(token, "hh_list_job_requests", { p_workspace_id: ws }); }
+    approveJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_approve_job_request", { p_workspace_id: ws, p_request_id: id }); }
+    claimJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_claim_job_request", { p_workspace_id: ws, p_request_id: id }); }
+    dismissJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_dismiss_job_request", { p_workspace_id: ws, p_request_id: id }); }
+    releaseJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_release_job_request", { p_workspace_id: ws, p_request_id: id }); }
+    async signJobRequestPhoto(token, path) {
+      const p = String(path || "");
+      if (!/^incoming\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$/i.test(p)) return null;
+      const s = await this._session(token);
+      const r = await this._http("/storage/v1/object/sign/hh-job-photos/" + p, {
+        method: "POST",
+        headers: { apikey: this.key, Authorization: "Bearer " + s.a, "Content-Type": "application/json" },
+        body: JSON.stringify({ expiresIn: 3600 })
+      });
+      if (!r.ok) return null;
+      let j = {}; try { j = await r.json(); } catch (e) { return null; }
+      const signed = j.signedURL || j.signedUrl || j.url;
+      if (!signed) return null;
+      if (/^https?:\/\//i.test(signed)) return signed;
+      let rel = String(signed);
+      if (!rel.startsWith("/")) rel = "/" + rel;
+      if (rel.startsWith("/storage/v1/")) return this.url + rel;
+      return this.url + "/storage/v1" + rel;
+    }
   }
   return { SupabaseServer, BackendError };
 });

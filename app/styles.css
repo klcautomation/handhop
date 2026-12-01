@@ -153,3 +153,23 @@ label.toggle input { width: 1.25rem; height: 1.25rem; min-height: 0; flex: none;
 .slot-taps { font-weight: 600; }
 .tag.slot-badge { background: var(--brand-tint); color: var(--brand-dark); }
 #my-open-slots .actions { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+#incoming-requests .request-actions { margin-top: 12px; display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 720px) {
+  #incoming-requests .request-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+#requests-heading .badge { margin-left: 0.4rem; vertical-align: middle; }
+
+#incoming-requests .request-photo {
+  display: block;
+  max-width: 12rem;
+  max-height: 12rem;
+  width: auto;
+  height: auto;
+  margin: 8px 0;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+#incoming-requests .request-contact-actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+#incoming-requests .request-contact-actions .btn { margin: 0; }

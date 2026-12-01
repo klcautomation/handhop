@@ -173,6 +173,14 @@
       client.call("getEarnings", wsId, me.id, t, t), client.call("notifications").catch(() => [])]));
     if (!res) return viewOffline();
     const [jobs, status, money, notes] = res;
+    let incoming = [];
+    if (can("request:read")) {
+      try {
+        const listed = await client.call("listJobRequests", wsId);
+        incoming = Array.isArray(listed) ? listed : [];
+      } catch (e) { incoming = []; }
+    }
+    const pendingRequests = incoming.filter((r) => r.status === "pending_review").length;
     const sorted = jobs.slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
     const live = sorted.filter((j) => j.status !== "cancelled" && !C.isLead(j));
     const todays = live.filter((j) => j.date === t);
@@ -200,7 +208,10 @@
       h("button", { id: "q-exp", onclick: () => go("#/expense") }, "Add expense"),
       h("button", { id: "q-alerts", onclick: () => go("#/alerts") }, "Alerts" + (unseen ? " (" + unseen + ")" : "")),
       h("button", { id: "q-list", class: "wide", onclick: () => go("#/list") }, "Jobs & Leads"),
-      can("slot:read") ? h("button", { id: "q-open-slot", class: "wide", onclick: () => go("#/open-slot") }, can("slot:write") ? "Post open slot" : "Open slots") : null);
+      can("slot:read") ? h("button", { id: "q-open-slot", class: "wide", onclick: () => go("#/open-slot") }, can("slot:write") ? "Post open slot" : "Open slots") : null,
+      can("request:read") ? h("button", { id: "q-requests", class: pendingRequests ? "attn wide" : "wide", onclick: () => go("#/requests") },
+        pendingRequests ? h("span", { class: "badge", id: "requests-badge" }, String(pendingRequests)) : null,
+        "Incoming requests") : null);
 
     const section = (id, title, list, empty, extra) => h("section", { id }, h("h2", {}, title), extra || null, list.map(jobCard),
       !list.length && !(extra && extra.length) ? h("p", { class: "empty" }, empty) : null);
@@ -319,7 +330,10 @@
   }
   function bottomBar() {
     return h("nav", { class: "bar", "aria-label": "Main" },
-      h("button", { onclick: () => go("#/") }, "Today"), h("button", { onclick: () => go("#/new") }, "+ Job"), h("button", { onclick: () => go("#/money") }, "Money"));
+      h("button", { onclick: () => go("#/") }, "Today"),
+      h("button", { onclick: () => go("#/new") }, "+ Job"),
+      can("request:read") ? h("button", { id: "bar-requests", onclick: () => go("#/requests") }, "Requests") : null,
+      h("button", { onclick: () => go("#/money") }, "Money"));
   }
   function back() { return h("button", { class: "link back", id: "back", onclick: () => go("#/") }, "‹ Back"); }
   function viewOffline() {
@@ -888,9 +902,12 @@
       const badges = [];
       if (s.allowCall) badges.push(h("span", { class: "tag slot-badge" }, "Call"));
       if (s.allowText) badges.push(h("span", { class: "tag slot-badge" }, "Text"));
+      const slotCode = String(s.slotCode || s.slot_code || "").trim();
+      const refLine = /^HH-\d{4}$/.test(slotCode) ? h("p", { class: "meta slot-ref" }, "Ref: " + slotCode) : null;
       return h("article", { class: "card", "data-slot": s.id },
         h("div", { class: "when" }, fmtDay(s.date) + " · " + (s.window || "")),
         h("div", { class: "cust wrap-any" }, slotAreaLine(s)),
+        refLine,
         s.note ? h("p", { class: "meta wrap-any" }, s.note) : null,
         h("p", { class: "meta slot-taps", "data-taps": s.id }, slotTapLine(s)),
         badges.length ? h("div", {}, badges) : null,
@@ -904,6 +921,132 @@
         h("h2", {}, "Active open slots"),
         slots.length ? cards : h("p", { class: "empty", id: "os-empty" }, "No active open slots."),
         canWrite ? null : h("p", { class: "small muted" }, "The owner or an admin can post, hide, or mark a slot filled.")));
+  }
+
+  function fmtStamp(ts) {
+    const day = String(ts || "").slice(0, 10);
+    return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? fmtDay(day) : "";
+  }
+  function requestStatusLabel(status) {
+    return ({ pending_review: "Needs review", approved: "On the board", claimed: "Booked", closed: "Passed" })[status] || status;
+  }
+  function telHref(phone) {
+    const d = String(phone || "").replace(/\D/g, "");
+    if (d.length === 11 && d.charAt(0) === "1") return "tel:+1" + d.slice(1);
+    if (d.length === 10) return "tel:+1" + d;
+    return phone ? "tel:" + String(phone).replace(/[^0-9+]/g, "") : "";
+  }
+  function e164(phone) {
+    const d = String(phone || "").replace(/\D/g, "");
+    if (d.length === 11 && d.charAt(0) === "1") return "+1" + d.slice(1);
+    if (d.length === 10) return "+1" + d;
+    return "";
+  }
+  function firstNameOf(name) {
+    return String(name || "").trim().split(/\s+/)[0] || "";
+  }
+  function textHomeownerHref(r) {
+    const tel = e164(r && r.customerPhone);
+    if (!tel) return "";
+    const first = firstNameOf(r.customerName);
+    const greet = first ? ("Hi " + first + ",") : "Hi,";
+    const title = (r && r.title) || "a job";
+    const town = (r && r.townOrZip) || "your area";
+    const body = greet + " saw your HandHop request for " + title + " in " + town + " — I can help with this. What time works best?";
+    return "sms:" + tel + "?&body=" + encodeURIComponent(body);
+  }
+  function requestPhoto(r) {
+    if (!r || !r.photoPath) return null;
+    const img = h("img", { class: "request-photo", alt: "Job photo", "data-photo": r.photoPath });
+    client.call("signJobRequestPhoto", r.photoPath).then((url) => {
+      if (url && img.isConnected) img.src = url;
+    }).catch(() => {});
+    return img;
+  }
+  function isMine(r) {
+    return !!(r && r.claimedByWorkspaceId && r.claimedByWorkspaceId === wsId);
+  }
+  function requestCard(r, err) {
+    const canAct = can("request:act");
+    const mine = isMine(r);
+    const unclaimed = !r.claimedByWorkspaceId && (r.status === "pending_review" || r.status === "approved");
+    const book = canAct && unclaimed ? h("button", { class: "primary", type: "button", id: "req-book-" + r.id, onclick: async (e) => {
+      const btn = e.currentTarget; busy(btn, true, "Booking…");
+      const mid = window.HHSync.rid("m_");
+      const res = await client.write("claimJobRequest", [wsId, r.id], { mid, label: "Book job request" });
+      if (settle(res, mid, err) === "error") return busy(btn, false, "Book job");
+      toast("Job booked"); route();
+    } }, "Book job") : null;
+    const approve = canAct && unclaimed && r.status === "pending_review" ? h("button", { type: "button", id: "req-approve-" + r.id, onclick: async (e) => {
+      const btn = e.currentTarget; busy(btn, true, "Approving…");
+      const mid = window.HHSync.rid("m_");
+      const res = await client.write("approveJobRequest", [wsId, r.id], { mid, label: "Approve to board" });
+      if (settle(res, mid, err) === "error") return busy(btn, false, "Approve to board");
+      toast("Approved to the board"); route();
+    } }, "Approve to board") : null;
+    const pass = canAct && unclaimed ? h("button", { type: "button", id: "req-pass-" + r.id, onclick: async (e) => {
+      const btn = e.currentTarget; busy(btn, true, "Saving…");
+      const mid = window.HHSync.rid("m_");
+      const res = await client.write("dismissJobRequest", [wsId, r.id], { mid, label: "Pass on request" });
+      if (settle(res, mid, err) === "error") return busy(btn, false, "Pass");
+      toast("Passed"); route();
+    } }, "Pass") : null;
+    const release = can("request:release") && mine ? h("button", { type: "button", id: "req-release-" + r.id, onclick: async (e) => {
+      const btn = e.currentTarget; busy(btn, true, "Releasing…");
+      const mid = window.HHSync.rid("m_");
+      const res = await client.write("releaseJobRequest", [wsId, r.id], { mid, label: "Release back to pool" });
+      if (settle(res, mid, err) === "error") return busy(btn, false, "Release back to pool");
+      toast("Released back to the pool"); route();
+    } }, "Release back to pool") : null;
+    const slot = r.sourceSlot;
+    const slotLine = slot ? [fmtStamp(slot.date), slot.area, slot.window].filter(Boolean).join(" · ") : "";
+    const lines = [
+      h("div", { class: "when" }, (fmtStamp(r.createdAt) || "New request") + (r.category ? " · " + r.category : "")),
+      h("div", { class: "cust wrap-any" }, r.title || "Job request"),
+      h("p", { class: "meta wrap-any" }, [r.townOrZip, r.timing, r.budgetNote].filter(Boolean).join(" · ")),
+      r.description ? h("p", { class: "meta wrap-any", "data-desc": "1" }, r.description) : null,
+      slotLine ? h("span", { class: "tag slot-badge" }, "Open slot · " + slotLine) : null,
+      h("span", { class: "tag" }, requestStatusLabel(r.status)),
+    ];
+    if (mine) {
+      if (r.customerName) lines.push(h("p", { class: "meta wrap-any", "data-contact": "name" }, r.customerName));
+      if (r.customerEmail) lines.push(h("p", { class: "meta wrap-any" }, h("a", { href: "mailto:" + r.customerEmail }, r.customerEmail)));
+      if (r.customerPhone) lines.push(h("p", { class: "meta wrap-any", "data-contact": "phone" }, telHref(r.customerPhone) ? h("a", { href: telHref(r.customerPhone) }, r.customerPhone) : r.customerPhone));
+      if (r.streetAddress) lines.push(h("p", { class: "meta wrap-any", "data-contact": "street" }, r.streetAddress));
+      lines.push(requestPhoto(r));
+      if (telHref(r.customerPhone) || textHomeownerHref(r)) {
+        lines.push(h("div", { class: "row request-contact-actions" },
+          telHref(r.customerPhone) ? h("a", { class: "btn", id: "req-call-" + r.id, href: telHref(r.customerPhone) }, "Call") : null,
+          textHomeownerHref(r) ? h("a", { class: "btn", id: "req-text-" + r.id, href: textHomeownerHref(r) }, "Text homeowner") : null
+        ));
+      }
+      lines.push(h("div", { class: "actions request-actions" }, release));
+    } else {
+      if (r.hasPhoto) {
+        lines.push(h("p", { class: "meta", "data-photo-note": "1" }, "Photo attached — unlocks when you book"));
+      }
+      lines.push(h("div", { class: "actions request-actions" }, book, approve, pass));
+    }
+    return h("article", { class: "card", "data-request": r.id, "data-status": r.status, "data-claimed": mine ? "mine" : "open" }, lines);
+  }
+  async function viewIncomingRequests() {
+    if (!can("request:read")) return viewNotFound();
+    const res = await guard(() => client.call("listJobRequests", wsId));
+    if (!res) return viewOffline();
+    const list = Array.isArray(res) ? res : [];
+    const pending = list.filter((r) => r.status === "pending_review" && !isMine(r));
+    const open = list.filter((r) => r.status !== "pending_review" && !isMine(r));
+    const mine = list.filter((r) => isMine(r));
+    const err = inlineErr("requests-err");
+    const headingKids = ["Incoming requests"];
+    if (pending.length) headingKids.push(h("span", { class: "badge", id: "requests-badge" }, String(pending.length)));
+    const ordered = pending.concat(open, mine);
+    show(back(), syncBar(),
+      h("h1", { id: "requests-heading" }, ...headingKids),
+      err,
+      h("section", { id: "incoming-requests" },
+        ordered.length ? ordered.map((r) => requestCard(r, err))
+          : h("p", { class: "empty", id: "requests-empty" }, "No incoming requests right now.")));
   }
 
   // ---------- router ----------
@@ -937,6 +1080,7 @@
       if (r === "leads") return await viewLeads();
       if (r === "admin") return await viewAdmin();
       if (r === "open-slot") return await viewOpenSlots();
+      if (r === "requests") return await viewIncomingRequests();
       return viewNotFound();
     } catch (e) {
       if (e && e.code === "unauthenticated") { me = null; return viewLogin("Please sign in again."); }

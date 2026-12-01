@@ -32,6 +32,9 @@
     "expense:write": ALL,        // own expenses only
     "slot:read": ALL,            // list this workspace's public open slots
     "slot:write": OWNERISH,      // post, hide, or mark an open slot filled
+    "request:read": ALL,         // list incoming homeowner job requests
+    "request:act": ALL,          // approve, book (claim), or pass (dismiss)
+    "request:release": OWNERISH, // release a booked job back to the pool
   };
   const CREW_OWN_ONLY = ["job:status", "job:notes", "job:photo"];
 

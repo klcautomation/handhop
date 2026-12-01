@@ -129,6 +129,74 @@
     return job;
   }
 
+  const CATEGORY_MAP = {
+    "Yard cleanup": "Yard work",
+    "Yard work": "Yard work",
+    "Cleaning": "Cleaning",
+    "Gutters": "Gutters",
+    "Handyman": "Handyman",
+    "Property maintenance": "Property maintenance"
+  };
+
+  function mapCategory(value) {
+    const raw = text(value, 40);
+    return CATEGORY_MAP[raw] || raw || "Other";
+  }
+
+  function budgetLabel(job) {
+    const note = job && text(job.budgetNote, 80);
+    if (note) return note;
+    return cash(job && job.budget);
+  }
+
+  function toLiveJob(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const title = text(raw.title, 90);
+    const city = text(raw.town_or_zip || raw.townOrZip, 80);
+    if (!title || !city) return null;
+    const job = {
+      id: text(raw.id, 80) || "",
+      title,
+      city,
+      service: mapCategory(raw.category),
+      timing: text(raw.timing, 80),
+      budget: "",
+      budgetNote: text(raw.budget_note || raw.budgetNote, 80),
+      detail: "",
+      posted: text(raw.created_at || raw.createdAt || raw.posted, 40),
+      example: false,
+      live: true
+    };
+    if (!job.id) return null;
+    const all = [job.title, job.city, job.service, job.timing, job.budgetNote].join(" ");
+    if (PRIVATE_TEXT.some((re) => re.test(all))) return null;
+    return job;
+  }
+
+  function parseLiveJobs(data) {
+    const list = Array.isArray(data) ? data : data && Array.isArray(data.jobs) ? data.jobs : null;
+    if (!list) return [];
+    const seen = new Set();
+    const jobs = [];
+    list.forEach((raw, i) => {
+      const job = toLiveJob(raw);
+      if (!job) return;
+      while (seen.has(job.id)) job.id += "-" + (i + 1);
+      seen.add(job.id);
+      jobs.push(job);
+    });
+    return jobs;
+  }
+
+  function refreshTowns(jobs) {
+    const extra = [];
+    (jobs || []).forEach((j) => {
+      const city = text(j && j.city, 80);
+      if (city && !TOWNS.includes(city) && !extra.includes(city)) extra.push(city);
+    });
+    state.towns = TOWNS.concat(extra.sort());
+  }
+
   // Real jobs first (newest first), then examples in file order.
   function orderJobs(jobs) {
     const real = jobs.filter((j) => !j.example).sort((a, b) => postedTime(b) - postedTime(a));
@@ -290,7 +358,7 @@
       (j) =>
         (town === "All towns" || j.city === town) &&
         (service === "All services" || j.service === service) &&
-        (!term || [j.title, j.city, j.service, j.detail].some((value) => String(value || "").toLowerCase().includes(term)))
+        (!term || [j.title, j.city, j.service, j.detail, j.timing, j.budgetNote].some((value) => String(value || "").toLowerCase().includes(term)))
     );
     $("#job-count").textContent = "";
     if (jobs.length) {
@@ -298,11 +366,13 @@
         '<div class="job-grid">' +
         jobs
           .map((j) => {
-            const badge = j.example ? '<span class="example-badge">Example</span> ' : "";
+            const badge = j.example
+              ? '<span class="example-badge">Example</span> '
+              : (j.live ? '<span class="live-badge">Open job</span> ' : "");
             return (
               `<article class="job-card"><div class="job-label">${badge}${esc(j.service)}</div>` +
               `<div class="job-body"><h3>${esc(j.title)}</h3><p>${esc(j.city)} · ${esc(j.timing || "Timing flexible")}</p>` +
-              `<div class="job-bottom"><strong>${esc(cash(j.budget))}</strong>${button("View job", "view", j.id, "btn")}</div></div></article>`
+              `<div class="job-bottom"><strong>${esc(budgetLabel(j))}</strong>${button("View job", "view", j.id, "btn")}</div></div></article>`
             );
           })
           .join("") +
@@ -643,8 +713,8 @@
     show(
       j.title,
       `<div class="panel-body">` +
-        (j.example ? `<p class="job-label"><span class="example-badge">Example</span> ${esc(j.service)}</p>` : `<p>${esc(j.city)} · ${esc(j.service)} · ${esc(cash(j.budget))}</p>`) +
-        (j.example ? `<p>${esc(j.city)} · ${esc(cash(j.budget))}</p>` : "") +
+        (j.example ? `<p class="job-label"><span class="example-badge">Example</span> ${esc(j.service)}</p>` : (j.live ? `<p class="job-label"><span class="live-badge">Open job</span> ${esc(j.service)}</p>` : `<p>${esc(j.city)} · ${esc(j.service)} · ${esc(budgetLabel(j))}</p>`)) +
+        (j.example || j.live ? `<p>${esc(j.city)} · ${esc(budgetLabel(j))}</p>` : "") +
         (j.detail ? `<p class="detail">${esc(j.detail)}</p>` : "") +
         `<p>${esc(j.timing || "Timing to be arranged")}</p>` +
         exampleNote +
@@ -828,6 +898,17 @@
     return null;
   }
 
+  function isKlcFrontDesk(raw) {
+    const d = String(raw || "").replace(/\D/g, "");
+    const n = (d.length === 11 && d.charAt(0) === "1") ? d.slice(1) : d;
+    return n === "8129403556";
+  }
+
+  function slotCodeOf(row) {
+    const code = String((row && (row.slot_code || row.slotCode)) || "").trim();
+    return /^HH-\d{4}$/.test(code) ? code : "";
+  }
+
   function slotSmsHref(phone, slot) {
     const tel = slotPhone(phone);
     if (!tel) return null;
@@ -859,8 +940,11 @@
       allow_call: allowCall,
       allow_text: allowText,
       contact_phone: (allowCall || allowText) ? (row.contact_phone || row.contactPhone || "") : "",
+      slot_code: slotCodeOf(row),
       cta: row.cta || "Grab this afternoon slot",
-      href: row.href || SLOT_HREF
+      href: UUID_RE.test(String(row.id || ""))
+        ? (SLOT_HREF + "?slot=" + String(row.id).toLowerCase())
+        : slotHref(row.href || SLOT_HREF)
     };
   }
 
@@ -920,10 +1004,15 @@
       }
     }
     actions += '<a class="btn btn-primary" href="' + href + '">' + cta + "</a>";
+    let codeNote = "";
+    if (slot.allow_call && isKlcFrontDesk(slot.contact_phone) && slot.slot_code) {
+      codeNote = '<p class="open-slot-code">Mention code ' + esc(slot.slot_code) + " when calling</p>";
+    }
     return (
       '<article class="open-slot">' +
         '<p class="open-slot-meta">' + meta + "</p>" +
         '<p class="open-slot-copy">' + esc(slot.description) + "</p>" +
+        codeNote +
         '<div class="open-slot-actions">' + actions + "</div>" +
       "</article>"
     );
@@ -1014,23 +1103,59 @@
   openFromHash();
   loadOpenSlots();
 
-  // Load the board from jobs.json; fall back to the built-in examples.
-  fetchJobs()
-    .then((jobs) => {
-      state.jobs = jobs || EXAMPLE_JOBS.slice();
-    })
-    .catch(() => {
-      state.jobs = EXAMPLE_JOBS.slice();
-    })
-    .then(() => {
-      state.jobsLoaded = true;
-      try {
-        renderJobs();
-      } catch {
-        state.jobs = EXAMPLE_JOBS.slice();
-        renderJobs();
-      }
+  function fetchLiveJobs(cfg) {
+    const controller = "AbortController" in window ? new AbortController() : null;
+    const timer = window.setTimeout(() => controller && controller.abort(), JOBS_TIMEOUT_MS);
+    return fetch(cfg.url + "/rest/v1/rpc/hh_list_public_job_requests", {
+      method: "POST",
+      cache: "no-cache",
+      headers: {
+        apikey: cfg.key,
+        Authorization: "Bearer " + cfg.key,
+        "Content-Type": "application/json",
+        Accept: "application/json"
+      },
+      body: "{}",
+      signal: controller ? controller.signal : undefined
+    }).then((res) => {
+      if (!res || !res.ok) throw new Error("live board unavailable");
+      return res.json();
+    }).then((data) => parseLiveJobs(data)).finally(() => {
+      window.clearTimeout(timer);
     });
+  }
+
+  function mergeBoard(live, fallback) {
+    const liveJobs = live || [];
+    const failed = fallback == null;
+    const list = failed ? EXAMPLE_JOBS.slice() : fallback;
+    const examples = (list || []).filter((j) => j.example);
+    const fileReal = failed ? [] : (fallback || []).filter((j) => !j.example);
+    if (liveJobs.length || fileReal.length) return orderJobs(liveJobs.concat(fileReal, examples));
+    // jobs.json loaded as a valid empty list: show the empty board, not built-in samples.
+    if (!failed && !examples.length) return [];
+    return examples.length ? orderJobs(examples) : EXAMPLE_JOBS.slice();
+  }
+
+  // Load approved local requests from Supabase first, then jobs.json examples.
+  // If the RPC is empty, offline, or errors, fall back to jobs.json / built-in examples.
+  Promise.all([
+    fetchJobs().catch(() => null),
+    readPublicSupabase().then(fetchLiveJobs).catch(() => [])
+  ]).then(([fileJobs, liveJobs]) => {
+    state.jobs = mergeBoard(liveJobs, fileJobs);
+    refreshTowns(state.jobs);
+  }).catch(() => {
+    state.jobs = EXAMPLE_JOBS.slice();
+  }).then(() => {
+    state.jobsLoaded = true;
+    try {
+      render();
+    } catch {
+      state.jobs = EXAMPLE_JOBS.slice();
+      renderJobs();
+    }
+  });
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {
