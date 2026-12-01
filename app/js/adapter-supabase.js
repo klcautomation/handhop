@@ -216,6 +216,15 @@
     claimJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_claim_job_request", { p_workspace_id: ws, p_request_id: id }); }
     dismissJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_dismiss_job_request", { p_workspace_id: ws, p_request_id: id }); }
     releaseJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_release_job_request", { p_workspace_id: ws, p_request_id: id }); }
+    getCrewAlertPrefs(token, ws) { return this._rpc(token, "hh_get_crew_alert_prefs", { ws }); }
+    saveCrewAlertPrefs(token, ws, emailEnabled, alertEmail, categories) {
+      return this._rpc(token, "hh_save_crew_alert_prefs", {
+        ws,
+        p_email_enabled: !!emailEnabled,
+        p_alert_email: alertEmail || "",
+        p_categories: Array.isArray(categories) ? categories : []
+      });
+    }
     async signJobRequestPhoto(token, path) {
       const p = String(path || "");
       if (!/^incoming\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$/i.test(p)) return null;

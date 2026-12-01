@@ -941,6 +941,7 @@
       allow_text: allowText,
       contact_phone: (allowCall || allowText) ? (row.contact_phone || row.contactPhone || "") : "",
       slot_code: slotCodeOf(row),
+      completed_jobs_count: Math.max(0, parseInt(row.completed_jobs_count != null ? row.completed_jobs_count : (row.completedJobsCount || 0), 10) || 0),
       cta: row.cta || "Grab this afternoon slot",
       href: UUID_RE.test(String(row.id || ""))
         ? (SLOT_HREF + "?slot=" + String(row.id).toLowerCase())
@@ -984,6 +985,12 @@
     } catch (e) { /* ignore */ }
   }
 
+  function verifiedBadge(count) {
+    const n = Math.max(0, parseInt(count, 10) || 0);
+    if (n >= 1) return "Verified local crew · " + n + " completed job" + (n === 1 ? "" : "s");
+    return "Local crew · Verified";
+  }
+
   function slotArticle(slot) {
     const areaLine = slotAreaLine(slot);
     const meta = [slot.when, areaLine, slot.window].map(function (x) { return esc(x); }).join(" · ");
@@ -1010,8 +1017,10 @@
     }
     return (
       '<article class="open-slot">' +
+        '<p class="open-slot-callout">Already nearby · no trip charge</p>' +
         '<p class="open-slot-meta">' + meta + "</p>" +
         '<p class="open-slot-copy">' + esc(slot.description) + "</p>" +
+        '<p class="open-slot-badge">' + esc(verifiedBadge(slot.completed_jobs_count)) + "</p>" +
         codeNote +
         '<div class="open-slot-actions">' + actions + "</div>" +
       "</article>"

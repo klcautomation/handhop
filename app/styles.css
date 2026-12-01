@@ -173,3 +173,14 @@ label.toggle input { width: 1.25rem; height: 1.25rem; min-height: 0; flex: none;
 }
 #incoming-requests .request-contact-actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
 #incoming-requests .request-contact-actions .btn { margin: 0; }
+
+/* Phase 3: share slot + crew alert opt-in */
+#my-open-slots .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#my-open-slots .actions .block { grid-column: 1 / -1; }
+#crew-alerts { margin: 0 0 1.15rem; }
+#crew-alerts h2 { margin: 0 0 0.7rem; font-size: 1.15rem; }
+#crew-alerts .toggle { margin: 0 0 0.75rem; }
+#crew-alerts #alert-email { margin-top: 0.15rem; }
+#crew-alerts .alert-actions { margin-top: 12px; display: block; }
+#crew-alerts #alert-saved { margin: 10px 0 0; }
+.slot-verified { font-weight: 650; }

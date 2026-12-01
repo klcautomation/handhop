@@ -69,6 +69,16 @@
           <label for="city">Town or ZIP <span class="req" aria-hidden="true">*</span></label>
           <input id="city" name="city" type="text" autocomplete="address-level2" required maxlength="80">
         </p>
+        <fieldset class="quick-picks" id="job-chips">
+          <legend>Job type</legend>
+          <div class="chips" role="group" aria-label="Job type">
+            <button type="button" class="chip" data-chip="job" data-category="Gutters" data-title="Gutter cleaning">Gutter cleaning</button>
+            <button type="button" class="chip" data-chip="job" data-category="Yard work" data-title="Yard cleanup">Yard cleanup</button>
+            <button type="button" class="chip" data-chip="job" data-category="Handyman" data-title="Handyman fix">Handyman fix</button>
+            <button type="button" class="chip" data-chip="job" data-category="Haul away" data-title="Haul away">Haul away</button>
+            <button type="button" class="chip" data-chip="job" data-category="Cleaning" data-title="Cleaning">Cleaning</button>
+          </div>
+        </fieldset>
         <p>
           <label for="jobType">Job type <span class="req" aria-hidden="true">*</span></label>
           <select id="jobType" name="jobType" required>
@@ -77,6 +87,7 @@
             <option value="Gutters">Gutters</option>
             <option value="Yard work">Yard work</option>
             <option value="Handyman">Handyman</option>
+            <option value="Haul away">Haul away</option>
             <option value="Property maintenance">Property maintenance</option>
             <option value="Other">Other</option>
           </select>
@@ -85,6 +96,14 @@
           <label for="title">Short title <span class="optional">(optional)</span></label>
           <input id="title" name="title" type="text" maxlength="90">
         </p>
+        <fieldset class="quick-picks" id="timing-chips">
+          <legend>When do you need this?</legend>
+          <div class="chips" role="group" aria-label="When do you need this?">
+            <button type="button" class="chip" data-chip="timing" data-timing="Today">Today</button>
+            <button type="button" class="chip" data-chip="timing" data-timing="This week">This week</button>
+            <button type="button" class="chip" data-chip="timing" data-timing="Flexible">Flexible</button>
+          </div>
+        </fieldset>
         <p>
           <label for="timing">When do you need this? <span class="optional">(optional)</span></label>
           <input id="timing" name="timing" type="text" maxlength="80">
@@ -119,9 +138,26 @@
       <div class="form-success" id="form-success" hidden>
         <p>Thanks, your request was sent. We review requests before they appear on the board.</p>
         <p class="ref" id="form-ref" hidden></p>
+        <p class="status-actions" id="status-link-actions" hidden>
+          <a class="btn" id="view-status" href="#">View live request status</a>
+          <button type="button" class="btn" id="copy-status-link">Copy status link</button>
+        </p>
         <p>If you don’t hear back within a day, email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a>.</p>
         <p class="actions"><a class="btn btn-primary" href="/">Back to HandHop</a></p>
       </div>
+
+      <section class="status-receipt" id="status-receipt" hidden>
+        <p class="status-badge" id="status-badge"></p>
+        <h1 id="status-heading">Request status</h1>
+        <p class="lead" id="status-message"></p>
+        <dl class="status-summary" id="status-summary" hidden></dl>
+        <p class="trust-line" id="status-trust">Only one local crew can claim your job — we never sell your number.</p>
+        <p class="error" id="status-error" hidden></p>
+        <p class="actions" id="status-actions">
+          <button type="button" class="btn btn-primary" id="status-refresh">Refresh status</button>
+          <a class="btn" href="/post-a-job/">Post another job</a>
+        </p>
+      </section>
     </div>
   </main>
 

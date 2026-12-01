@@ -12,6 +12,10 @@
   const refEl = document.getElementById("form-ref");
 
   let sourceSlotId = null;
+  let chipSetTitle = "";
+  let statusPoll = 0;
+  const TOKEN_RE = /^[0-9a-f]{32}$/i;
+  const SITE = "https://handhop.klcautomation.net";
 
   function showError(msg) {
     err.hidden = false;
@@ -131,13 +135,252 @@
         .catch(() => apply({ when: "", area: "", window: "" })));
   }
 
-  function confirm(id) {
+  function statusUrl(token) {
+    return SITE + "/post-a-job/?status=" + encodeURIComponent(token);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return copyFallback(text); });
+    }
+    return Promise.resolve(copyFallback(text));
+  }
+
+  function copyFallback(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+
+  function confirm(id, token) {
     form.hidden = true;
+    const receipt = document.getElementById("status-receipt");
+    if (receipt) receipt.hidden = true;
     success.hidden = false;
     if (id && refEl) {
       refEl.hidden = false;
       refEl.textContent = "Reference: " + id;
     }
+    const actions = document.getElementById("status-link-actions");
+    const view = document.getElementById("view-status");
+    const copyBtn = document.getElementById("copy-status-link");
+    if (token && TOKEN_RE.test(token) && actions && view) {
+      const href = "/post-a-job/?status=" + encodeURIComponent(token.toLowerCase());
+      view.setAttribute("href", href);
+      actions.hidden = false;
+      if (copyBtn && !copyBtn.dataset.bound) {
+        copyBtn.dataset.bound = "1";
+        copyBtn.addEventListener("click", function () {
+          const tok = (view.getAttribute("href") || "").split("status=")[1] || "";
+          if (!tok) return;
+          const label = copyBtn.textContent;
+          copyText(statusUrl(tok)).then(function (ok) {
+            copyBtn.textContent = ok ? "Copied!" : "Copy status link";
+            window.setTimeout(function () { copyBtn.textContent = label; }, 1600);
+          });
+        });
+      }
+    } else if (actions) {
+      actions.hidden = true;
+    }
+  }
+
+  function queryStatusToken() {
+    try {
+      const tok = (new URLSearchParams(location.search).get("status") || "").trim().toLowerCase();
+      return TOKEN_RE.test(tok) ? tok : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function receiptMessage(status) {
+    if (status === "pending_review" || status === "approved") {
+      return "Request received — waiting on 1 local crew to claim";
+    }
+    if (status === "claimed") return "Claimed by a local crew — expect a message shortly";
+    if (status === "closed") return "This request is closed.";
+    return "Request received.";
+  }
+
+  function formatStamp(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+
+  function paintReceipt(row) {
+    const badge = document.getElementById("status-badge");
+    const heading = document.getElementById("status-heading");
+    const msg = document.getElementById("status-message");
+    const summary = document.getElementById("status-summary");
+    const trust = document.getElementById("status-trust");
+    const errEl = document.getElementById("status-error");
+    if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
+    const status = String((row && row.status) || "");
+    const kind = (status === "pending_review" || status === "approved") ? "waiting"
+      : (status === "claimed" ? "claimed" : (status === "closed" ? "closed" : "unknown"));
+    if (badge) {
+      badge.hidden = false;
+      badge.className = "status-badge is-" + kind;
+      badge.textContent = kind === "waiting" ? "Waiting" : (kind === "claimed" ? "Claimed" : (kind === "closed" ? "Closed" : "Status"));
+    }
+    if (heading) heading.textContent = kind === "claimed" ? "Your request was claimed" : (kind === "closed" ? "Request closed" : "Request received");
+    if (msg) msg.textContent = receiptMessage(status);
+    if (summary) {
+      const bits = [
+        ["Job", [row && row.title, row && row.category].filter(Boolean).join(" · ")],
+        ["Town or ZIP", row && row.town_or_zip],
+        ["When", row && row.timing],
+        ["Claimed", status === "claimed" ? formatStamp(row && row.claimed_at) : ""]
+      ].filter(function (pair) { return pair[1]; });
+      summary.hidden = bits.length === 0;
+      summary.innerHTML = bits.map(function (pair) {
+        return "<div><dt>" + escapeHtml(pair[0]) + "</dt><dd>" + escapeHtml(pair[1]) + "</dd></div>";
+      }).join("");
+    }
+    if (trust) trust.hidden = kind === "closed";
+  }
+
+  function paintReceiptUnknown() {
+    const badge = document.getElementById("status-badge");
+    const heading = document.getElementById("status-heading");
+    const msg = document.getElementById("status-message");
+    const summary = document.getElementById("status-summary");
+    const trust = document.getElementById("status-trust");
+    const refresh = document.getElementById("status-refresh");
+    if (badge) { badge.className = "status-badge is-unknown"; badge.textContent = "Not found"; }
+    if (heading) heading.textContent = "We couldn’t find that request";
+    if (msg) msg.innerHTML = 'That status link isn’t valid. You can <a href="/post-a-job/">post a job</a> any time.';
+    if (summary) { summary.hidden = true; summary.innerHTML = ""; }
+    if (trust) trust.hidden = true;
+    if (refresh) refresh.hidden = true;
+  }
+
+  function showReceiptView() {
+    const pageH = document.querySelector(".page-body > h1");
+    const lead = document.querySelector(".page-body > .lead");
+    if (pageH) pageH.hidden = true;
+    if (lead) lead.hidden = true;
+    if (banner) banner.hidden = true;
+    form.hidden = true;
+    success.hidden = true;
+    const receipt = document.getElementById("status-receipt");
+    if (receipt) receipt.hidden = false;
+  }
+
+  function loadReceipt(token, cfg) {
+    return fetch(cfg.url + "/rest/v1/rpc/hh_get_job_request_status", {
+      method: "POST",
+      cache: "no-cache",
+      headers: rpcHeaders(cfg.key),
+      body: JSON.stringify({ p_token: token })
+    }).then(function (res) {
+      if (!res || !res.ok) return Promise.reject();
+      return res.json();
+    }).then(function (data) {
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row || !row.status) {
+        paintReceiptUnknown();
+        stopStatusPoll();
+        return null;
+      }
+      paintReceipt(row);
+      if (row.status === "pending_review" || row.status === "approved") startStatusPoll(token);
+      else stopStatusPoll();
+      return row;
+    });
+  }
+
+  function stopStatusPoll() {
+    if (statusPoll) { window.clearInterval(statusPoll); statusPoll = 0; }
+  }
+
+  function startStatusPoll(token) {
+    stopStatusPoll();
+    statusPoll = window.setInterval(function () {
+      if (document.hidden) return;
+      readPublicSupabase().then(function (cfg) { return loadReceipt(token, cfg); }).catch(function () {});
+    }, 30000);
+  }
+
+  function openStatusView(token) {
+    showReceiptView();
+    const refresh = document.getElementById("status-refresh");
+    if (refresh && !refresh.dataset.bound) {
+      refresh.dataset.bound = "1";
+      refresh.addEventListener("click", function () {
+        refresh.disabled = true;
+        refresh.textContent = "Refreshing…";
+        readPublicSupabase()
+          .then(function (cfg) { return loadReceipt(token, cfg); })
+          .catch(function () { paintReceiptUnknown(); })
+          .finally(function () { refresh.disabled = false; refresh.textContent = "Refresh status"; });
+      });
+    }
+    readPublicSupabase()
+      .then(function (cfg) { return loadReceipt(token, cfg); })
+      .catch(function () { paintReceiptUnknown(); });
+  }
+
+  function syncJobChips() {
+    const select = document.getElementById("jobType");
+    const title = document.getElementById("title");
+    const cat = select ? select.value : "";
+    document.querySelectorAll('[data-chip="job"]').forEach(function (btn) {
+      const on = btn.getAttribute("data-category") === cat;
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if (title && chipSetTitle && title.value !== chipSetTitle) chipSetTitle = "";
+  }
+
+  function syncTimingChips() {
+    const input = document.getElementById("timing");
+    const val = input ? input.value.trim() : "";
+    document.querySelectorAll('[data-chip="timing"]').forEach(function (btn) {
+      const on = btn.getAttribute("data-timing") === val;
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
+  function bindChips() {
+    const jobType = document.getElementById("jobType");
+    const title = document.getElementById("title");
+    const timing = document.getElementById("timing");
+    document.querySelectorAll('[data-chip="job"]').forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const cat = btn.getAttribute("data-category") || "";
+        const chipTitle = btn.getAttribute("data-title") || "";
+        if (jobType) jobType.value = cat;
+        if (title && chipTitle && (!title.value.trim() || title.value === chipSetTitle)) {
+          title.value = chipTitle;
+          chipSetTitle = chipTitle;
+        }
+        syncJobChips();
+      });
+    });
+    document.querySelectorAll('[data-chip="timing"]').forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (timing) timing.value = btn.getAttribute("data-timing") || "";
+        syncTimingChips();
+      });
+    });
+    if (jobType) jobType.addEventListener("change", syncJobChips);
+    if (title) title.addEventListener("input", syncJobChips);
+    if (timing) timing.addEventListener("input", syncTimingChips);
+    syncJobChips();
+    syncTimingChips();
   }
 
   const PHOTO_MAX_EDGE = 1600;
@@ -344,7 +587,8 @@
       .then((data) => {
         const row = Array.isArray(data) ? data[0] : data;
         const id = row && row.id ? String(row.id) : "";
-        confirm(id);
+        const token = row && row.status_token ? String(row.status_token) : "";
+        confirm(id, token);
       })
       .catch((e) => {
         const msg = (e && e.name === "AbortError")
@@ -359,6 +603,12 @@
       });
   });
 
+  const statusToken = queryStatusToken();
+  if (statusToken) {
+    openStatusView(statusToken);
+    return;
+  }
   form.dataset.loadedAt = String(Date.now());
+  bindChips();
   loadSlotBanner();
 })();

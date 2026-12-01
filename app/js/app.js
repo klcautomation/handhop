@@ -823,6 +823,48 @@
     const texts = x + (x === 1 ? " text" : " texts");
     return calls + " · " + texts;
   }
+  function verifiedBadge(count) {
+    const n = Math.max(0, parseInt(count, 10) || 0);
+    if (n >= 1) return "Verified local crew · " + n + " completed job" + (n === 1 ? "" : "s");
+    return "Local crew · Verified";
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => copyFallback(text));
+    }
+    return Promise.resolve(copyFallback(text));
+  }
+  function copyFallback(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+  function shareOpenSlotBlurb(s) {
+    const when = (s && s.date) ? fmtDay(s.date) : "";
+    const windowLabel = (s && s.window) || "";
+    const area = (s && s.area) || "";
+    const line = [when, windowLabel, area].filter(Boolean).join(" · ");
+    const note = C.cleanText((s && s.note) || "", 280);
+    const code = String((s && (s.slotCode || s.slot_code)) || "").trim();
+    const id = String((s && s.id) || "");
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+    const link = uuid
+      ? "https://handhop.klcautomation.net/post-a-job/?slot=" + id
+      : "https://handhop.klcautomation.net";
+    const parts = ["Already nearby · no trip charge", "", line];
+    if (note) parts.push("", note);
+    if (/^HH-\d{4}$/.test(code)) parts.push("", "Code: " + code);
+    parts.push("", link);
+    return parts.join("\n");
+  }
   async function viewOpenSlots() {
     if (!can("slot:read")) return viewNotFound();
     const res = await guard(() => client.call("listOpenSlots", wsId));
@@ -904,14 +946,23 @@
       if (s.allowText) badges.push(h("span", { class: "tag slot-badge" }, "Text"));
       const slotCode = String(s.slotCode || s.slot_code || "").trim();
       const refLine = /^HH-\d{4}$/.test(slotCode) ? h("p", { class: "meta slot-ref" }, "Ref: " + slotCode) : null;
+      const count = s.completedJobsCount != null ? s.completedJobsCount : s.completed_jobs_count;
+      const shareBtn = h("button", { type: "button", class: "block", id: "os-share-" + s.id, onclick: async (e) => {
+        const btn = e.currentTarget;
+        const ok = await copyText(shareOpenSlotBlurb(s));
+        const prev = btn.textContent;
+        btn.textContent = ok ? "Copied!" : "Copy failed";
+        window.setTimeout(() => { btn.textContent = prev; }, 1600);
+      } }, "Share my open slot");
       return h("article", { class: "card", "data-slot": s.id },
         h("div", { class: "when" }, fmtDay(s.date) + " · " + (s.window || "")),
         h("div", { class: "cust wrap-any" }, slotAreaLine(s)),
         refLine,
+        h("p", { class: "meta slot-verified", "data-verified": s.id }, verifiedBadge(count)),
         s.note ? h("p", { class: "meta wrap-any" }, s.note) : null,
         h("p", { class: "meta slot-taps", "data-taps": s.id }, slotTapLine(s)),
         badges.length ? h("div", {}, badges) : null,
-        h("div", { class: "actions" }, fillBtn, hideBtn));
+        h("div", { class: "actions" }, shareBtn, fillBtn, hideBtn));
     });
 
     show(back(), syncBar(), h("h1", { id: "open-slots-heading" }, canWrite ? "Post open slot" : "Open slots"),
@@ -1041,9 +1092,47 @@
     const headingKids = ["Incoming requests"];
     if (pending.length) headingKids.push(h("span", { class: "badge", id: "requests-badge" }, String(pending.length)));
     const ordered = pending.concat(open, mine);
+    const alertErr = inlineErr("alert-err");
+    const enabled = h("input", { type: "checkbox", id: "alert-email-enabled", name: "emailAlerts" });
+    const emailInput = h("input", { id: "alert-email", name: "alertEmail", type: "email", maxlength: 120, autocomplete: "email", placeholder: client.email() || "you@example.com" });
+    const savedNote = h("p", { class: "small muted", id: "alert-saved", hidden: true }, "Saved. Alerts include a job summary only until you claim the request. Text (SMS) alerts will unlock once carrier approval completes.");
+    const saveAlerts = h("button", { type: "button", class: "primary", id: "alert-save" }, "Save alerts");
+    const alertsCard = h("article", { class: "card", id: "crew-alerts" },
+      h("h2", { id: "crew-alerts-title" }, "New job request alerts"),
+      h("label", { class: "toggle", for: "alert-email-enabled" }, enabled, h("span", {}, "Email me when a new job request comes in")),
+      h("label", { for: "alert-email" }, "Alert email"),
+      emailInput,
+      h("div", { class: "actions alert-actions" }, saveAlerts),
+      savedNote,
+      alertErr);
+    const loadPrefs = () => client.call("getCrewAlertPrefs", wsId).then((prefs) => {
+      const p = prefs || {};
+      enabled.checked = !!p.emailAlertsEnabled;
+      const em = (p.alertEmail || "").trim();
+      emailInput.value = em || client.email() || "";
+    }).catch((e) => { alertErr.textContent = (e && e.message) || "Couldn’t load alert settings."; });
+    saveAlerts.addEventListener("click", async () => {
+      alertErr.textContent = "";
+      savedNote.hidden = true;
+      if (saveAlerts.disabled) return;
+      const em = (emailInput.value || "").trim() || client.email() || "";
+      if (enabled.checked && !em) { alertErr.textContent = "Add an email address to turn on alerts."; return; }
+      busy(saveAlerts, true, "Saving…");
+      try {
+        const saved = await client.call("saveCrewAlertPrefs", wsId, !!enabled.checked, em, []);
+        if (saved && saved.alertEmail) emailInput.value = saved.alertEmail;
+        enabled.checked = !!(saved && saved.emailAlertsEnabled);
+        savedNote.hidden = false;
+      } catch (e) {
+        alertErr.textContent = (e && e.message) || "Couldn’t save alert settings.";
+      }
+      busy(saveAlerts, false, "Save alerts");
+    });
+    loadPrefs();
     show(back(), syncBar(),
       h("h1", { id: "requests-heading" }, ...headingKids),
       err,
+      alertsCard,
       h("section", { id: "incoming-requests" },
         ordered.length ? ordered.map((r) => requestCard(r, err))
           : h("p", { class: "empty", id: "requests-empty" }, "No incoming requests right now.")));

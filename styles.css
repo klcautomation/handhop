@@ -1104,3 +1104,102 @@ h1 em {
   border: 1px solid var(--line, #e4d5c8);
   object-fit: cover;
 }
+
+/* Phase 3: quick-pick chips, status receipt, nearby callout, verified badge */
+.quick-picks {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.quick-picks legend {
+  font-size: 0.92rem;
+  font-weight: 600;
+  margin: 0 0 0.45rem;
+  padding: 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.chip {
+  appearance: none;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #c9b8ab;
+  border-radius: 999px;
+  background: #fff8f3;
+  color: var(--ink, #2b2118);
+  cursor: pointer;
+  min-height: 2.4rem;
+}
+.chip:hover, .chip:focus-visible {
+  border-color: var(--red, #99331F);
+  outline: none;
+}
+.chip.is-on {
+  background: var(--red, #99331F);
+  border-color: var(--red, #99331F);
+  color: #fff;
+}
+.status-actions, .form-success .status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.85rem 0;
+}
+.status-actions .btn { margin: 0; }
+.status-receipt {
+  margin: 0 0 1.5rem;
+}
+.status-badge {
+  display: inline-block;
+  margin: 0 0 0.7rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: #efe4d8;
+  color: var(--ink, #2b2118);
+}
+.status-badge.is-waiting { background: #efe4d8; }
+.status-badge.is-claimed { background: #2f6b3a; color: #fff; }
+.status-badge.is-closed, .status-badge.is-unknown { background: #d9cfc4; }
+.status-summary {
+  display: grid;
+  gap: 0.55rem;
+  margin: 1rem 0 1.2rem;
+}
+.status-summary div { margin: 0; }
+.status-summary dt {
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--muted, #6b5b4e);
+}
+.status-summary dd { margin: 0.1rem 0 0; font-weight: 600; }
+.status-receipt .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.status-receipt .actions .btn { margin: 0; }
+
+.open-slot-callout {
+  display: inline-block;
+  margin: 0 0 0.65rem;
+  padding: 0.18rem 0.65rem;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--line, #e4d5c8);
+  color: var(--red, #99331F);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.open-slot-badge {
+  margin: 0 0 0.7rem;
+  color: var(--ink, #2b2118);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
