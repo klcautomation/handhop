@@ -1091,8 +1091,6 @@ h1 em {
   margin: 0.25rem 0;
 }
 .page #join-form input[type="checkbox"] { width: 1.1rem; height: 1.1rem; margin: 0; flex: none; vertical-align: -0.15em; }
-.page #join-form label:has(#terms) { font-weight: 400; font-size: 1rem; margin: 0.5rem 0 0; }
-.page #join-form label:has(#terms) input { margin-right: 0.45rem; }
 .page #join-form .error { color: var(--red-dark); }
 
 .trust-line {
@@ -1916,3 +1914,31 @@ html[data-view="contractor"] .crew-map { display: none; }
 .hh-crew-popup .crew-pop-review,
 .hh-crew-popup .crew-pop-date { overflow-wrap: anywhere; word-break: normal; }
 .hh-crew-popup a.crew-pop-cta { box-sizing: border-box; width: 100%; max-width: 100%; white-space: normal; padding: 0.55rem 0.6rem; }
+
+/* Legal: footer platform disclaimer and clickwrap consent rows */
+.site-footer .footer-disclaimer { font-size: 0.88rem; color: var(--muted); max-width: var(--measure); }
+.consent { margin: 0.9rem 0 0.4rem; }
+.job-form .consent label,
+#panel label.consent-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-weight: 400;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  margin: 0.4rem 0 0;
+}
+.job-form .consent input[type="checkbox"],
+#panel label.consent-check input[type="checkbox"],
+.page #join-form .consent-label input[type="checkbox"] {
+  width: 1.2rem;
+  height: 1.2rem;
+  min-width: 1.2rem;
+  max-width: none;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  flex: none;
+}
+.consent a, .consent-check a, .consent-label a { text-decoration: underline; }
+.join-legal-note { font-size: 0.92rem; color: var(--muted); margin: 0.2rem 0 1rem; }
+.page #join-form label.consent-label { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.92rem; line-height: 1.45; font-weight: 400; }

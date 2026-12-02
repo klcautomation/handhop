@@ -87,7 +87,8 @@
             <button type="button" class="chip" data-chip="job" data-category="Gutters" data-title="Gutter cleaning" data-i18n="Gutter cleaning">Gutter cleaning</button>
             <button type="button" class="chip" data-chip="job" data-category="Yard work" data-title="Yard cleanup" data-i18n="Yard cleanup">Yard cleanup</button>
             <button type="button" class="chip" data-chip="job" data-category="Handyman" data-title="Handyman fix" data-i18n="Handyman fix">Handyman fix</button>
-            <button type="button" class="chip" data-chip="job" data-category="Haul away" data-title="Haul away" data-i18n="Haul away">Haul away</button>
+            <button type="button" class="chip" data-chip="job" data-category="Hauling & Junk Removal" data-title="Hauling & junk removal" data-i18n="Hauling & Junk Removal">Hauling & Junk Removal</button>
+            <button type="button" class="chip" data-chip="job" data-category="Local Moving & Delivery" data-title="Local moving & delivery" data-i18n="Local Moving & Delivery">Local Moving & Delivery</button>
             <button type="button" class="chip" data-chip="job" data-category="Cleaning" data-title="Cleaning" data-i18n="Cleaning">Cleaning</button>
           </div>
         </fieldset>
@@ -99,7 +100,8 @@
             <option value="Gutters" data-i18n="Gutters">Gutters</option>
             <option value="Yard work" data-i18n="Yard work">Yard work</option>
             <option value="Handyman" data-i18n="Handyman">Handyman</option>
-            <option value="Haul away" data-i18n="Haul away">Haul away</option>
+            <option value="Hauling & Junk Removal" data-i18n="Hauling & Junk Removal">Hauling & Junk Removal</option>
+            <option value="Local Moving & Delivery" data-i18n="Local Moving & Delivery">Local Moving & Delivery</option>
             <option value="Property maintenance" data-i18n="Property maintenance">Property maintenance</option>
             <option value="Other" data-i18n="Other">Other</option>
           </select>
@@ -141,6 +143,9 @@
           <input id="company" name="_honey" type="text" tabindex="-1" autocomplete="off">
         </p>
         <p class="error" id="form-error" hidden></p>
+        <p class="consent" id="consent-row">
+          <label for="agree"><input id="agree" name="agree" type="checkbox" required> <span><span data-i18n="I agree to the">I agree to the</span> <a href="/terms/" target="_blank" rel="noopener" data-i18n="Terms of Service">Terms of Service</a> <span data-i18n="and">and</span> <a href="/privacy/" target="_blank" rel="noopener" data-i18n="Privacy Policy">Privacy Policy</a>. <span data-i18n="I understand HandHop is a neutral listing platform only, the pros who respond are independent contractors, and KLC Automation LLC is not responsible for any contractor’s work, pricing, or damages. I will check a pro’s license and insurance myself, and I agree to be contacted by email, call, or text about my request.">I understand HandHop is a neutral listing platform only, the pros who respond are independent contractors, and KLC Automation LLC is not responsible for any contractor’s work, pricing, or damages. I will check a pro’s license and insurance myself, and I agree to be contacted by email, call, or text about my request.</span> <span class="req" aria-hidden="true">*</span></span></label>
+        </p>
         <p class="trust-line" id="trust-line" data-i18n="One local crew claims your job — we never sell your number to a bunch of strangers.">One local crew claims your job — we never sell your number to a bunch of strangers.</p>
         <p class="actions">
           <button type="submit" class="btn btn-primary" id="submit" data-i18n="Send request">Send request</button>
@@ -205,7 +210,8 @@
   <footer class="site-footer">
     <p data-i18n="HandHop by KLC. A Southern Indiana job board for crews and for people who need a hand around the house.">HandHop by KLC. A Southern Indiana job board for crews and for people who need a hand around the house.</p>
     <p class="footer-contact"><span data-i18n="Questions? Email">Questions? Email</span> <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
-    <p class="footer-links"><a href="/privacy/" data-i18n="Privacy">Privacy</a><span aria-hidden="true"> · </span><a href="/terms/" data-i18n="Terms">Terms</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
+    <p class="footer-disclaimer" data-i18n="HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.">HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.</p>
+    <p class="footer-links"><a href="/privacy/" data-i18n="Privacy Policy">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/" data-i18n="Terms of Service">Terms of Service</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
   </footer>
 
   <aside id="hh-rates-ticker" class="hh-rates-ticker" role="complementary" data-i18n-aria="Typical Kentuckiana job rate ranges" aria-label="Typical Kentuckiana job rate ranges">
@@ -224,7 +230,8 @@
         <li><span class="hh-rates-job" data-i18n="HVAC Tune-Up">HVAC Tune-Up</span> <span class="hh-rates-range">$89–$165</span></li>
         <li><span class="hh-rates-job" data-i18n="Lawn & Yard Cleanup">Lawn & Yard Cleanup</span> <span class="hh-rates-range">$120–$300</span></li>
         <li><span class="hh-rates-job" data-i18n="Tree Trimming">Tree Trimming</span> <span class="hh-rates-range">$300–$900</span></li>
-        <li><span class="hh-rates-job" data-i18n="Junk Removal">Junk Removal</span> <span class="hh-rates-range">$150–$450</span></li>
+        <li><span class="hh-rates-job" data-i18n="Hauling & Junk Removal">Hauling & Junk Removal</span> <span class="hh-rates-range">$150–$450</span></li>
+        <li><span class="hh-rates-job" data-i18n="Local Moving & Delivery">Local Moving & Delivery</span> <span class="hh-rates-range">$85–$350</span></li>
         <li><span class="hh-rates-job" data-i18n="Interior Painting (Room)">Interior Painting (Room)</span> <span class="hh-rates-range">$350–$850</span></li>
         <li><span class="hh-rates-job" data-i18n="Plumbing Repair">Plumbing Repair</span> <span class="hh-rates-range">$175–$450</span></li>
         <li><span class="hh-rates-job" data-i18n="Electrical Service Call">Electrical Service Call</span> <span class="hh-rates-range">$150–$400</span></li>
@@ -239,7 +246,8 @@
         <li><span class="hh-rates-job" data-i18n="HVAC Tune-Up">HVAC Tune-Up</span> <span class="hh-rates-range">$89–$165</span></li>
         <li><span class="hh-rates-job" data-i18n="Lawn & Yard Cleanup">Lawn & Yard Cleanup</span> <span class="hh-rates-range">$120–$300</span></li>
         <li><span class="hh-rates-job" data-i18n="Tree Trimming">Tree Trimming</span> <span class="hh-rates-range">$300–$900</span></li>
-        <li><span class="hh-rates-job" data-i18n="Junk Removal">Junk Removal</span> <span class="hh-rates-range">$150–$450</span></li>
+        <li><span class="hh-rates-job" data-i18n="Hauling & Junk Removal">Hauling & Junk Removal</span> <span class="hh-rates-range">$150–$450</span></li>
+        <li><span class="hh-rates-job" data-i18n="Local Moving & Delivery">Local Moving & Delivery</span> <span class="hh-rates-range">$85–$350</span></li>
         <li><span class="hh-rates-job" data-i18n="Interior Painting (Room)">Interior Painting (Room)</span> <span class="hh-rates-range">$350–$850</span></li>
         <li><span class="hh-rates-job" data-i18n="Plumbing Repair">Plumbing Repair</span> <span class="hh-rates-range">$175–$450</span></li>
         <li><span class="hh-rates-job" data-i18n="Electrical Service Call">Electrical Service Call</span> <span class="hh-rates-range">$150–$400</span></li>

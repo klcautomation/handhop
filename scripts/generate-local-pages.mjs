@@ -86,6 +86,27 @@ const TRADES = {
     includes: ["Leaf, branch, and brush cleanup", "Mowing, edging, and bed cleanup", "Overgrown yard recovery", "Tree and shrub trimming", "Storm debris cleanup", "Haul-away of yard waste"],
     factors: ["Lot size and how overgrown it is", "Tree height and how close it is to the house or power lines", "Whether debris is hauled away", "One-time cleanup versus recurring service"],
     tip: "Say whether you want debris hauled away. Tall trees near power lines are quoted by the crew after a look."
+  },
+  hauling: {
+    name: "Hauling & Junk Removal", slug: "hauling-junk-removal", tickerLabel: "Hauling & Junk Removal",
+    range: "$150–$450", rangeNote: "per load or job",
+    lower: "hauling and junk removal", needs: "hauling or junk removal", postType: "Hauling & Junk Removal",
+    summary: "haul-aways, cleanouts, and getting unwanted items out of the house, garage, or yard",
+    includes: ["Furniture, mattress, and appliance haul-away", "Garage, basement, attic, and storage cleanouts", "Yard waste, brush, and construction debris pickup", "Estate and move-out cleanouts", "Equipment and large item hauling", "Loading, hauling, and lawful disposal or donation"],
+    factors: ["Volume of items, often priced by the truckload", "Heavy items, stairs, and how far the crew has to carry", "Disposal and landfill fees", "Whether items need to be sorted or taken apart"],
+    tip: "List the items and where they are in the house, and add a photo if you can. Crews price hauling by volume and effort.",
+    hireNote: "Hauling providers are independent businesses responsible for their own vehicles, insurance, and lawful disposal. Ask about coverage for damage to your property before the crew starts."
+  },
+  moving: {
+    name: "Local Moving & Delivery", slug: "local-moving-delivery", tickerLabel: "Local Moving & Delivery",
+    range: "$85–$350", rangeNote: "for a single item delivery or small local move",
+    extraRange: "Full-home moves are quoted separately by the crew.",
+    lower: "local moving and delivery", needs: "local moving or delivery help", postType: "Local Moving & Delivery",
+    summary: "furniture and equipment pickup and delivery, moving help, and short local moves",
+    includes: ["Furniture pickup and delivery", "Appliance and equipment hauling", "Moving help with loading and unloading", "Short local moves for apartments and small homes", "Marketplace purchase pickups", "Truck and trailer runs within the Louisville area"],
+    factors: ["Size, weight, and number of items", "Distance between pickup and drop-off", "Stairs, elevators, and narrow access", "Number of helpers and the time needed"],
+    tip: "Give both addresses (town is enough to start), the item list, and any stairs or access issues so crews can quote one price.",
+    hireNote: "Movers and delivery providers are independent businesses. HandHop is not a mover or carrier. Ask each provider about its license, registration, and cargo and auto insurance, and about coverage for damage to your items or property."
   }
 };
 
@@ -127,7 +148,10 @@ const PAGES = [
   ["shepherdsville", "hvac", "Bullitt County summers and winters are hard on heating and cooling systems, and a tune-up before the season is cheaper than an emergency call."],
   ["shepherdsville", "pressure", "Driveways, siding, and decks around Shepherdsville get a fresh look after a good pressure wash."],
   ["louisville", "cleaning", "Louisville households post recurring cleanings, one-time deep cleans, and move-in or move-out cleanings across Jefferson County."],
-  ["louisville", "windows", "Louisville homeowners post window cleaning before the holidays, after construction, and every spring."]
+  ["louisville", "windows", "Louisville homeowners post window cleaning before the holidays, after construction, and every spring."],
+  ["louisville", "hauling", "Louisville homeowners post garage cleanouts, furniture haul-aways, and estate cleanouts across Jefferson County all year."],
+  ["jeffersonville", "hauling", "Jeffersonville households post junk removal and haul-aways before a move, after a renovation, and during spring cleanouts."],
+  ["new-albany", "moving", "New Albany homeowners and renters post furniture delivery, marketplace pickups, and short local moves into and out of Louisville."]
 ];
 
 // ---- helpers ---------------------------------------------------------------
@@ -230,7 +254,8 @@ const FOOTER = `
   <footer class="site-footer">
     <p>HandHop by KLC. A Southern Indiana job board for crews and for people who need a hand around the house.</p>
     <p class="footer-contact">Questions? Email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
-    <p class="footer-links"><a href="/local/">Service Areas</a><span aria-hidden="true"> · </span><a href="/privacy/">Privacy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
+    <p class="footer-disclaimer">HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.</p>
+    <p class="footer-links"><a href="/local/">Service Areas</a><span aria-hidden="true"> · </span><a href="/privacy/">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms of Service</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
   </footer>
 
   ${TICKER}
@@ -327,6 +352,9 @@ ${R.factors.map((i) => `        <li>${esc(i)}</li>`).join("\n")}
         <li><strong>Pick your crew</strong> Compare responses and choose the pro you like. Homeowners never pay HandHop a fee.</li>
       </ol>
       <p class="local-cta"><a class="btn btn-primary" href="${postLink(t, r)}">Post a Job Free</a></p>
+
+      <h2>Before you hire</h2>
+      <p>HandHop is a neutral listing platform. Pros are independent businesses solely responsible for their own licensing, insurance, and work, and homeowners hire and pay them directly. Check each pro's license and insurance before you hire. ${esc(R.hireNote || "")} See our <a href="/terms/">Terms of Service</a>.</p>
 
       <h2>Nearby towns</h2>
       <ul class="link-list">${nearbyTownLinks}</ul>

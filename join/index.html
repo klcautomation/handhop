@@ -80,6 +80,8 @@
           <label><input type="checkbox" name="service" value="Gutters"> Gutters</label>
           <label><input type="checkbox" name="service" value="Yard work"> Yard work</label>
           <label><input type="checkbox" name="service" value="Handyman"> Handyman</label>
+          <label><input type="checkbox" name="service" value="Hauling & Junk Removal"> Hauling &amp; Junk Removal</label>
+          <label><input type="checkbox" name="service" value="Local Moving & Delivery"> Local Moving &amp; Delivery</label>
           <label><input type="checkbox" name="service" value="Property maintenance"> Property maintenance</label>
           <label><input type="checkbox" name="service" value="Other"> Other</label>
         </fieldset>
@@ -93,8 +95,10 @@
           <label><input type="checkbox" name="town" value="Charlestown"> Charlestown</label>
         </fieldset>
 
-        <p>
-          <label><input id="terms" name="terms" type="checkbox" required> I agree to the HandHop <a href="/terms/" target="_blank" rel="noopener">Terms</a>.</label>
+        <p class="join-legal-note">Hauling, junk removal, moving, and delivery work may need extra licenses, registrations, and cargo or auto coverage. You are responsible for holding whatever your work requires.</p>
+
+        <p class="consent">
+          <label class="consent-label"><input id="terms" name="terms" type="checkbox" required> <span>I agree to the HandHop <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>. I am 18 or older. I am an independent business or individual, not an employee or agent of KLC Automation LLC. I am solely responsible for all federal, state, and local licenses, permits, and registrations (including any USDOT, FMCSA, or state moving or hauling authority that applies), insurance (general liability, auto, cargo, and workers’ compensation where required), safety, taxes, pricing, and workmanship for every job I take. I agree to defend, indemnify, and hold harmless KLC Automation LLC as described in the Terms. I agree to receive emails and texts about job matching and my account.</span></label>
         </p>
 
         <p class="error" id="err" role="alert" hidden></p>
@@ -106,7 +110,8 @@
   <footer class="site-footer">
     <p>HandHop by KLC. A Southern Indiana job board for crews and for people who need a hand around the house.</p>
     <p class="footer-contact">Questions? Email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
-    <p class="footer-links"><a href="/app/">Crew sign in</a><span aria-hidden="true"> · </span><a href="/privacy/">Privacy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
+    <p class="footer-disclaimer" data-i18n="HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.">HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.</p>
+    <p class="footer-links"><a href="/app/">Crew sign in</a><span aria-hidden="true"> · </span><a href="/privacy/">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms of Service</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
   </footer>
   <script>
     (function () {
@@ -156,7 +161,7 @@
         if (password.length < 10 || password.length > 72) return showErr("Use 10 to 72 characters for the password.");
         if (!services.length) return showErr("Pick at least one service.");
         if (!towns.length) return showErr("Pick at least one town.");
-        if (!terms) return showErr("Please agree to the Terms.");
+        if (!terms) return showErr("Please check the box to agree to the Terms of Service and Privacy Policy.");
         btn.disabled = true; btn.textContent = "Creating…";
         fetch(URL + "/auth/v1/signup", {
           method: "POST",

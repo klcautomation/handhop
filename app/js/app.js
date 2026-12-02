@@ -56,7 +56,18 @@
       )
     );
   }
-  function show(...kids) { $app.replaceChildren(langToggle(), ...kids.flat(Infinity).filter((k) => k != null && k !== false)); window.scrollTo(0, 0); }
+  // Legal: one neutral-platform line plus Terms and Privacy links, shown at the bottom of every screen (login included).
+  const SITE_ORIGIN = "https://handhop.klcautomation.net";
+  function legalLinks() {
+    return [h("a", { href: SITE_ORIGIN + "/terms/", target: "_blank", rel: "noopener" }, t("Terms of Service")), " " + t("and") + " ",
+      h("a", { href: SITE_ORIGIN + "/privacy/", target: "_blank", rel: "noopener" }, t("Privacy Policy"))];
+  }
+  function legalFooter() {
+    return h("footer", { class: "legal-foot", id: "legal-foot" },
+      h("p", { class: "small muted" }, t("HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.")),
+      h("p", { class: "small" }, legalLinks()));
+  }
+  function show(...kids) { $app.replaceChildren(langToggle(), ...kids.flat(Infinity).filter((k) => k != null && k !== false), legalFooter()); window.scrollTo(0, 0); }
   function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2200); }
   function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
   function nameOf(id) { const m = ws && ws.members.find((x) => x.id === id); return m ? m.name : id ? "Someone" : "Unassigned"; }
@@ -252,6 +263,7 @@
       tabs, form,
       h("p", { class: "small muted auth-alt" }, t("New here? Create your login at HandHop."), " ",
         h("a", { href: "https://handhop.klcautomation.net/join/" }, t("Create your login"))),
+      h("p", { class: "small muted", id: "login-legal" }, t("By signing in or creating a login you agree to our") + " ", legalLinks(), "."),
       B && B.banner ? h("p", { class: "test-banner" }, B.banner) : null));
   }
   function viewForgotPassword(email, sent, msg) {
@@ -380,6 +392,7 @@
       h("p", { class: "muted" }, kind === "invite" ? "Welcome to HandHop Crew" + (me && me.name && me.name !== "Me" ? ", " + me.name : "") + ". Pick a password to finish setting up your login."
         : kind === "recovery" ? t("Pick a new password for your login.") : t("Pick your own password before you go on. Don't reuse the temporary one.")),
       form,
+      h("p", { class: "small muted", id: "setpw-legal" }, t("By setting your password and continuing you agree to our") + " ", legalLinks(), "."),
       h("button", { class: "link", id: "setpw-signout", onclick: () => signOut() }, t("Not you? Sign out"))));
   }
 
@@ -1280,7 +1293,7 @@
       h("p", {}, "Your login is ready. Start the 90-day free trial to see jobs and leads."),
       h("p", {}, h("a", { class: "primary block", id: "paywall-trial", href: checkoutUrl("contractor", id) }, "Start 90-day free trial")),
       h("p", {}, h("a", { class: "block", id: "paywall-founding", href: checkoutUrl("founding", id) }, "Join as a founding crew, $49/mo")),
-      h("p", { class: "muted" }, "By continuing to checkout you agree to our Terms. After the trial, the plan is $99/mo, or $49/mo for founding crews."),
+      h("p", { class: "muted" }, "By continuing to checkout you agree to our Terms of Service and Privacy Policy, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance. After the trial, the plan is $99/mo, or $49/mo for founding crews."),
       me.memberships && me.memberships.length > 1 ? h("p", {}, h("button", { class: "link", onclick: () => go("#/ws") }, "Switch workspace")) : null,
       h("p", {}, h("button", { class: "link", onclick: () => signOut() }, t("Sign out")))
     );

@@ -660,6 +660,17 @@
     "Hide password": "Hide password"
     },
     es: {
+    /* legal + hauling/moving (Dec 1, 2026) */
+    "Terms of Service": "Términos de servicio",
+    "Privacy Policy": "Política de privacidad",
+    "Last updated December 1, 2026": "Última actualización: 1 de diciembre de 2026",
+    "HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.": "HandHop de KLC Automation LLC es solo una plataforma neutral de conexión. Los proveedores de servicios son negocios independientes y son los únicos responsables de sus propias licencias, seguro y trabajo.",
+    "Hauling & Junk Removal": "Acarreo y retiro de basura",
+    "Local Moving & Delivery": "Mudanzas locales y entregas",
+    "and": "y",
+    "By continuing to checkout you agree to our Terms of Service and Privacy Policy, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance.": "Al continuar con el pago, aceptas nuestros Términos de servicio y nuestra Política de privacidad, y confirmas que eres un negocio independiente, el único responsable de tus propias licencias, permisos y seguro.",
+    "By signing in or creating a login you agree to our": "Al iniciar sesión o crear tu acceso, aceptas nuestros",
+    "By setting your password and continuing you agree to our": "Al crear tu contraseña y continuar, aceptas nuestros",
     "Skip to content": "Ir al contenido",
     "Pick Up Jobs": "Ver trabajos",
     "Pick a Pro": "Publicar trabajo",

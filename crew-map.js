@@ -106,17 +106,20 @@
   }
 
   /* ---------- Trades ---------- */
-  var TRADES = ["handyman", "gutters", "cleaning", "yard", "property"];
+  var TRADES = ["handyman", "gutters", "cleaning", "yard", "property", "hauling", "moving"];
   var TRADE_LABEL = {
     handyman: "Handyman", gutters: "Gutters", cleaning: "Cleaning",
-    yard: "Yard work", property: "Property maintenance"
+    yard: "Yard work", property: "Property maintenance",
+    hauling: "Hauling & Junk Removal", moving: "Local Moving & Delivery"
   };
   var TRADE_RE = {
     handyman: /handyman|odd jobs?|home repairs?|small repairs?/,
     gutters: /gutter/,
     cleaning: /\bclean(ing|ers?)?\b|\bhousekeeping\b|\bmaid\b/,
     yard: /\byard\b|\blawn\b|\bmow(ing)?\b|\bleaf\b|\bleaves\b|landscap|mulch/,
-    property: /property maintenance|\bmaintenance\b|turnover|\blandlord\b|\brentals?\b/
+    property: /property maintenance|\bmaintenance\b|turnover|\blandlord\b|\brentals?\b/,
+    hauling: /\bhaul(ing|-?away)?\b|junk|clean-?outs?|debris removal/,
+    moving: /\bmov(ing|ers?)\b|\bdeliver(y|ies)\b|pickup and delivery|furniture/
   };
 
   function tradesOf(slot) {

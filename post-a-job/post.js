@@ -808,6 +808,11 @@
         return;
       }
     }
+    if (!form.agree || !form.agree.checked) {
+      showError(t("Please check the box to agree to the Terms of Service and Privacy Policy before sending."));
+      form.agree.focus();
+      return;
+    }
     const loadedAt = Number(form.dataset.loadedAt || 0);
     const dwell = loadedAt ? (Date.now() - loadedAt) : 0;
     if (dwell < 2000) {
@@ -895,6 +900,21 @@
       "handyman fix": "Handyman",
       cleaning: "Cleaning",
       "property maintenance": "Property maintenance",
+      "haul away": "Hauling & Junk Removal",
+      "haul aways": "Hauling & Junk Removal",
+      hauling: "Hauling & Junk Removal",
+      haul: "Hauling & Junk Removal",
+      junk: "Hauling & Junk Removal",
+      "junk removal": "Hauling & Junk Removal",
+      cleanout: "Hauling & Junk Removal",
+      "hauling junk removal": "Hauling & Junk Removal",
+      "hauling & junk removal": "Hauling & Junk Removal",
+      moving: "Local Moving & Delivery",
+      movers: "Local Moving & Delivery",
+      delivery: "Local Moving & Delivery",
+      "local moving": "Local Moving & Delivery",
+      "moving delivery": "Local Moving & Delivery",
+      "local moving & delivery": "Local Moving & Delivery",
       property: "Property maintenance",
       maintenance: "Property maintenance",
       other: "Other",

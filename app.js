@@ -65,7 +65,7 @@
   }
 
   const TOWNS = ["Charlestown", "Sellersburg", "Jeffersonville", "Clarksville", "New Albany"];
-  const SERVICES = ["Cleaning", "Gutters", "Yard work", "Handyman", "Property maintenance", "Other"];
+  const SERVICES = ["Cleaning", "Gutters", "Yard work", "Handyman", "Hauling & Junk Removal", "Local Moving & Delivery", "Property maintenance", "Other"];
   const STORE_KEY = "handhop-store";
 
   // Destination for Pick Up Jobs and Pick a Pro forms (sent through FormSubmit).
@@ -93,9 +93,12 @@
   const LEAD_RPC_KEY = "sb_publishable_T_SN-bIc6ZPVczlbVlIvGg_C53uDkGU";
   const LEAD_TIMEOUT_MS = 8000;
   const PRIVACY_NOTE =
-    `<p class="form-legal wide">We use these details only to reply to you. See our <a href="/privacy/">Privacy policy</a> and <a href="/terms/">Terms</a>.</p>`;
+    `<p class="form-legal wide">We use these details only to reply to you. See our <a href="/privacy/">Privacy Policy</a> and <a href="/terms/">Terms of Service</a>.</p>` +
+    `<label class="wide consent-check"><input type="checkbox" name="Agreed to Terms" value="Yes" required> <span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>. I am an independent business or individual, not an employee or agent of KLC Automation LLC. I am solely responsible for all licenses, permits, registrations, insurance (including general liability, auto, cargo, and workers’ compensation where required), taxes, pricing, and workmanship for the jobs I take, including hauling or moving work, and I agree to hold KLC Automation LLC harmless as described in the Terms. I am 18 or older.</span></label>`;
   const PICK_A_PRO_NOTE =
-    `<p class="form-legal wide">We use these details to review your request, reply to you, and share the job with crews. If it goes on the board, it shows the work, town and timing, never your phone, email or street address. See our <a href="/privacy/">Privacy policy</a> and <a href="/terms/">Terms</a>.</p>`;
+    `<p class="form-legal wide">We use these details to review your request, reply to you, and share the job with crews. If it goes on the board, it shows the work, town and timing, never your phone, email or street address. See our <a href="/privacy/">Privacy Policy</a> and <a href="/terms/">Terms of Service</a>.</p>` +
+    `<label class="wide consent-check"><input type="checkbox" name="Agreed to Terms" value="Yes" required> <span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>. I understand HandHop is a neutral listing platform only, the pros who respond are independent contractors, and KLC Automation LLC is not responsible for any contractor’s work, pricing, or damages. I will check a pro’s license and insurance myself, and I agree to be contacted by email, call, or text about my request.</span></label>`;
+  const TERMS_REQUIRED = "Please check the box to agree to the Terms of Service and Privacy Policy before sending.";
   const SEND_ERROR = "We couldn’t send that just now. Please try again in a minute.";
 
   // Built-in copy of the example jobs. The board loads /jobs.json; these are
@@ -188,7 +191,10 @@
     "Cleaning": "Cleaning",
     "Gutters": "Gutters",
     "Handyman": "Handyman",
-    "Property maintenance": "Property maintenance"
+    "Property maintenance": "Property maintenance",
+    "Hauling & Junk Removal": "Hauling & Junk Removal",
+    "Haul away": "Hauling & Junk Removal",
+    "Local Moving & Delivery": "Local Moving & Delivery"
   };
 
   function mapCategory(value) {
@@ -484,7 +490,10 @@
     params.set(JOBS_FORM_ENTRIES.phone, contact);
     if (isEmail(contact)) params.set(JOBS_FORM_ENTRIES.email, contact);
     params.set(JOBS_FORM_ENTRIES.jobType, jobTypeValue(payload.Service));
-    params.set(JOBS_FORM_ENTRIES.description, String(payload["Job description"] || "").trim());
+    // The Jobs sheet dropdown has fixed choices, so hauling and moving go in as "Other" with the service named up front.
+    const svcName = String(payload.Service || "").trim();
+    const svcTag = /^(Hauling & Junk Removal|Local Moving & Delivery)$/.test(svcName) ? "[" + svcName + "] " : "";
+    params.set(JOBS_FORM_ENTRIES.description, svcTag + String(payload["Job description"] || "").trim());
     params.set(JOBS_FORM_ENTRIES.city, String(payload["Town or ZIP"] || "").trim());
     return params;
   }
@@ -685,7 +694,7 @@
       `<div class="panel-body join-start">` +
         `<p>Contractors: try it free for 90 days, then $99/mo. Founding crews lock in $49/mo for as long as they stay subscribed. No per-lead fees, cancel anytime.</p>` +
         `<p class="join-links"><a class="button primary" href="${TRIAL_URL}">Start 90-day free trial</a> <a class="button" href="${FOUNDING_URL}">Founding crew: 90 days free, then $49/mo</a></p>` +
-        `<p class="checkout-note">By continuing to checkout you agree to our <a href="/terms/">Terms</a>.</p>` +
+        `<p class="checkout-note">By continuing to checkout you agree to our <a href="/terms/">Terms of Service</a> and <a href="/privacy/">Privacy Policy</a>, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance.</p>` +
         `</div>` +
         `<h3>Rather talk first?</h3>` +
         `<form id="join-form" method="dialog" novalidate><div class="grid">` +
@@ -710,6 +719,7 @@
         if (!isPhoneOrEmail(payload["Phone or email"])) {
           return "Enter a phone number or an email address.";
         }
+        if (payload["Agreed to Terms"] !== "Yes") return TERMS_REQUIRED;
         return "";
       },
     });
@@ -752,6 +762,7 @@
         if (!String(payload["Job description"] || "").trim()) {
           return "Please describe what needs doing.";
         }
+        if (payload["Agreed to Terms"] !== "Yes") return TERMS_REQUIRED;
         return "";
       },
     });

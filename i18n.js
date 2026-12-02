@@ -302,6 +302,19 @@
 
     },
     es: {
+    /* legal + hauling/moving (Dec 1, 2026) */
+    "Terms of Service": "Términos de servicio",
+    "Privacy Policy": "Política de privacidad",
+    "Last updated December 1, 2026": "Última actualización: 1 de diciembre de 2026",
+    "HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.": "HandHop de KLC Automation LLC es solo una plataforma neutral de conexión. Los proveedores de servicios son negocios independientes y son los únicos responsables de sus propias licencias, seguro y trabajo.",
+    "Hauling & Junk Removal": "Acarreo y retiro de basura",
+    "Local Moving & Delivery": "Mudanzas locales y entregas",
+    "and": "y",
+    "By continuing to checkout you agree to our Terms of Service and Privacy Policy, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance.": "Al continuar con el pago, aceptas nuestros Términos de servicio y nuestra Política de privacidad, y confirmas que eres un negocio independiente, el único responsable de tus propias licencias, permisos y seguro.",
+    "I agree to the": "Acepto los",
+    "I understand HandHop is a neutral listing platform only, the pros who respond are independent contractors, and KLC Automation LLC is not responsible for any contractor’s work, pricing, or damages. I will check a pro’s license and insurance myself, and I agree to be contacted by email, call, or text about my request.": "Entiendo que HandHop es solo una plataforma neutral de anuncios, que los profesionales que responden son contratistas independientes y que KLC Automation LLC no es responsable del trabajo, los precios ni los daños de ningún contratista. Yo mismo revisaré la licencia y el seguro del profesional, y acepto que me contacten por correo, llamada o texto sobre mi solicitud.",
+    "Please check the box to agree to the Terms of Service and Privacy Policy before sending.": "Marca la casilla para aceptar los Términos de servicio y la Política de privacidad antes de enviar.",
+    "Services on the board: cleaning, gutters, yard work, handyman work, hauling and junk removal, local moving and delivery, and property maintenance.": "Servicios en el tablón: limpieza, canaletas, jardín, arreglos, acarreo y retiro de basura, mudanzas locales y entregas, y mantenimiento de la propiedad.",
     "Skip to content": "Ir al contenido",
     "Pick Up Jobs": "Ver trabajos",
     "Pick a Pro": "Publicar trabajo",
