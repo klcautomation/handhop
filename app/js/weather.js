@@ -275,7 +275,12 @@
     var ctaLabel = displayCta();
     var href = "#open-slots";
     try {
-      if (root.location && /\/post-a-job\/?$/.test(root.location.pathname || "")) href = "/#open-slots";
+      var path = (root.location && root.location.pathname) || "";
+      if (!/^\/(?:index\.html)?$/.test(path)) href = "/#open-slots";
+    } catch (e) {}
+    var badgeLabel = storm ? "ALERT" : "WEATHER";
+    try {
+      if (root.HH_I18N && typeof root.HH_I18N.t === "function") badgeLabel = root.HH_I18N.t(storm ? "ALERT" : "WEATHER");
     } catch (e) {}
     function item(isPrimary) {
       var wrap = document.createElement("div");
@@ -294,6 +299,9 @@
       wrap.appendChild(a);
       return wrap;
     }
+    var badge = document.createElement("span");
+    badge.className = "weather-ticker-badge";
+    badge.textContent = badgeLabel;
     var clip = document.createElement("div");
     clip.className = "weather-ticker-clip";
     var track = document.createElement("div");
@@ -301,7 +309,7 @@
     track.appendChild(item(true));
     track.appendChild(item(false));
     clip.appendChild(track);
-    el.replaceChildren(clip);
+    el.replaceChildren(badge, clip);
     el.hidden = false;
   }
 

@@ -1,6 +1,6 @@
 /* HandHop Crew — job maps ($0). Everything here lives inside the signed-in crew app (/app/); the public site never loads it.
    - Job detail: embedded Google Map iframe + "Open in Google Maps" (no API key, no billing).
-   - #/map: Leaflet + OpenStreetMap multi-pin map of the crew's jobs (Leaflet is bundled under vendor/leaflet/, loaded on first use).
+   - #/map: Leaflet + CARTO Voyager (OSM fallback) multi-pin map of the crew's jobs (Leaflet is bundled under vendor/leaflet/, loaded on first use).
    Geocoding order: job.lat/lng -> localStorage cache (hh_geo_cache_v1) -> OSM Nominatim (one request at a time, >= 1.1 s apart, cached)
    -> built-in Southern Indiana / Louisville town centers, always tagged "Approximate town pin".
    User text is only ever placed as text nodes / attributes, never as markup. */
@@ -11,6 +11,28 @@
   // ---------- URLs ----------
   function embedSrc(q) { return "https://maps.google.com/maps?q=" + encodeURIComponent(String(q || "")) + "&t=&z=15&ie=UTF8&iwloc=&output=embed"; }
   function mapsUrl(q) { return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(String(q || "")); }
+  function dirUrl(q) { return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(String(q || "")); }
+  function addVoyagerTiles(L, map, opts) {
+    opts = opts || {};
+    var contrib = opts.contributors || "contributors";
+    var attrOsm = "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener noreferrer\">OpenStreetMap</a> " + contrib;
+    var attr = attrOsm + " &copy; <a href=\"https://carto.com/attributions\" target=\"_blank\" rel=\"noopener noreferrer\">CARTO</a>";
+    var voyager = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      maxZoom: opts.maxZoom || 20, subdomains: "abcd", attribution: attr
+    });
+    var osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, subdomains: "abc", attribution: attrOsm
+    });
+    var fellBack = false;
+    voyager.on("tileerror", function () {
+      if (fellBack || !map.hasLayer(voyager)) return;
+      fellBack = true;
+      try { map.removeLayer(voyager); } catch (e) {}
+      osm.addTo(map);
+    });
+    voyager.addTo(map);
+    return voyager;
+  }
   // the location string a job can be shown / searched by: its address, else its saved coordinates
   function locString(j) {
     if (j && j.address && String(j.address).trim()) return String(j.address).trim();
@@ -210,7 +232,8 @@
         pos.approx ? el("div", { class: "pp-approx" }, tt("Approximate town pin")) : null,
         el("div", { class: "pp-actions" },
           el("button", { type: "button", class: "primary", "data-pp": "open", onclick: function () { o.onOpen(j); } }, tt("Open this job")),
-          el("a", { class: "btn", "data-pp": "gmaps", href: mapsUrl(loc), target: "_blank", rel: "noopener noreferrer" }, tt("Open in Google Maps")))];
+          el("a", { class: "btn", "data-pp": "gmaps", href: mapsUrl(loc), target: "_blank", rel: "noopener noreferrer" }, tt("Open in Google Maps")),
+          el("a", { class: "btn", "data-pp": "gdir", href: dirUrl(loc), target: "_blank", rel: "noopener noreferrer" }, tt("Directions")))];
       return el.apply(null, ["div", { class: "hh-pp" }].concat(kids));
     }
     function spread(list) { // jobs at the same spot (or the same town center) get a small spiral so every pin is tappable
@@ -299,7 +322,7 @@
         st.map = L.map(box, { zoomControl: false, zoomSnap: 0.5, attributionControl: true, center: [38.2860, -85.7600], zoom: 11 });
         L.control.zoom({ zoomInTitle: tt("Zoom in"), zoomOutTitle: tt("Zoom out") }).addTo(st.map);
         ["pointerdown", "wheel", "touchstart", "keydown"].forEach(function (ev) { box.addEventListener(ev, function () { st.touched = true; }, { passive: true }); });
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, subdomains: "abc", attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener noreferrer\">OpenStreetMap</a> " + tt("contributors") }).addTo(st.map);
+        addVoyagerTiles(L, st.map, { maxZoom: 19, contributors: tt("contributors") });
         st.map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>');
         st.layer = L.layerGroup().addTo(st.map);
         st.map.on("moveend", function () { var c = st.map.getCenter(); lastView = { c: [c.lat, c.lng], z: st.map.getZoom() }; });
@@ -316,7 +339,7 @@
   }
 
   root.HHMap = {
-    embedSrc: embedSrc, mapsUrl: mapsUrl, locString: locString, validLL: validLL,
+    embedSrc: embedSrc, mapsUrl: mapsUrl, dirUrl: dirUrl, locString: locString, validLL: validLL,
     normAddr: normAddr, townOf: townOf, isTownOnly: isTownOnly, townCenter: townCenter, TOWNS: TOWNS,
     resolveNow: resolveNow, resolveLater: resolveLater, cacheGet: cacheGet, cachePut: cachePut,
     createView: createView, destroy: destroy, loadLeaflet: loadLeaflet

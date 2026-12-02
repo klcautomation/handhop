@@ -1,19 +1,20 @@
 /* HandHop public Live Crew Map (Phase 10).
  * Plots ONLY real crews from the existing public open-slots data as approximate
- * 21-mile service zones centered on a town/ZIP center. It never shows or stores a
+ * 22-mile service zones centered on a town/ZIP center. It never shows or stores a
  * street address, exact pin, name, phone, or email, and makes ZERO geocoding calls:
  * the town/ZIP centers below are built in. Leaflet + OpenStreetMap tiles, $0.
  */
 (function () {
   "use strict";
 
-  var RADIUS_MILES = 21;
-  var RADIUS_M = 33796.2; // 21 * 1609.344 meters, rounded to 0.1 m
+  var RADIUS_MILES = 22;
+  var RADIUS_M = 35405.568; // 22 * 1609.344 meters
   var CENTER = [38.285, -85.745];
   var ZOOM = 9;
   var GREEN = "#15803d";
   var TERRA = "#a33b20";
-  var TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+  var TILE_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+  var TILE_FALLBACK = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
   var LEAFLET_JS = "./app/vendor/leaflet/leaflet.js";
   var LEAFLET_CSS = "./app/vendor/leaflet/leaflet.css";
   var LOUISVILLE = [38.2527, -85.7585];
@@ -254,7 +255,7 @@
     if (n >= 1 && avg != null && isFinite(Number(avg))) {
       box.appendChild(el("p", "crew-pop-review", t(n === 1 ? "★ {avg} · {n} HandHop Verified review" : "★ {avg} · {n} HandHop Verified reviews", { avg: Number(avg).toFixed(1), n: n })));
     }
-    box.appendChild(el("p", "crew-pop-zone", t("21-mile service zone · no trip charge")));
+    box.appendChild(el("p", "crew-pop-zone", t("22-mile service zone · no trip charge")));
     var a = el("a", "btn btn-primary crew-pop-cta", t("Grab this nearby crew"));
     a.href = ctaHref(slot, entry.area);
     box.appendChild(a);
@@ -312,8 +313,8 @@
       var live = group.some(function (e) { return e.live; });
       var cls = live ? "hh-zone hh-zone-live" : "hh-zone hh-zone-week";
       var circle = L.circle(center, live
-        ? { radius: RADIUS_M, color: GREEN, weight: 2, fillColor: GREEN, fillOpacity: 0.12, className: cls }
-        : { radius: RADIUS_M, color: TERRA, weight: 1.5, dashArray: "6 6", fillColor: TERRA, fillOpacity: 0.09, className: cls });
+        ? { radius: RADIUS_M, color: GREEN, weight: 2, fillColor: GREEN, fillOpacity: 0.10, opacity: 0.85, className: cls }
+        : { radius: RADIUS_M, color: TERRA, weight: 1.5, dashArray: "5 6", fillColor: TERRA, fillOpacity: 0.08, opacity: 0.85, className: cls });
       var icon = L.divIcon({
         className: "hh-crew-dot " + (live ? "hh-crew-dot-live" : "hh-crew-dot-week"),
         html: "<span></span>",
@@ -384,11 +385,21 @@
         zoomControl: false,
         attributionControl: true
       });
-      L.tileLayer(TILE_URL, {
+      var attrOsm = "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors";
+      var voyager = L.tileLayer(TILE_URL, {
         maxZoom: 18,
-        subdomains: "abc",
-        attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors"
-      }).addTo(map);
+        subdomains: "abcd",
+        attribution: attrOsm + " &copy; <a href=\"https://carto.com/attributions\" target=\"_blank\" rel=\"noopener\">CARTO</a>"
+      });
+      var osm = L.tileLayer(TILE_FALLBACK, { maxZoom: 18, subdomains: "abc", attribution: attrOsm });
+      var fellBack = false;
+      voyager.on("tileerror", function () {
+        if (fellBack || !map.hasLayer(voyager)) return;
+        fellBack = true;
+        try { map.removeLayer(voyager); } catch (e) {}
+        osm.addTo(map);
+      });
+      voyager.addTo(map);
       L.control.zoom({ position: "bottomright" }).addTo(map);
       state.map = map;
       state.layer = L.layerGroup().addTo(map);

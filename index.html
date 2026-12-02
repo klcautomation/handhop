@@ -49,8 +49,7 @@
         </div>
         <div class="header-actions">
         <a class="btn btn-login" href="/app/?mode=login" data-i18n="Log In">Log In</a>
-        <button type="button" class="btn btn-quiet" data-action="join" data-i18n="Pick Up Jobs">Pick Up Jobs</button>
-        <button type="button" class="btn" data-action="post" data-i18n="Pick a Pro">Pick a Pro</button>
+        <button type="button" class="header-crews" data-action="join" data-i18n="For Crews">For Crews</button>
       </div>
       </div>
     </div>
@@ -74,14 +73,25 @@
       <section class="intro" aria-labelledby="heading">
         <p class="service-area" data-i18n="Southern Indiana">Southern Indiana</p>
         <p class="audience" data-i18n="For homeowners and businesses">For homeowners and businesses</p>
-        <h1 data-i18n="Skip the hidden $50 lead-fee markup." id="heading">Skip the hidden $50 lead-fee markup.</h1>
-        <p class="intro-copy" data-i18n="Lead sites charge contractors $20 to $50 just to buy your phone number—and that fee gets baked right into your quote. On HandHop, crews pay zero lead fees, so you get honest local pricing from a crew already in your neighborhood today.">Lead sites charge contractors $20 to $50 just to buy your phone number—and that fee gets baked right into your quote. On HandHop, crews pay zero lead fees, so you get honest local pricing from a crew already in your neighborhood today.</p>
+        <h1 data-i18n="Good local crews, already in your neighborhood." id="heading">Good local crews, already in your neighborhood.</h1>
+        <p class="intro-copy" data-i18n="Post what you need in 20 seconds and hear straight from trusted Kentuckiana pros working nearby today — no middlemen, no spam calls, just honest local work.">Post what you need in 20 seconds and hear straight from trusted Kentuckiana pros working nearby today — no middlemen, no spam calls, just honest local work.</p>
         <div class="actions">
-          <a class="btn btn-primary" href="/post-a-job/" data-i18n="Post Your Job in 20 Seconds">Post Your Job in 20 Seconds</a>
-          <a class="btn" href="#jobs" data-i18n="Browse open jobs">Browse open jobs</a>
-          <a class="btn btn-quiet" href="#open-slots" data-i18n="See crews in your area">See crews in your area</a>
-          <button type="button" class="btn" data-action="post" data-i18n="Pick a Pro">Pick a Pro</button>
+          <a class="btn btn-primary" href="/post-a-job/"><svg class="btn-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span data-i18n="Post Your Job in 20 Seconds">Post Your Job in 20 Seconds</span></a>
+          <div class="actions-secondary">
+            <a class="btn" href="#open-slots"><svg class="btn-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span data-i18n="See crews near you">See crews near you</span></a>
+            <button type="button" class="btn" data-action="post"><svg class="btn-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 5 6.5v5.2c0 4.3 2.8 7.2 7 8.8 4.2-1.6 7-4.5 7-8.8V6.5z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="Pick a Pro">Pick a Pro</span></button>
+          </div>
+          <p class="actions-links">
+            <a href="#jobs" data-i18n="Browse open jobs">Browse open jobs</a>
+            <span class="actions-links-sep" aria-hidden="true">·</span>
+            <button class="demo-link" type="button" data-action="pilot-demo" data-id="customer-start" data-i18n="Try the customer demo">Try the customer demo</button>
+          </p>
         </div>
+        <ul class="hero-trust" aria-label="Why HandHop">
+          <li><svg class="trust-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.3 2.3 4.7-5"/></svg><span data-i18n="Free for homeowners">Free for homeowners</span></li>
+          <li><svg class="trust-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.3 2.3 4.7-5"/></svg><span data-i18n="Direct to local pros">Direct to local pros</span></li>
+          <li><svg class="trust-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.3 2.3 4.7-5"/></svg><span data-i18n="Local Kentuckiana crews">Local Kentuckiana crews</span></li>
+        </ul>
         <div class="service-shortcuts" role="group" aria-label="Request by service" data-i18n-aria="Request by service">
           <button type="button" data-action="post" data-id="Cleaning" data-i18n="Cleaning">Cleaning</button>
           <button type="button" data-action="post" data-id="Gutters" data-i18n="Gutters">Gutters</button>
@@ -90,7 +100,6 @@
           <button type="button" data-action="post" data-id="Hauling & Junk Removal" data-i18n="Hauling & Junk Removal">Hauling & Junk Removal</button>
           <button type="button" data-action="post" data-id="Local Moving & Delivery" data-i18n="Local Moving & Delivery">Local Moving & Delivery</button>
         </div>
-        <button class="demo-link" type="button" data-action="pilot-demo" data-id="customer-start" data-i18n="Try the customer demo">Try the customer demo</button>
       </section>
     </div>
 
@@ -115,10 +124,10 @@
         <p class="crew-map-count" id="crew-map-count" aria-live="polite" hidden></p>
         <div class="crew-map-canvas" id="crew-map-canvas" role="region" aria-label="Crew map" data-i18n-aria="Crew map"></div>
         <ul class="crew-map-legend" aria-label="Map legend">
-          <li><span class="crew-dot crew-dot-live" aria-hidden="true"></span><span data-i18n="Available today (21-mi zone)">Available today (21-mi zone)</span></li>
-          <li><span class="crew-dot crew-dot-week" aria-hidden="true"></span><span data-i18n="Open this week (21-mi zone)">Open this week (21-mi zone)</span></li>
+          <li><span class="crew-dot crew-dot-live" aria-hidden="true"></span><span data-i18n="Available today (22-mi zone)">Available today (22-mi zone)</span></li>
+          <li><span class="crew-dot crew-dot-week" aria-hidden="true"></span><span data-i18n="Open this week (22-mi zone)">Open this week (22-mi zone)</span></li>
         </ul>
-        <p class="crew-map-privacy" data-i18n="Approximate 21-mile service zones — exact addresses stay private.">Approximate 21-mile service zones — exact addresses stay private.</p>
+        <p class="crew-map-privacy" data-i18n="Approximate 22-mile service zones — exact addresses stay private.">Approximate 22-mile service zones — exact addresses stay private.</p>
         <p class="crew-map-community" id="crew-map-community" data-i18n="Buy local. Proudly supporting local veterans and independent crews across Southern Indiana and Louisville — real neighbors doing honest work, helping out, and making a living.">Buy local. Proudly supporting local veterans and independent crews across Southern Indiana and Louisville — real neighbors doing honest work, helping out, and making a living.</p>
         <p class="crew-map-note" id="crew-map-empty" hidden data-i18n="Live crew zones appear here whenever a local crew opens a slot.">Live crew zones appear here whenever a local crew opens a slot.</p>
         <p class="crew-map-note" id="crew-map-nomatch" hidden data-i18n="No crews match this trade right now.">No crews match this trade right now.</p>

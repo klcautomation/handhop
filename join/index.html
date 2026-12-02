@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="hh-crew-ui">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -38,6 +38,9 @@
     .page #join-form .pw-field .pw-toggle:hover { background: #f8ece9; }
     .page #join-form .pw-field .pw-toggle:focus-visible { outline: 3px solid #99331f; outline-offset: 0; }
   </style>
+  <script>
+    try { if (sessionStorage.getItem("hh-rates-ticker-dismissed") === "1") document.documentElement.classList.add("hh-rates-ticker-dismissed"); } catch (e) {}
+  </script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -47,11 +50,20 @@
         <img class="brand-mark" src="/images/logo.png" width="40" height="40" alt="">
         <span class="brand-text">HandHop <small>by KLC</small></span>
       </a>
-      <div class="header-actions">
+      <div class="header-tools">
+        <div class="lang-toggle" data-hh-lang-toggle role="group" aria-label="Language">
+          <button type="button" data-hh-lang="en" aria-pressed="true">EN</button>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <button type="button" data-hh-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <div class="header-actions">
         <a class="btn btn-quiet" href="/app/">Already have a login? Sign in</a>
+      </div>
       </div>
     </div>
   </header>
+
+  <aside id="weather-banner" class="weather-banner" data-weather-banner hidden aria-live="polite"></aside>
 
   <main id="main" class="page">
     <div class="page-body">
@@ -114,6 +126,54 @@
     <p class="footer-links"><a href="/app/">Crew sign in</a><span aria-hidden="true"> · </span><a href="/privacy/">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms of Service</a></p>
     <p class="footer-legal">© 2026 KLC Automation LLC. All rights reserved. HandHop™ is a product of KLC Automation LLC.</p>
   </footer>
+
+  <aside id="hh-rates-ticker" class="hh-rates-ticker" role="complementary" data-i18n-aria="Typical Kentuckiana job rate ranges" aria-label="Typical Kentuckiana job rate ranges">
+    <div class="hh-rates-ticker-badge">
+      <span class="hh-rates-badge-full" data-i18n="LOCAL AVG RATES">LOCAL AVG RATES</span>
+      <span class="hh-rates-badge-short" data-i18n="RATES">RATES</span>
+    </div>
+    <div class="hh-rates-ticker-clip">
+      <div class="hh-rates-ticker-track">
+      <ul class="hh-rates-ticker-list">
+        <li><span class="hh-rates-job" data-i18n="Gutter Cleaning">Gutter Cleaning</span> <span class="hh-rates-range">$150–$275</span></li>
+        <li><span class="hh-rates-job" data-i18n="Pressure Washing">Pressure Washing</span> <span class="hh-rates-range">$200–$450</span></li>
+        <li><span class="hh-rates-job" data-i18n="Window Cleaning">Window Cleaning</span> <span class="hh-rates-range">$175–$350</span></li>
+        <li><span class="hh-rates-job" data-i18n="Handyman Visit">Handyman Visit</span> <span class="hh-rates-range">$125–$350</span></li>
+        <li><span class="hh-rates-job" data-i18n="Roof Repair">Roof Repair</span> <span class="hh-rates-range">$350–$1,200</span></li>
+        <li><span class="hh-rates-job" data-i18n="HVAC Tune-Up">HVAC Tune-Up</span> <span class="hh-rates-range">$89–$165</span></li>
+        <li><span class="hh-rates-job" data-i18n="Lawn & Yard Cleanup">Lawn & Yard Cleanup</span> <span class="hh-rates-range">$120–$300</span></li>
+        <li><span class="hh-rates-job" data-i18n="Tree Trimming">Tree Trimming</span> <span class="hh-rates-range">$300–$900</span></li>
+        <li><span class="hh-rates-job" data-i18n="Hauling & Junk Removal">Hauling & Junk Removal</span> <span class="hh-rates-range">$150–$450</span></li>
+        <li><span class="hh-rates-job" data-i18n="Local Moving & Delivery">Local Moving & Delivery</span> <span class="hh-rates-range">$85–$350</span></li>
+        <li><span class="hh-rates-job" data-i18n="Interior Painting (Room)">Interior Painting (Room)</span> <span class="hh-rates-range">$350–$850</span></li>
+        <li><span class="hh-rates-job" data-i18n="Plumbing Repair">Plumbing Repair</span> <span class="hh-rates-range">$175–$450</span></li>
+        <li><span class="hh-rates-job" data-i18n="Electrical Service Call">Electrical Service Call</span> <span class="hh-rates-range">$150–$400</span></li>
+        <li class="hh-rates-note"><span data-i18n="Typical Kentuckiana ranges · Actual quotes vary by job">Typical Kentuckiana ranges · Actual quotes vary by job</span></li>
+      </ul>
+      <ul class="hh-rates-ticker-list" aria-hidden="true">
+        <li><span class="hh-rates-job" data-i18n="Gutter Cleaning">Gutter Cleaning</span> <span class="hh-rates-range">$150–$275</span></li>
+        <li><span class="hh-rates-job" data-i18n="Pressure Washing">Pressure Washing</span> <span class="hh-rates-range">$200–$450</span></li>
+        <li><span class="hh-rates-job" data-i18n="Window Cleaning">Window Cleaning</span> <span class="hh-rates-range">$175–$350</span></li>
+        <li><span class="hh-rates-job" data-i18n="Handyman Visit">Handyman Visit</span> <span class="hh-rates-range">$125–$350</span></li>
+        <li><span class="hh-rates-job" data-i18n="Roof Repair">Roof Repair</span> <span class="hh-rates-range">$350–$1,200</span></li>
+        <li><span class="hh-rates-job" data-i18n="HVAC Tune-Up">HVAC Tune-Up</span> <span class="hh-rates-range">$89–$165</span></li>
+        <li><span class="hh-rates-job" data-i18n="Lawn & Yard Cleanup">Lawn & Yard Cleanup</span> <span class="hh-rates-range">$120–$300</span></li>
+        <li><span class="hh-rates-job" data-i18n="Tree Trimming">Tree Trimming</span> <span class="hh-rates-range">$300–$900</span></li>
+        <li><span class="hh-rates-job" data-i18n="Hauling & Junk Removal">Hauling & Junk Removal</span> <span class="hh-rates-range">$150–$450</span></li>
+        <li><span class="hh-rates-job" data-i18n="Local Moving & Delivery">Local Moving & Delivery</span> <span class="hh-rates-range">$85–$350</span></li>
+        <li><span class="hh-rates-job" data-i18n="Interior Painting (Room)">Interior Painting (Room)</span> <span class="hh-rates-range">$350–$850</span></li>
+        <li><span class="hh-rates-job" data-i18n="Plumbing Repair">Plumbing Repair</span> <span class="hh-rates-range">$175–$450</span></li>
+        <li><span class="hh-rates-job" data-i18n="Electrical Service Call">Electrical Service Call</span> <span class="hh-rates-range">$150–$400</span></li>
+        <li class="hh-rates-note"><span data-i18n="Typical Kentuckiana ranges · Actual quotes vary by job">Typical Kentuckiana ranges · Actual quotes vary by job</span></li>
+      </ul>
+      </div>
+    </div>
+    <button type="button" class="hh-rates-ticker-dismiss" data-i18n-aria="Dismiss typical job rates ticker" aria-label="Dismiss typical job rates ticker">&times;</button>
+  </aside>
+
+  <script src="/i18n.js" defer></script>
+  <script src="/weather.js" defer></script>
+  <script src="/rates-ticker.js" defer></script>
   <script>
     (function () {
       // Public anon/publishable key — same one the site and /app/ already ship. The database

@@ -46,6 +46,41 @@
     for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
     return el;
   }
+
+  function svgIcon(name) {
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "18");
+    svg.setAttribute("height", "18");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", "ico-svg");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    const add = (tag, attrs) => { const n = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); svg.appendChild(n); };
+    const map = {
+      plus: [["path", { d: "M12 5v14M5 12h14" }]],
+      pin: [["path", { d: "M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z" }], ["circle", { cx: "12", cy: "10", r: "2.2" }]],
+      arrow: [["path", { d: "M5 12h14M13 6l6 6-6 6" }]],
+      phone: [["path", { d: "M6.6 3.8h3.1l1.4 3.7-2.2 1.3a13 13 0 0 0 6.3 6.3l1.3-2.2 3.7 1.4v3.1c0 1.1-1.1 2.1-2.3 2.1C10.4 19.5 4.5 13.6 4.5 6.1c0-1.2 1-2.3 2.1-2.3z" }]],
+      leads: [["path", { d: "M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" }], ["circle", { cx: "9.5", cy: "7", r: "3" }], ["path", { d: "M22 21v-2a3.5 3.5 0 0 0-3-3.45" }], ["path", { d: "M16 4.1a3 3 0 0 1 0 5.8" }]],
+      near: [["circle", { cx: "12", cy: "12", r: "3" }], ["path", { d: "M12 5v2" }], ["path", { d: "M12 17v2" }], ["path", { d: "M5 12h2" }], ["path", { d: "M17 12h2" }], ["circle", { cx: "12", cy: "12", r: "8" }]],
+      expense: [["rect", { x: "5", y: "3.5", width: "14", height: "17", rx: "2" }], ["path", { d: "M9 8h6M9 12h6M9 16h3" }]],
+      bell: [["path", { d: "M6 8.5a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9z" }], ["path", { d: "M10 20.5a2 2 0 0 0 4 0" }]],
+      list: [["path", { d: "M8 6h13M8 12h13M8 18h13" }], ["circle", { cx: "4.5", cy: "6", r: "1" }], ["circle", { cx: "4.5", cy: "12", r: "1" }], ["circle", { cx: "4.5", cy: "18", r: "1" }]],
+      slot: [["rect", { x: "4", y: "5", width: "16", height: "15", rx: "2" }], ["path", { d: "M8 3v4M16 3v4M4 10h16" }]],
+      inbox: [["path", { d: "M4 13.5 6.2 4.8A2 2 0 0 1 8.1 3.5h7.8a2 2 0 0 1 1.9 1.3L20 13.5v6a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5z" }], ["path", { d: "M4 13.5h4.2a3 3 0 0 0 2.4 1.2h2.8a3 3 0 0 0 2.4-1.2H20" }]]
+    };
+    (map[name] || map.plus).forEach((spec) => add(spec[0], spec[1]));
+    return svg;
+  }
+  function icoWell(name, well) {
+    return h("span", { class: "q-ico-well" + (well ? " " + well : ""), "aria-hidden": "true" }, svgIcon(name));
+  }
+
   function langToggle() {
     const cur = (window.HH_I18N && HH_I18N.getLang && HH_I18N.getLang()) || "en";
     return h("div", { class: "lang-bar" },
@@ -86,7 +121,7 @@
     const digits = C.normPhone(phone);
     if (!shown || !digits) return null;
     const text = t("Call") + " " + shown;
-    return h("a", Object.assign({ class: "btn btn-call", href: "tel:" + digits, "aria-label": text }, attrs || {}), text);
+    return h("a", Object.assign({ class: "btn btn-call", href: "tel:" + digits, "aria-label": text }, attrs || {}), svgIcon("phone"), text);
   }
   function can(action, job) { return C.can(me, action, wsId, job); }
   function inlineErr(id) { return h("p", { class: "err", id, role: "alert" }); }
@@ -448,18 +483,20 @@
       onclick: async (e) => { busy(e.currentTarget, true, "…"); const mid = window.HHSync.rid("m_"); const r = await client.write("setAvailable", [!myStatus.available], { mid, label: "Availability" }); settle(r, mid); route(); } },
       h("span", { class: "dot" }), myStatus.available ? t("Available for jobs") : t("Offline · tap to go available"));
 
+    const leadN = leads.length + ((publicLeads && publicLeads.length) || 0);
     const quick = h("div", { class: "quick", id: "quick" },
-      h("button", { id: "q-new", onclick: () => go("#/new") }, t("+ New job")),
-      h("button", { id: "q-leads", class: (leads.length || (publicLeads && publicLeads.length)) ? "attn" : "", onclick: () => go("#/leads") }, t("Leads") + ((leads.length + ((publicLeads && publicLeads.length) || 0)) ? " (" + (leads.length + ((publicLeads && publicLeads.length) || 0)) + ")" : "")),
-      h("button", { id: "q-near", onclick: () => go("#/near") }, t("Jobs near me")),
-      h("button", { id: "q-exp", onclick: () => go("#/expense") }, t("Add expense")),
-      h("button", { id: "q-alerts", onclick: () => go("#/alerts") }, t("Alerts") + (unseen ? " (" + unseen + ")" : "")),
-      h("button", { id: "q-list", class: "wide", onclick: () => go("#/list") }, t("Jobs & Leads")),
-      h("button", { id: "q-map", class: "wide", onclick: () => go("#/map") }, t("Job map")),
-      can("slot:read") ? h("button", { id: "q-open-slot", class: "wide", onclick: () => go("#/open-slot") }, can("slot:write") ? t("Post open slot") : t("Open slots")) : null,
-      can("request:read") ? h("button", { id: "q-requests", class: pendingRequests ? "attn wide" : "wide", onclick: () => go("#/requests") },
-        pendingRequests ? h("span", { class: "badge", id: "requests-badge" }, String(pendingRequests)) : null,
-        t("Incoming requests")) : null);
+      h("button", { id: "q-new", class: "quick-hero", onclick: () => go("#/new") }, icoWell("plus"), h("span", { class: "q-label" }, t("+ New job"))),
+      h("button", { id: "q-map", class: "quick-map", onclick: () => go("#/map") }, icoWell("pin", "q-well-gold"), h("span", { class: "q-label" }, t("Job map"))),
+      h("button", { id: "q-leads", class: leadN ? "attn" : "", onclick: () => go("#/leads") }, icoWell("leads", "q-well-terra"), h("span", { class: "q-label" }, t("Leads") + (leadN ? " (" + leadN + ")" : ""))),
+      h("button", { id: "q-near", onclick: () => go("#/near") }, icoWell("near", "q-well-sage"), h("span", { class: "q-label" }, t("Jobs near me"))),
+      h("button", { id: "q-exp", onclick: () => go("#/expense") }, icoWell("expense", "q-well-amber"), h("span", { class: "q-label" }, t("Add expense"))),
+      h("button", { id: "q-alerts", onclick: () => go("#/alerts") }, icoWell("bell", "q-well-slate"), h("span", { class: "q-label" }, t("Alerts") + (unseen ? " (" + unseen + ")" : ""))),
+      h("button", { id: "q-list", onclick: () => go("#/list") }, icoWell("list", "q-well-slate"), h("span", { class: "q-label" }, t("Jobs & Leads"))),
+      can("slot:read") ? h("button", { id: "q-open-slot", onclick: () => go("#/open-slot") }, icoWell("slot", "q-well-amber"), h("span", { class: "q-label" }, can("slot:write") ? t("Post open slot") : t("Open slots"))) : null,
+      can("request:read") ? h("button", { id: "q-requests", class: pendingRequests ? "attn" : "", onclick: () => go("#/requests") },
+        icoWell("inbox", "q-well-terra"),
+        h("span", { class: "q-label" }, t("Incoming requests")),
+        pendingRequests ? h("span", { class: "badge", id: "requests-badge" }, String(pendingRequests)) : null) : null);
 
     const section = (id, title, list, empty, extra, unreadN) => h("section", { id },
       h("h2", {}, title, unreadN ? h("span", { class: "badge", id: id + "-unread" }, String(unreadN)) : null),
@@ -493,7 +530,8 @@
       leads.slice(0, 3).map(leadCard), leads.length > 3 ? h("button", { class: "link", onclick: () => go("#/leads") }, t("See all {n} leads", { n: leads.length })) : null) : null;
     const todayTitle = t("Today") + " · " + fmtDay(day);
     const upcomingTitle = t("Upcoming");
-    show(header, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(), avail, quick, leadBox,
+    const command = h("section", { class: "crew-command", id: "crew-command" }, header, avail);
+    show(command, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(), quick, leadBox,
       section("today", todayTitle, todays, t("No jobs today."), pendingNew, todayUnread),
       section("upcoming", upcomingTitle, upcoming, t("Nothing scheduled yet."), null, upcomingUnread), team, pay, earn, admin, bottomBar());
   }
@@ -706,11 +744,17 @@
       ? h("p", { class: "map-note", id: "job-map-offline" }, t("The map needs an internet connection."))
       : h("iframe", { id: "job-map-frame", class: "map-frame", loading: "lazy", referrerpolicy: "no-referrer-when-downgrade", title: t("Map of {address}", { address: loc }),
         sandbox: "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox", src: window.HHMap.embedSrc(loc) });
+    const dirHref = (window.HHMap.dirUrl ? window.HHMap.dirUrl(loc) : ("https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(loc)));
     return h("section", { class: "card job-map-card", id: "job-map-card" },
+      h("div", { class: "map-head" },
+        h("div", { class: "map-head-text" },
+          h("p", { class: "map-addr wrap-any", id: "job-address" }, j.address || (t("Saved location") + ": " + loc)),
+          h("p", { class: "map-dist", id: "job-map-dist", hidden: true })),
+        h("div", { class: "map-head-actions" },
+          h("a", { class: "map-pill", id: "open-gmaps", href: window.HHMap.mapsUrl(loc), target: "_blank", rel: "noopener noreferrer" }, svgIcon("pin"), t("Open in Google Maps")),
+          h("a", { class: "map-pill map-pill-quiet", id: "open-gmaps-dir", href: dirHref, target: "_blank", rel: "noopener noreferrer" }, svgIcon("arrow"), t("Directions")))),
       h("div", { class: "map-embed" }, frame),
-      h("p", { class: "map-addr wrap-any", id: "job-address" }, j.address || (t("Saved location") + ": " + loc)),
-      jobTripSlot(j),
-      h("a", { class: "btn primary block", id: "open-gmaps", href: window.HHMap.mapsUrl(loc), target: "_blank", rel: "noopener noreferrer" }, t("Open in Google Maps")));
+      jobTripSlot(j));
   }
   // quiet distance + fuel/avg. insurance lines under the address on a job (filled in as soon as the address is located; nothing shows when no distance applies)
   function jobTripSlot(j) {
@@ -719,7 +763,18 @@
     (async () => {
       let all = []; try { all = (await client.call("listJobs", wsId)) || []; } catch (e) { all = []; }
       const day = today(), todayJobs = all.filter((o) => o.date === day && !["done", "cancelled"].includes(o.status) && !C.isLead(o));
-      const paint = () => { const box = T.lines(j, { here, settings: T.load(), todayJobs }); slot.replaceChildren(...(box ? [box] : [])); };
+      const paint = () => {
+        const opts = { here, settings: T.load(), todayJobs };
+        const box = T.lines(j, opts);
+        slot.replaceChildren(...(box ? [box] : []));
+        const distEl = document.getElementById("job-map-dist");
+        if (distEl && T.compute && T.distanceText) {
+          const c = T.compute(j, opts);
+          const txt = c ? T.distanceText(c) : "";
+          distEl.textContent = txt;
+          distEl.hidden = !txt;
+        }
+      };
       paint();
       if (!here && await T.geoGranted()) { await new Promise((r) => locate(r, r)); paint(); }
       await T.locateJobs([j, ...todayJobs], paint); paint();
@@ -741,8 +796,8 @@
       pend.length ? h("p", { class: "tag pending", id: "job-pending" }, pend.length + " change" + (pend.length > 1 ? "s" : "") + " · Pending sync") : null,
       jobMapCard(j),
       displayPhone(j.customerPhone) ? h("p", { class: "wrap-any phone-line", id: "cust-phone", "data-contact": "phone" }, t("Phone") + ": " + displayPhone(j.customerPhone)) : null,
-      h("div", { class: "row" },
-        j.address || j.lat != null ? onUseMarkRead("job", j.id, h("a", { class: "btn", id: "nav-link", href: C.navUrl(j), target: "_blank", rel: "noopener" }, "Directions")) : null,
+      h("div", { class: "row contact-bar" },
+        j.address || j.lat != null ? onUseMarkRead("job", j.id, h("a", { class: "btn", id: "nav-link", href: C.navUrl(j), target: "_blank", rel: "noopener" }, svgIcon("arrow"), "Directions")) : null,
         onUseMarkRead("job", j.id, callBtn(j.customerPhone))),
       j.customerEmail ? h("p", { class: "small wrap-any", id: "cust-email" }, "Email: " + j.customerEmail) : null,
       h("p", { class: "small muted" }, "Source: " + j.source + (j.externalRef ? " · Lead " + j.externalRef : "") + " · Assigned: " + nameOf(j.assignedTo)),
