@@ -92,12 +92,17 @@
   const LEAD_RPC_URL = "https://qxyhgtzyvwzjdpreszvk.supabase.co/rest/v1/rpc/hh_public_request";
   const LEAD_RPC_KEY = "sb_publishable_T_SN-bIc6ZPVczlbVlIvGg_C53uDkGU";
   const LEAD_TIMEOUT_MS = 8000;
+  const TERMS_VERSION = "2026-12-01";
+  const consentCard = (strong, small) =>
+    `<label class="wide consent-card"><input type="checkbox" name="Agreed to Terms" value="Yes" required><span class="consent-text"><strong>${strong}</strong><small>${small}</small></span></label>`;
+  const TERMS_LINKS = `<a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>`;
   const PRIVACY_NOTE =
-    `<p class="form-legal wide">We use these details only to reply to you. See our <a href="/privacy/">Privacy Policy</a> and <a href="/terms/">Terms of Service</a>.</p>` +
-    `<label class="wide consent-check"><input type="checkbox" name="Agreed to Terms" value="Yes" required> <span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>. I am an independent business or individual, not an employee or agent of KLC Automation LLC. I am solely responsible for all licenses, permits, registrations, insurance (including general liability, auto, cargo, and workers’ compensation where required), taxes, pricing, and workmanship for the jobs I take, including hauling or moving work, and I agree to hold KLC Automation LLC harmless as described in the Terms. I am 18 or older.</span></label>`;
+    consentCard(`I agree to the ${TERMS_LINKS}. I am 18 or older and an independent business, not an employee of KLC Automation LLC.`,
+      `I am solely responsible for my licenses, permits, insurance (including auto and cargo for hauling or moving), taxes, pricing, and work. I will hold KLC Automation LLC harmless as the Terms describe.`);
   const PICK_A_PRO_NOTE =
-    `<p class="form-legal wide">We use these details to review your request, reply to you, and share the job with crews. If it goes on the board, it shows the work, town and timing, never your phone, email or street address. See our <a href="/privacy/">Privacy Policy</a> and <a href="/terms/">Terms of Service</a>.</p>` +
-    `<label class="wide consent-check"><input type="checkbox" name="Agreed to Terms" value="Yes" required> <span>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>. I understand HandHop is a neutral listing platform only, the pros who respond are independent contractors, and KLC Automation LLC is not responsible for any contractor’s work, pricing, or damages. I will check a pro’s license and insurance myself, and I agree to be contacted by email, call, or text about my request.</span></label>`;
+    `<p class="form-legal wide">If it goes on the board, it shows the work, town and timing, never your phone, email or street address.</p>` +
+    consentCard(`I agree to the ${TERMS_LINKS}.`,
+      `HandHop only connects you with independent pros. KLC Automation LLC is not responsible for their work, pricing, or damages. I will check their license and insurance, and it is OK to contact me by email, call, or text about this request.`);
   const TERMS_REQUIRED = "Please check the box to agree to the Terms of Service and Privacy Policy before sending.";
   const SEND_ERROR = "We couldn’t send that just now. Please try again in a minute.";
 
@@ -574,6 +579,8 @@
           p_town: String(payload["Town or ZIP"] || "").trim(),
           p_service: String(payload.Service || "").trim(),
           p_details: String(payload["Job description"] || "").trim(),
+          p_terms_accepted: payload["Agreed to Terms"] === "Yes",
+          p_terms_version: TERMS_VERSION,
         }),
       })
         .catch(() => {})

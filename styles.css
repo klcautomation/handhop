@@ -1915,30 +1915,71 @@ html[data-view="contractor"] .crew-map { display: none; }
 .hh-crew-popup .crew-pop-date { overflow-wrap: anywhere; word-break: normal; }
 .hh-crew-popup a.crew-pop-cta { box-sizing: border-box; width: 100%; max-width: 100%; white-space: normal; padding: 0.55rem 0.6rem; }
 
-/* Legal: footer platform disclaimer and clickwrap consent rows */
-.site-footer .footer-disclaimer { font-size: 0.88rem; color: var(--muted); max-width: var(--measure); }
-.consent { margin: 0.9rem 0 0.4rem; }
-.job-form .consent label,
-#panel label.consent-check {
+/* Legal: footer lines, consent cards, summary box, readable legal pages */
+.site-footer .footer-disclaimer { font-size: 0.88rem; color: var(--muted); max-width: var(--measure); line-height: 1.5; }
+.site-footer .footer-legal { font-size: 0.82rem; color: var(--muted); max-width: var(--measure); line-height: 1.5; margin-top: 0.2rem; }
+
+.consent { margin: 1rem 0 0.6rem; }
+.consent-card,
+.job-form .consent label.consent-card,
+#panel label.consent-card,
+.page #join-form label.consent-card {
   display: flex;
   align-items: flex-start;
-  gap: 0.6rem;
+  gap: 0.75rem;
+  margin: 0.6rem 0 0;
+  padding: 0.85rem 0.9rem;
+  border: 1.5px solid #d9c9bb;
+  border-radius: 8px;
+  background: #fff;
   font-weight: 400;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   line-height: 1.45;
-  margin: 0.4rem 0 0;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
 }
-.job-form .consent input[type="checkbox"],
-#panel label.consent-check input[type="checkbox"],
-.page #join-form .consent-label input[type="checkbox"] {
-  width: 1.2rem;
-  height: 1.2rem;
-  min-width: 1.2rem;
+.consent-card:focus-within { border-color: var(--red); box-shadow: 0 0 0 3px rgba(153, 51, 31, 0.15); }
+.consent-card input[type="checkbox"],
+.job-form .consent-card input[type="checkbox"],
+#panel label.consent-card input[type="checkbox"],
+.page #join-form label.consent-card input[type="checkbox"] {
+  width: 1.4rem;
+  height: 1.4rem;
+  min-width: 1.4rem;
   max-width: none;
-  margin: 0.15rem 0 0;
+  margin: 0.05rem 0 0;
   padding: 0;
   flex: none;
+  accent-color: var(--red);
 }
-.consent a, .consent-check a, .consent-label a { text-decoration: underline; }
-.join-legal-note { font-size: 0.92rem; color: var(--muted); margin: 0.2rem 0 1rem; }
-.page #join-form label.consent-label { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.92rem; line-height: 1.45; font-weight: 400; }
+.consent-text { display: block; min-width: 0; }
+.consent-text strong { display: block; font-weight: 700; }
+.consent-text small { display: block; margin-top: 0.3rem; font-size: 0.86rem; line-height: 1.45; color: var(--muted); }
+.consent-card a { text-decoration: underline; padding: 0.3rem 0.1rem; margin: -0.3rem -0.1rem; }
+.join-legal-note { font-size: 0.9rem; color: var(--muted); margin: 0.2rem 0 0.4rem; }
+
+/* Terms + Privacy: quick summary and numbered, spaced sections */
+.quick-summary {
+  margin: 1.1rem 0 1.8rem;
+  padding: 1rem 1.1rem 0.9rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--red);
+  border-radius: 6px;
+  background: var(--cream, #fffaf3);
+}
+.quick-summary h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.quick-summary ul { margin: 0; padding-left: 1.2rem; }
+.quick-summary li { margin: 0.3rem 0; line-height: 1.45; }
+.legal-doc h2 { margin-top: 2.1rem; padding-top: 1.1rem; border-top: 1px solid var(--line); font-size: 1.2rem; line-height: 1.3; }
+.legal-doc h2:first-of-type { border-top: 0; }
+.legal-doc p, .legal-doc li { line-height: 1.6; }
+.legal-doc li { margin: 0.4rem 0; }
+.legal-doc ul { padding-left: 1.2rem; }
+@media (max-width: 40rem) {
+  .legal-doc h2 { margin-top: 1.8rem; font-size: 1.12rem; }
+  .quick-summary { margin: 0.9rem 0 1.4rem; padding: 0.9rem 0.95rem 0.8rem; }
+  .site-footer .footer-links { line-height: 2; }
+}
+.quick-summary .small-print { margin: 0.7rem 0 0; font-size: 0.85rem; color: var(--muted); }
+.site-footer .footer-links a { white-space: nowrap; }

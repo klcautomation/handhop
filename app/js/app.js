@@ -64,8 +64,9 @@
   }
   function legalFooter() {
     return h("footer", { class: "legal-foot", id: "legal-foot" },
-      h("p", { class: "small muted" }, t("HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.")),
-      h("p", { class: "small" }, legalLinks()));
+      h("p", { class: "tiny muted legal-line" }, t("HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.")),
+      h("p", { class: "small legal-links" }, legalLinks()),
+      h("p", { class: "tiny muted legal-copy" }, "© 2026 KLC Automation LLC. All rights reserved. HandHop™ is a product of KLC Automation LLC."));
   }
   function show(...kids) { $app.replaceChildren(langToggle(), ...kids.flat(Infinity).filter((k) => k != null && k !== false), legalFooter()); window.scrollTo(0, 0); }
   function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2200); }

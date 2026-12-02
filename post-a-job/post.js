@@ -9,6 +9,7 @@
   const form = document.getElementById("job-form");
   const err = document.getElementById("form-error");
   const success = document.getElementById("form-success");
+  const TERMS_VERSION = "2026-12-01";
   const submit = document.getElementById("submit");
   const banner = document.getElementById("slot-banner");
   const refEl = document.getElementById("form-ref");
@@ -850,7 +851,9 @@
           p_source_slot_id: sourceSlotId,
           p_honeypot: "",
           p_photo_path: photoPath,
-          p_dwell_ms: dwell
+          p_dwell_ms: dwell,
+          p_terms_accepted: true,
+          p_terms_version: TERMS_VERSION
         };
         return fetch(ctx.cfg.url + "/rest/v1/rpc/hh_submit_job_request", {
           method: "POST",

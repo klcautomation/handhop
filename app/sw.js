@@ -1,5 +1,5 @@
 // HandHop Crew offline shell. Same-origin app files only; backend data is never cached here.
-const VERSION = "202612012130-legal"; // the release build stamps this, so each release gets a fresh cache
+const VERSION = "202612012230-consent"; // the release build stamps this, so each release gets a fresh cache
 const CACHE = "hh-crew-shell-" + VERSION;
 const SHELL = ["./", "index.html", "styles.css", "manifest.webmanifest", "config.js", "js/core.js", "js/sync-client.js",
   "js/adapter-supabase.js", "js/app.js", "js/weather.js", "js/i18n.js", "js/map.js", "js/trip.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/favicon-32.png"];

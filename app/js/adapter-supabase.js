@@ -171,9 +171,9 @@
       return { token: SupabaseServer._pack(s, t.em) };
     }
     // ---- reads ----
-    registerContractor(token, name, services, towns, termsAccepted) {
+    registerContractor(token, name, services, towns, termsAccepted, termsVersion) {
       return this._rpc(token, "hh_register_contractor", {
-        p_name: name, p_services: services || [], p_towns: towns || [], p_terms_accepted: !!termsAccepted
+        p_name: name, p_services: services || [], p_towns: towns || [], p_terms_accepted: !!termsAccepted, p_terms_version: termsVersion || "2026-12-01"
       });
     }
     workspace(token, ws) { return this._rpc(token, "hh_workspace", { ws }); }

@@ -443,9 +443,12 @@ body:has(#incoming-alert:not([hidden])) #app {
 .trip-row > button { flex: 1 1 0; min-width: 0; min-height: 44px; }
 .near-item { min-width: 0; }
 
-/* Legal footer: neutral-platform line + Terms/Privacy links on every screen */
-.legal-foot { margin: 28px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); }
-.legal-foot p { margin: 0 0 6px; line-height: 1.45; }
-.legal-foot a { color: var(--brand); text-decoration: underline; padding: 6px 2px; }
-#login-legal, #setpw-legal { margin-top: 12px; }
+/* Legal footer: neutral-platform line + Terms/Privacy links + copyright on every screen */
+.legal-foot { margin: 28px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; }
+.legal-foot p { margin: 0 auto 8px; max-width: 34em; line-height: 1.5; }
+.legal-foot .legal-line { font-size: 0.8125rem; }
+.legal-foot .legal-links { font-size: 0.9375rem; }
+.legal-foot .legal-copy { font-size: 0.75rem; }
+.legal-foot a { color: var(--brand); text-decoration: underline; padding: 8px 4px; display: inline-block; min-height: 24px; }
+#login-legal, #setpw-legal { margin-top: 12px; font-size: 0.875rem; line-height: 1.45; }
 #login-legal a, #setpw-legal a { color: var(--brand); text-decoration: underline; }

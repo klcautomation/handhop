@@ -302,6 +302,7 @@
 
     },
     es: {
+    "HandHop only connects you with independent pros. KLC Automation LLC is not responsible for their work, pricing, or damages. I will check their license and insurance, and it is OK to contact me by email, call, or text about this request.": "HandHop solo te conecta con profesionales independientes. KLC Automation LLC no es responsable de su trabajo, precios ni daños. Revisaré su licencia y seguro, y pueden contactarme por correo, llamada o texto sobre esta solicitud.",
     /* legal + hauling/moving (Dec 1, 2026) */
     "Terms of Service": "Términos de servicio",
     "Privacy Policy": "Política de privacidad",

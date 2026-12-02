@@ -98,7 +98,7 @@
         <p class="join-legal-note">Hauling, junk removal, moving, and delivery work may need extra licenses, registrations, and cargo or auto coverage. You are responsible for holding whatever your work requires.</p>
 
         <p class="consent">
-          <label class="consent-label"><input id="terms" name="terms" type="checkbox" required> <span>I agree to the HandHop <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>. I am 18 or older. I am an independent business or individual, not an employee or agent of KLC Automation LLC. I am solely responsible for all federal, state, and local licenses, permits, and registrations (including any USDOT, FMCSA, or state moving or hauling authority that applies), insurance (general liability, auto, cargo, and workers’ compensation where required), safety, taxes, pricing, and workmanship for every job I take. I agree to defend, indemnify, and hold harmless KLC Automation LLC as described in the Terms. I agree to receive emails and texts about job matching and my account.</span></label>
+          <label class="consent-card" for="terms"><input id="terms" name="terms" type="checkbox" required><span class="consent-text"><strong>I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>. I am 18 or older and an independent business, not an employee of KLC Automation LLC.</strong><small>I am solely responsible for my licenses, permits, insurance (including auto and cargo for hauling or moving), taxes, pricing, and work. I will defend and hold harmless KLC Automation LLC as the Terms describe, and I agree to get emails and texts about jobs and my account.</small></span></label>
         </p>
 
         <p class="error" id="err" role="alert" hidden></p>
@@ -111,13 +111,15 @@
     <p>HandHop by KLC. A Southern Indiana job board for crews and for people who need a hand around the house.</p>
     <p class="footer-contact">Questions? Email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
     <p class="footer-disclaimer" data-i18n="HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.">HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.</p>
-    <p class="footer-links"><a href="/app/">Crew sign in</a><span aria-hidden="true"> · </span><a href="/privacy/">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms of Service</a><span aria-hidden="true"> · </span>© 2026 KLC Automation LLC</p>
+    <p class="footer-links"><a href="/app/">Crew sign in</a><span aria-hidden="true"> · </span><a href="/privacy/">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms of Service</a></p>
+    <p class="footer-legal">© 2026 KLC Automation LLC. All rights reserved. HandHop™ is a product of KLC Automation LLC.</p>
   </footer>
   <script>
     (function () {
       // Public anon/publishable key — same one the site and /app/ already ship. The database
       // only lets a signed-in person create their own workspace.
       var URL = "https://qxyhgtzyvwzjdpreszvk.supabase.co";
+      var TERMS_VERSION = "2026-12-01";
       var KEY = "sb_publishable_T_SN-bIc6ZPVczlbVlIvGg_C53uDkGU";
       var form = document.getElementById("join-form");
       var err = document.getElementById("err");
@@ -169,7 +171,7 @@
           body: JSON.stringify({
             email: email,
             password: password,
-            data: { crew: crew, services: services, towns: towns, terms: true }
+            data: { crew: crew, services: services, towns: towns, terms: true, terms_version: TERMS_VERSION }
           })
         }).then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
         .then(function (x) {
@@ -193,7 +195,7 @@
               "Content-Type": "application/json",
               Prefer: "return=representation"
             },
-            body: JSON.stringify({ p_name: crew, p_services: services, p_towns: towns, p_terms_accepted: true })
+            body: JSON.stringify({ p_name: crew, p_services: services, p_towns: towns, p_terms_accepted: true, p_terms_version: TERMS_VERSION })
           }).then(function (r) { return r.text().then(function (t) { var j=null; try { j=t?JSON.parse(t):null; } catch(e) {} return { r:r, j:j, t:t }; }); })
           .then(function (y) {
             if (!y.r.ok) {
