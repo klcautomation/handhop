@@ -14,6 +14,12 @@
     { id: "Yard work", en: "Yard work", es: "Jardín" },
     { id: "Handyman", en: "Handyman", es: "Arreglos" },
     { id: "Cleaning", en: "Cleaning", es: "Limpieza" },
+    { id: "Hauling & Junk Removal", en: "Hauling & Junk Removal", es: "Acarreo y retiro de basura" },
+    { id: "Local Moving & Delivery", en: "Local Moving & Delivery", es: "Mudanzas locales y entregas" },
+    { id: "Mechanics / Mobile Mechanics", en: "Mechanics / Mobile Mechanics", es: "Mecánica / Mecánico móvil" },
+    { id: "Roofing", en: "Roofing", es: "Techos" },
+    { id: "Concrete", en: "Concrete", es: "Concreto" },
+    { id: "Fence Building", en: "Fence Building", es: "Cercas" },
     { id: "Property maintenance", en: "Property maintenance", es: "Mantenimiento" },
     { id: "Other", en: "Other", es: "Otro" }
   ];
@@ -59,6 +65,12 @@
       handy: "Need a handyman for a fix around the house? Post it in 20 seconds on HandHop. One local crew claims the job, and it's free for homeowners.",
       clean: "Need a cleaning crew? Post the job in 20 seconds. HandHop is free for homeowners, and only one local crew gets your number.",
       maint: "Need property maintenance? Post the job in 20 seconds and a local crew in Louisville or Southern Indiana can claim it the same day they have an open slot.",
+      haul: "Need junk hauled or a cleanout? Choose Hauling & Junk Removal on the 20-second form. A local crew claims the job — nobody else gets your number.",
+      move: "Need a local move or a furniture delivery? Choose Local Moving & Delivery on the 20-second form and a nearby crew can claim it.",
+      mechanic: "Need a mobile mechanic for a car that will not start, a battery, or a repair at your place? Choose Mechanics / Mobile Mechanics and post the job in 20 seconds.",
+      roof: "Need a roof leak checked or shingles fixed? Choose Roofing on the 20-second form and a local crew can claim the job.",
+      concrete: "Need a driveway, patio, or other concrete work? Choose Concrete on the 20-second form and a local crew can quote the job.",
+      fence: "Need a fence built or repaired? Choose Fence Building on the 20-second form — it is free for homeowners, and one local crew claims it.",
       spam: "Your number stays private. One local crew claims your job — we never sell your number to a bunch of strangers, so you don't get a flood of calls.",
       reviews: "HandHop Verified Crew Reviews come only from completed HandHop jobs, so you're seeing how local crews actually did for neighbors like you.",
       area: "HandHop is for Louisville and Southern Indiana — Jeffersonville, New Albany, Clarksville, Charlestown, and nearby towns. Post a job in 20 seconds and a local crew can claim it.",
@@ -100,6 +112,12 @@
       handy: "¿Necesitas un arreglo en casa? Publícalo en 20 segundos en HandHop. Un solo equipo local toma el trabajo, y es gratis para dueños de casa.",
       clean: "¿Necesitas un equipo de limpieza? Publica el trabajo en 20 segundos. HandHop es gratis para dueños de casa, y solo un equipo local recibe tu número.",
       maint: "¿Necesitas mantenimiento de la propiedad? Publica el trabajo en 20 segundos y un equipo local en Louisville o el sur de Indiana puede tomarlo cuando tenga un horario libre.",
+      haul: "¿Necesitas acarreo o un vaciado? Elige Acarreo y retiro de basura en el formulario de 20 segundos. Un solo equipo local toma el trabajo — nadie más recibe tu número.",
+      move: "¿Necesitas una mudanza local o una entrega de muebles? Elige Mudanzas locales y entregas en el formulario de 20 segundos y un equipo cercano puede tomarlo.",
+      mechanic: "¿Necesitas un mecánico móvil porque el auto no arranca, o una reparación en tu casa? Elige Mecánica / Mecánico móvil y publica el trabajo en 20 segundos.",
+      roof: "¿Necesitas revisar una gotera o reparar tejas? Elige Techos en el formulario de 20 segundos y un equipo local puede tomar el trabajo.",
+      concrete: "¿Necesitas trabajo de concreto en la entrada, el patio u otra losa? Elige Concreto en el formulario de 20 segundos y un equipo local puede cotizarlo.",
+      fence: "¿Necesitas construir o reparar una cerca? Elige Cercas en el formulario de 20 segundos — es gratis para dueños de casa, y un solo equipo local lo toma.",
       spam: "Tu número se queda en privado. Un solo equipo local toma tu trabajo — nunca vendemos tu número a un montón de desconocidos, así que no te llegan llamadas de más.",
       reviews: "Las reseñas verificadas de HandHop provienen solo de trabajos completados en HandHop, así ves cómo les fue de verdad a los equipos locales con vecinos como tú.",
       area: "HandHop es para Louisville y el sur de Indiana — Jeffersonville, New Albany, Clarksville, Charlestown y pueblos cercanos. Publica un trabajo en 20 segundos y un equipo local puede tomarlo.",
@@ -567,6 +585,24 @@
     }
     if (has(q, ["pressure wash", "pressure washing", "power wash", "power washing", "lavado a presion", "lavado a presión", "hidrolav"])) {
       return { text: t("wash"), after: "job-offer" };
+    }
+    if (has(q, ["mechanic", "mecánico", "mecanico", "auto repair", "car repair", "mobile mechanic", "mecánico móvil", "mecanico movil"])) {
+      return { text: t("mechanic"), after: "job-offer", trade: "Mechanics / Mobile Mechanics" };
+    }
+    if (has(q, ["roof", "roofer", "roofing", "shingle", "techo", "techos", "gotera"])) {
+      return { text: t("roof"), after: "job-offer", trade: "Roofing" };
+    }
+    if (has(q, ["concrete", "flatwork", "concreto", "cement"])) {
+      return { text: t("concrete"), after: "job-offer", trade: "Concrete" };
+    }
+    if (has(q, ["fence", "fencing", "cerca", "cercas"])) {
+      return { text: t("fence"), after: "job-offer", trade: "Fence Building" };
+    }
+    if (has(q, ["haul", "junk", "acarreo", "escombro", "cleanout", "clean-out"])) {
+      return { text: t("haul"), after: "job-offer", trade: "Hauling & Junk Removal" };
+    }
+    if (has(q, ["moving", "movers", "delivery", "mudanza", "entrega"])) {
+      return { text: t("move"), after: "job-offer", trade: "Local Moving & Delivery" };
     }
     if (has(q, ["gutter", "canaleta"])) {
       return { text: t("gutters"), after: "job-offer", trade: "Gutters" };

@@ -79,15 +79,19 @@ async function httpText(url, opts = {}) {
 }
 
 const SPAM_RE = /\b(clinical trial|clinical research|eczema|psoriasis|smoking stud|pregnant and smoking|quit smoking|nicotine|paid stud(y|ies)|paid research|uber eats|uber - flexible|deliver food with uber|doordash|door dash|instacart|amazon flex|spark driver|spark shopper|delivery app|shopper app|online survey|survey taker|work from home|work-from-home|remote (gig|job|work)|crypto|bitcoin|mlm|multi-?level|rentatech|nationwide staffing|see the pay before you accept|without bidding|video edit|per route \| deliver in your own|per rescue)\b/i;
-const KEEP_RE = /\b(gutter|leaf|leaves|yard|lawn|mow|landscap|clean(?:ing|er|ers)?|maid|janitor|housekeep|paint(?:ing|er)?|handyman|handy man|labor|labour|mover|moving|haul(?:ing)?|junk|debris|pressure\s*wash|power\s*wash|roof|plumber|electric(?:ian)?|drywall|fence|deck|snow|ice|salt|board(?:ing)?|cleanout|clean-out|pack(?:ing)?|helper|helpers wanted)\b/i;
+const KEEP_RE = /\b(gutter|leaf|leaves|yard|lawn|mow|landscap|clean(?:ing|er|ers)?|maid|janitor|housekeep|paint(?:ing|er)?|handyman|handy man|labor|labour|mover|moving|haul(?:ing)?|junk|debris|pressure\s*wash|power\s*wash|roof|roofer|roofing|shingle|plumber|electric(?:ian)?|drywall|fence|fencing|deck|snow|ice|salt|board(?:ing)?|cleanout|clean-out|pack(?:ing)?|helper|helpers wanted|mechanic|auto repair|car repair|mobile mechanic|concrete|flatwork|cement)\b/i;
 
 function classifyTrade(text) {
   const s = String(text || "").toLowerCase();
-  if (/\b(gutter|eaves|downspout|exterior|siding|roof|pressure\s*wash|power\s*wash)\b/.test(s)) return "Gutter & Exterior";
+  if (/\b(mobile mechanic|mechanics?|auto repair|car repair|vehicle repair)\b/.test(s)) return "Mechanics / Mobile Mechanics";
+  if (/\b(roof(?:er|ing|s)?|shingles?)\b/.test(s)) return "Roofing";
+  if (/\b(concrete|flatwork|cement|slab work)\b/.test(s)) return "Concrete";
+  if (/\b(fenc(?:e|es|ing))\b/.test(s)) return "Fence Building";
+  if (/\b(gutter|eaves|downspout|exterior|siding|pressure\s*wash|power\s*wash)\b/.test(s)) return "Gutter & Exterior";
   if (/\b(clean(?:ing|er|ers)?|maid|janitor|housekeep|cleanout|clean-out|board(?:ing)?)\b/.test(s)) return "Cleaning";
   if (/\b(yard|lawn|mow|leaf|leaves|landscap|snow|ice|salt)\b/.test(s)) return "Lawn & Yard";
   if (/\b(mover|moving|haul(?:ing)?|junk|debris|pack(?:ing)?)\b/.test(s)) return "Moving & Hauling";
-  if (/\b(handyman|handy man|paint(?:ing|er)?|plumber|electric(?:ian)?|drywall|fence|deck|labor|labour|helper)\b/.test(s)) return "Handyman & Labor";
+  if (/\b(handyman|handy man|paint(?:ing|er)?|plumber|electric(?:ian)?|drywall|deck|labor|labour|helper)\b/.test(s)) return "Handyman & Labor";
   return "Handyman & Labor";
 }
 

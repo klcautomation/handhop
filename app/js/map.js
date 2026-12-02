@@ -1,6 +1,6 @@
 /* HandHop Crew — job maps ($0). Everything here lives inside the signed-in crew app (/app/); the public site never loads it.
    - Job detail: embedded Google Map iframe + "Open in Google Maps" (no API key, no billing).
-   - #/map: Leaflet + CARTO Voyager (OSM fallback) multi-pin map of the crew's jobs (Leaflet is bundled under vendor/leaflet/, loaded on first use).
+   - #/map: Leaflet + OpenStreetMap multi-pin map of the crew's jobs (Leaflet is bundled under vendor/leaflet/, loaded on first use).
    Geocoding order: job.lat/lng -> localStorage cache (hh_geo_cache_v1) -> OSM Nominatim (one request at a time, >= 1.1 s apart, cached)
    -> built-in Southern Indiana / Louisville town centers, always tagged "Approximate town pin".
    User text is only ever placed as text nodes / attributes, never as markup. */
@@ -16,8 +16,21 @@
     opts = opts || {};
     var contrib = opts.contributors || "contributors";
     var attrOsm = "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener noreferrer\">OpenStreetMap</a> " + contrib;
-    var osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    // Use {s} subdomains so tiles match the /app/ CSP allow-list (https://*.tile.openstreetmap.org).
+    // The bare host https://tile.openstreetmap.org is also in img-src as a fallback.
+    // Do not use CARTO Voyager here: without an API key those tiles render "API KEY REQUIRED" watermarks.
+    var osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: Math.min(opts.maxZoom || 19, 19), subdomains: "abc", attribution: attrOsm
+    });
+    var osmBare = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: Math.min(opts.maxZoom || 19, 19), attribution: attrOsm
+    });
+    var fellBack = false;
+    osm.on("tileerror", function () {
+      if (fellBack || !map.hasLayer(osm)) return;
+      fellBack = true;
+      try { map.removeLayer(osm); } catch (e) {}
+      osmBare.addTo(map);
     });
     osm.addTo(map);
     return osm;

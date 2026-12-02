@@ -2125,6 +2125,15 @@ html.hh-rates-ticker-on #hh-handhoppie-drawer {
   cursor: pointer;
 }
 .crew-map-chips button[aria-pressed="true"] { background: #a33b20; border-color: #a33b20; color: #fff; }
+.service-shortcuts button,
+.crew-map-chips button,
+.chips .chip {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
 .crew-map-chips button:focus-visible { outline: 3px solid #15803d; outline-offset: 2px; }
 .crew-map-count { margin: 0 0 0.55rem; color: var(--ink); font-size: 0.95rem; font-weight: 650; }
 .crew-map-canvas {

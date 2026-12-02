@@ -33,6 +33,7 @@
   const statusLabel = (k) => t(STATUS_TXT[k] || k);
   const tagLabel = (k) => t(TAG_TXT[k] || k);
   const BUMPS = ["updateJob", "recordPayment", "addPhoto", "assignJob"]; // ops that raise the job version
+  const SERVICE_TRADES = ["Cleaning", "Gutters", "Yard work", "Handyman", "Hauling & Junk Removal", "Local Moving & Delivery", "Mechanics / Mobile Mechanics", "Roofing", "Concrete", "Fence Building", "Property maintenance", "Other"];
 
   // ---------- tiny DOM helpers ----------
   function h(tag, attrs, ...kids) {
@@ -544,15 +545,14 @@
   }
   function moneyCard(m, title, p, note) {
     const cell = (label, v, id) => h("div", {}, h("span", {}, label), h("b", { id: p + "-" + id }, C.fmtMoney(v)));
-    const crew = !("helperWages" in m);
     return h("section", { id: p === "m" ? "earnings" : "money-range" }, h("h2", {}, title),
       h("p", { class: "small muted" }, t("Only you can see this.")),
       h("div", { class: "money" },
-        cell(t("Earned"), m.earned, "earned"), cell(t("Cash I'm holding"), m.cashHeld, "held"),
-        cell(t("Refunds"), m.refunds, "refunds"), crew ? null : cell(t("Helper wages"), m.helperWages, "helper"),
-        cell(t("Expenses"), m.expenses, "expenses"), crew ? null : cell(t("Still owed"), m.owed, "owed"),
+        cell(t("Earned"), m.earned, "earned"), cell(t("Still owed"), m.owed, "owed"),
+        cell(t("Expenses"), m.expenses, "expenses"), cell(t("Helper wages"), m.helperWages, "helper"),
+        cell(t("Refunds"), m.refunds, "refunds"),
         h("div", { class: "net" }, h("span", {}, t("Net")), h("b", { id: p + "-net" }, C.fmtMoney(m.net)))),
-      h("p", { class: "small muted", id: "money-rule" }, note || "Earned = jobs assigned to you (unassigned jobs count for the owner). Cash I'm holding = money you took in. Default rule, waiting for Jacob's OK."),
+      h("p", { class: "small muted", id: "money-rule" }, note || t("Net = Earned minus refunds, helper wages, and expenses.")),
       p === "m" ? h("button", { class: "link", id: "money-more", onclick: () => go("#/money") }, t("Other days and this week")) : null);
   }
   function jobCard(j, tripBox) {
@@ -618,7 +618,7 @@
     return withReadState(card, "pub", pid);
   }
   function publicLeadsPanel(rows) {
-    const trades = ["all", "Gutter & Exterior", "Cleaning", "Lawn & Yard", "Moving & Hauling", "Handyman & Labor", "Weather Alert", "Estate Sale / Turnover", "Property Maintenance", "Commercial / Bid"];
+    const trades = ["all", "Gutter & Exterior", "Cleaning", "Lawn & Yard", "Moving & Hauling", "Handyman & Labor", "Mechanics / Mobile Mechanics", "Roofing", "Concrete", "Fence Building", "Weather Alert", "Estate Sale / Turnover", "Property Maintenance", "Commercial / Bid"];
     const labels = { all: t("All") };
     const filter = publicLeadFilter || "all";
     const list = (rows || []).filter((r) => (filter === "all" || r.trade === filter) && (!unreadOnlyLeads || !isItemRead("pub", r && r.id)));
@@ -986,7 +986,8 @@
       field(t("Address"), "address", { maxlength: 160 }),
       h("div", { class: "row" }, h("button", { type: "button", id: "use-loc", onclick: () => locate((p) => { lat.value = p.lat; lng.value = p.lng; locMsg.textContent = t("Location saved (") + p.lat.toFixed(4) + ", " + p.lng.toFixed(4) + ")"; }, (m) => (locMsg.textContent = m)) }, t("Use my location")), locMsg),
       lat, lng,
-      field(t("Service"), "service", { maxlength: 60 }),
+      field(t("Service"), "service", { maxlength: 60, list: "hh-trade-list", autocomplete: "off" }),
+      h("datalist", { id: "hh-trade-list" }, SERVICE_TRADES.map((x) => h("option", { value: x }, t(x)))),
       h("label", { for: "f-source" }, t("Source")), h("select", { id: "f-source", name: "source" }, C.SOURCES.map((s) => h("option", { value: s }, s))),
       field(t("Lead number (if any)"), "externalRef", { maxlength: 60 }),
       h("div", { class: "row" }, h("div", {}, field(t("Date *"), "date", { type: "date", required: true, value: today() })), h("div", {}, field(t("Start"), "start", { type: "time" }))),
@@ -1446,6 +1447,7 @@
       const f = Object.fromEntries(new FormData(form));
       const area = C.cleanText(f.area, 80);
       const windowLabel = C.cleanText(f.window, 80);
+      const trade = C.cleanText(f.trade, 80);
       const note = C.cleanText(f.note, 280);
       const route = C.cleanText(f.routeLabel, 80);
       if (!f.date) return (err.textContent = t("Date is required"));
@@ -1455,6 +1457,7 @@
       const contactPhone = C.cleanText(f.contactPhone, 24);
       if ((allowCall || allowText) && contactPhone.length < 7) return (err.textContent = t("Add a public contact phone, or use the KLC AI Front Desk."));
       const input = { date: f.date, area, window: windowLabel, note, routeLabel: route, allowCall, allowText };
+      if (trade) input.trade = trade;
       if (allowCall || allowText) input.contactPhone = contactPhone;
       busy(save, true);
       const r = await client.write("postOpenSlot", [wsId, input], { mid, label: "Open slot · " + area });
@@ -1465,6 +1468,11 @@
       h("div", { class: "row" }, h("div", {}, field(t("Date *"), "date", { type: "date", required: true, value: tomorrow, min: today() }))),
       field(t("Neighborhood / ZIP *"), "area", { maxlength: 80, autocomplete: "off", placeholder: "Lyndon / Louisville 40222" }),
       h("p", { class: "hint", id: "os-area-hint" }, "Area only — no customer name or address"),
+      h("label", { for: "os-trade" }, t("Trade")),
+      h("select", { id: "os-trade", name: "trade" },
+        h("option", { value: "" }, t("Any / general")),
+        SERVICE_TRADES.filter((x) => x !== "Other").map((x) => h("option", { value: x }, t(x)))
+      ),
       field(t("Open time window *"), "window", { maxlength: 80, placeholder: "Open after 2:00 PM" }),
       h("label", { for: "os-note" }, t("Short note")),
       h("textarea", { id: "os-note", name: "note", maxlength: 280, rows: 3, placeholder: t("Already in the neighborhood. Ask about a neighbor rate.") }),

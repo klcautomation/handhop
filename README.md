@@ -32,7 +32,7 @@ When a Pick a Pro request has been reviewed and approved for the board:
 3. Fill it in from the request, using the town only:
    - `id`: lowercase words with dashes plus the date, unique, e.g. `gutters-sellersburg-20261130`
    - `title`: short job name, e.g. `Gutter cleaning`
-   - `category`: one of `Cleaning`, `Gutters`, `Yard work`, `Handyman`, `Property maintenance`, `Other`
+   - `category`: one of `Cleaning`, `Gutters`, `Yard work`, `Handyman`, `Hauling & Junk Removal`, `Local Moving & Delivery`, `Mechanics / Mobile Mechanics`, `Roofing`, `Concrete`, `Fence Building`, `Property maintenance`, `Other`
    - `town`: one of `Charlestown`, `Sellersburg`, `Jeffersonville`, `Clarksville`, `New Albany`
    - `when`: e.g. `This week`, `Saturday morning`
    - `budget`: whole dollars, e.g. `150`, or `null` to show "Quote needed"

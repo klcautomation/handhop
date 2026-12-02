@@ -65,7 +65,7 @@
   }
 
   const TOWNS = ["Charlestown", "Sellersburg", "Jeffersonville", "Clarksville", "New Albany"];
-  const SERVICES = ["Cleaning", "Gutters", "Yard work", "Handyman", "Hauling & Junk Removal", "Local Moving & Delivery", "Property maintenance", "Other"];
+  const SERVICES = ["Cleaning", "Gutters", "Yard work", "Handyman", "Hauling & Junk Removal", "Local Moving & Delivery", "Mechanics / Mobile Mechanics", "Roofing", "Concrete", "Fence Building", "Property maintenance", "Other"];
   const STORE_KEY = "handhop-store";
 
   // Destination for Pick Up Jobs and Pick a Pro forms (sent through FormSubmit).
@@ -199,7 +199,15 @@
     "Property maintenance": "Property maintenance",
     "Hauling & Junk Removal": "Hauling & Junk Removal",
     "Haul away": "Hauling & Junk Removal",
-    "Local Moving & Delivery": "Local Moving & Delivery"
+    "Local Moving & Delivery": "Local Moving & Delivery",
+    "Mechanics / Mobile Mechanics": "Mechanics / Mobile Mechanics",
+    "Mobile Mechanic": "Mechanics / Mobile Mechanics",
+    "Roofing": "Roofing",
+    "Roof Repair": "Roofing",
+    "Concrete": "Concrete",
+    "Concrete & Flatwork": "Concrete",
+    "Fence Building": "Fence Building",
+    "Fence Building & Repair": "Fence Building"
   };
 
   function mapCategory(value) {
@@ -497,7 +505,7 @@
     params.set(JOBS_FORM_ENTRIES.jobType, jobTypeValue(payload.Service));
     // The Jobs sheet dropdown has fixed choices, so hauling and moving go in as "Other" with the service named up front.
     const svcName = String(payload.Service || "").trim();
-    const svcTag = /^(Hauling & Junk Removal|Local Moving & Delivery)$/.test(svcName) ? "[" + svcName + "] " : "";
+    const svcTag = /^(Hauling & Junk Removal|Local Moving & Delivery|Mechanics \/ Mobile Mechanics|Roofing|Concrete|Fence Building)$/.test(svcName) ? "[" + svcName + "] " : "";
     params.set(JOBS_FORM_ENTRIES.description, svcTag + String(payload["Job description"] || "").trim());
     params.set(JOBS_FORM_ENTRIES.city, String(payload["Town or ZIP"] || "").trim());
     return params;

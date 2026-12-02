@@ -22,7 +22,7 @@
     rain: [
       { label: "Gutter cleaning", category: "Gutters", title: "Gutter cleaning" },
       { label: "Storm cleanup", category: "Property maintenance", title: "Storm cleanup" },
-      { label: "Roof / leak check", category: "Handyman", title: "Roof / leak check" }
+      { label: "Roof / leak check", category: "Roofing", title: "Roof / leak check" }
     ],
     freeze: [
       { label: "Snow & ice clearing", category: "Property maintenance", title: "Snow & ice clearing" },

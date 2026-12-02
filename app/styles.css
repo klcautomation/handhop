@@ -273,6 +273,8 @@ textarea { min-height: 96px; }
 .quick .wide { grid-column: 1 / -1; min-height: 56px; }
 h2.sub { font-size: 1.0625rem; margin: 18px 0 8px; color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips .chip, #os-trade, #hh-trade-list { max-width: 100%; }
+.chips .chip { white-space: normal; text-align: center; overflow-wrap: break-word; }
 .chip { min-height: 48px; min-width: 48px; padding: 8px 16px; border-radius: 999px; font-size: 1.0625rem; }
 .chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
 #list-custom { margin-top: 8px; } #list-custom[hidden] { display: none; }
@@ -727,11 +729,16 @@ html.hh-rates-ticker-above-bar .hh-rates-ticker {
   box-shadow: none;
 }
 .hh-rates-badge-short { display: none; }
-@media (max-width: 420px) {
-  .hh-rates-badge-full { display: none; }
+@media (max-width: 640px) {
+  .hh-rates-badge-full { display: none !important; }
   .hh-rates-badge-short { display: inline; }
   .hh-rates-ticker { font-size: 0.84rem; }
-  .hh-rates-ticker-badge { font-size: 0.6rem; padding: 0.26rem 0.62rem; letter-spacing: 0.06em; }
+  .hh-rates-ticker-badge {
+    font-size: 0.58rem;
+    padding: 0.22rem 0.42rem;
+    letter-spacing: 0.05em;
+    max-width: 3.85rem; /* ~62px: keep RATES / TARIFAS compact */
+  }
 }
 .hh-rates-ticker-clip {
   flex: 1;

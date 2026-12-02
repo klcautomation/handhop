@@ -19,7 +19,7 @@ import re
 import sys
 
 TOWNS = ["Charlestown", "Sellersburg", "Jeffersonville", "Clarksville", "New Albany"]
-CATEGORIES = ["Cleaning", "Gutters", "Yard work", "Handyman", "Property maintenance", "Other"]
+CATEGORIES = ["Cleaning", "Gutters", "Yard work", "Handyman", "Hauling & Junk Removal", "Local Moving & Delivery", "Mechanics / Mobile Mechanics", "Roofing", "Concrete", "Fence Building", "Property maintenance", "Other"]
 REQUIRED = ["id", "title", "category", "town", "when", "budget", "posted", "example"]
 OPTIONAL = ["detail"]
 MAX_LEN = {"id": 80, "title": 90, "category": 40, "town": 40, "when": 60, "detail": 400}

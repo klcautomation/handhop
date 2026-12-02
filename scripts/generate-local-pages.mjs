@@ -62,7 +62,7 @@ const TRADES = {
   roof: {
     name: "Roof Repair", slug: "roof-repair", tickerLabel: "Roof Repair",
     range: "$350–$1,200", rangeNote: "for typical repairs",
-    lower: "roof repair", postType: "Property maintenance",
+    lower: "roof repair", postType: "Roofing",
     summary: "leak repairs, missing shingles, and flashing fixes",
     includes: ["Missing or damaged shingle replacement", "Leak tracing and patching", "Flashing and vent boot repair", "Sealing around chimneys and skylights", "Post-storm damage checks", "Honest recommendation if a repair will not hold"],
     factors: ["Roof pitch and height", "Size of the damaged area", "Roofing material and how easy it is to match", "Whether decking underneath is damaged"],
@@ -107,6 +107,42 @@ const TRADES = {
     factors: ["Size, weight, and number of items", "Distance between pickup and drop-off", "Stairs, elevators, and narrow access", "Number of helpers and the time needed"],
     tip: "Give both addresses (town is enough to start), the item list, and any stairs or access issues so crews can quote one price.",
     hireNote: "Movers and delivery providers are independent businesses. HandHop is not a mover or carrier. Ask each provider about its license, registration, and cargo and auto insurance, and about coverage for damage to your items or property."
+  },
+  mechanics: {
+    name: "Mechanics / Mobile Mechanics", slug: "mobile-mechanics", tickerLabel: "Mobile Mechanic",
+    range: "$95–$225", rangeNote: "per service call",
+    lower: "mobile mechanic service", needs: "a mobile mechanic", postType: "Mechanics / Mobile Mechanics",
+    summary: "mobile auto repair, battery and no-start help, and service at your house or job site",
+    includes: ["Mobile service calls at home or work", "Battery, jump-start, and no-start diagnosis", "Brakes, belts, and common repairs when they can be done on site", "Check-engine light diagnosis", "Fleet and personal vehicle service", "Honest recommendation if the job needs a shop"],
+    factors: ["The repair itself versus a diagnostic visit", "Parts that have to be ordered", "Where the vehicle is and how easy it is to work on it there", "After-hours or weekend timing"],
+    tip: "Say what the vehicle is doing, the make and year if you know them, and where it is parked so the mechanic can come prepared."
+  },
+  roofing: {
+    name: "Roofing", slug: "roofing", tickerLabel: "Roof Repair",
+    range: "$350–$1,200", rangeNote: "for typical repairs",
+    lower: "roofing", needs: "roofing or a roof repair", postType: "Roofing",
+    summary: "roof repairs, leak checks, shingle work, and flashing fixes",
+    includes: ["Missing or damaged shingle replacement", "Leak tracing and patching", "Flashing and vent boot repair", "Sealing around chimneys and skylights", "Post-storm damage checks", "Honest recommendation if a repair will not hold"],
+    factors: ["Roof pitch and height", "Size of the damaged area", "Roofing material and how easy it is to match", "Whether decking underneath is damaged"],
+    tip: "Photos of the damage and any ceiling stains help crews give an accurate quote. Larger replacements are quoted separately."
+  },
+  concrete: {
+    name: "Concrete", slug: "concrete", tickerLabel: "Concrete & Flatwork",
+    range: "$450–$1,800", rangeNote: "for typical flatwork",
+    lower: "concrete and flatwork", needs: "concrete work", postType: "Concrete",
+    summary: "driveways, patios, sidewalks, and other concrete flatwork",
+    includes: ["Driveway, patio, and sidewalk pours", "Steps, pads, and small slabs", "Crack repair and resurfacing", "Tear-out and replacement of failed sections", "Broom, smooth, or stamped finishes", "Cleanup of the work area"],
+    factors: ["Square footage and thickness", "Tear-out of old concrete", "Access for a truck or wheelbarrow", "Finish, slope, and reinforcement"],
+    tip: "Give the approximate size and say whether old concrete needs to come out. Larger or decorative jobs are quoted after a look."
+  },
+  fence: {
+    name: "Fence Building", slug: "fence-building", tickerLabel: "Fence Building & Repair",
+    range: "$350–$1,800", rangeNote: "for a typical repair or short run",
+    lower: "fence building and repair", needs: "a fence built or repaired", postType: "Fence Building",
+    summary: "new privacy and picket fences, post replacement, and fence repair",
+    includes: ["New privacy, picket, or chain-link fence", "Broken post, rail, and panel repair", "Gate install or realignment", "Storm damage repairs", "Stain or paint on request", "Cleanup of old material"],
+    factors: ["Linear feet and height", "Wood, vinyl, or chain-link material", "Slope, soil, and access", "How much of the run is new versus a repair"],
+    tip: "Share the length, height, and material you want, plus photos of the line or the damage, so crews can quote one price."
   }
 };
 

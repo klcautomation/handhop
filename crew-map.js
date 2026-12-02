@@ -13,7 +13,8 @@
   var ZOOM = 9;
   var GREEN = "#15803d";
   var TERRA = "#a33b20";
-  var TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  var TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+  var TILE_FALLBACK = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
   var LEAFLET_JS = "./app/vendor/leaflet/leaflet.js";
   var LEAFLET_CSS = "./app/vendor/leaflet/leaflet.css";
   var LOUISVILLE = [38.2527, -85.7585];
@@ -106,11 +107,13 @@
   }
 
   /* ---------- Trades ---------- */
-  var TRADES = ["handyman", "gutters", "cleaning", "yard", "property", "hauling", "moving"];
+  var TRADES = ["handyman", "gutters", "cleaning", "yard", "property", "hauling", "moving", "mechanics", "roofing", "concrete", "fence"];
   var TRADE_LABEL = {
     handyman: "Handyman", gutters: "Gutters", cleaning: "Cleaning",
     yard: "Yard work", property: "Property maintenance",
-    hauling: "Hauling & Junk Removal", moving: "Local Moving & Delivery"
+    hauling: "Hauling & Junk Removal", moving: "Local Moving & Delivery",
+    mechanics: "Mechanics / Mobile Mechanics", roofing: "Roofing",
+    concrete: "Concrete", fence: "Fence Building"
   };
   var TRADE_RE = {
     handyman: /handyman|odd jobs?|home repairs?|small repairs?/,
@@ -119,7 +122,11 @@
     yard: /\byard\b|\blawn\b|\bmow(ing)?\b|\bleaf\b|\bleaves\b|landscap|mulch/,
     property: /property maintenance|\bmaintenance\b|turnover|\blandlord\b|\brentals?\b/,
     hauling: /\bhaul(ing|-?away)?\b|junk|clean-?outs?|debris removal/,
-    moving: /\bmov(ing|ers?)\b|\bdeliver(y|ies)\b|pickup and delivery|furniture/
+    moving: /\bmov(ing|ers?)\b|\bdeliver(y|ies)\b|pickup and delivery|furniture/,
+    mechanics: /mobile mechanics?|\bmechanics?\b|auto repairs?|car repairs?|vehicle repairs?|\bmec[aá]nic/,
+    roofing: /roofers?|\broofing\b|\broofs?\b|shingles?|\btechos?\b/,
+    concrete: /concrete|flatwork|\bcement\b|\bconcreto\b|driveway pour|slab work/,
+    fence: /\bfenc(e|es|ing)\b|\bcercas?\b/
   };
 
   function tradesOf(slot) {
@@ -385,7 +392,16 @@
         attributionControl: true
       });
       var attrOsm = "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors";
-      var osm = L.tileLayer(TILE_URL, { maxZoom: 18, attribution: attrOsm });
+      // {s}.tile.openstreetmap.org matches /app/ CSP; bare host is the fallback (also in img-src).
+      var osm = L.tileLayer(TILE_URL, { maxZoom: 18, subdomains: "abc", attribution: attrOsm });
+      var osmBare = L.tileLayer(TILE_FALLBACK, { maxZoom: 18, attribution: attrOsm });
+      var fellBack = false;
+      osm.on("tileerror", function () {
+        if (fellBack || !map.hasLayer(osm)) return;
+        fellBack = true;
+        try { map.removeLayer(osm); } catch (e) {}
+        osmBare.addTo(map);
+      });
       osm.addTo(map);
       L.control.zoom({ position: "bottomright" }).addTo(map);
       state.map = map;
