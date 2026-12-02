@@ -16,22 +16,11 @@
     opts = opts || {};
     var contrib = opts.contributors || "contributors";
     var attrOsm = "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener noreferrer\">OpenStreetMap</a> " + contrib;
-    var attr = attrOsm + " &copy; <a href=\"https://carto.com/attributions\" target=\"_blank\" rel=\"noopener noreferrer\">CARTO</a>";
-    var voyager = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      maxZoom: opts.maxZoom || 20, subdomains: "abcd", attribution: attr
+    var osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: Math.min(opts.maxZoom || 19, 19), attribution: attrOsm
     });
-    var osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, subdomains: "abc", attribution: attrOsm
-    });
-    var fellBack = false;
-    voyager.on("tileerror", function () {
-      if (fellBack || !map.hasLayer(voyager)) return;
-      fellBack = true;
-      try { map.removeLayer(voyager); } catch (e) {}
-      osm.addTo(map);
-    });
-    voyager.addTo(map);
-    return voyager;
+    osm.addTo(map);
+    return osm;
   }
   // the location string a job can be shown / searched by: its address, else its saved coordinates
   function locString(j) {

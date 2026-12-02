@@ -13,8 +13,7 @@
   var ZOOM = 9;
   var GREEN = "#15803d";
   var TERRA = "#a33b20";
-  var TILE_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-  var TILE_FALLBACK = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+  var TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
   var LEAFLET_JS = "./app/vendor/leaflet/leaflet.js";
   var LEAFLET_CSS = "./app/vendor/leaflet/leaflet.css";
   var LOUISVILLE = [38.2527, -85.7585];
@@ -386,20 +385,8 @@
         attributionControl: true
       });
       var attrOsm = "&copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors";
-      var voyager = L.tileLayer(TILE_URL, {
-        maxZoom: 18,
-        subdomains: "abcd",
-        attribution: attrOsm + " &copy; <a href=\"https://carto.com/attributions\" target=\"_blank\" rel=\"noopener\">CARTO</a>"
-      });
-      var osm = L.tileLayer(TILE_FALLBACK, { maxZoom: 18, subdomains: "abc", attribution: attrOsm });
-      var fellBack = false;
-      voyager.on("tileerror", function () {
-        if (fellBack || !map.hasLayer(voyager)) return;
-        fellBack = true;
-        try { map.removeLayer(voyager); } catch (e) {}
-        osm.addTo(map);
-      });
-      voyager.addTo(map);
+      var osm = L.tileLayer(TILE_URL, { maxZoom: 18, attribution: attrOsm });
+      osm.addTo(map);
       L.control.zoom({ position: "bottomright" }).addTo(map);
       state.map = map;
       state.layer = L.layerGroup().addTo(map);
