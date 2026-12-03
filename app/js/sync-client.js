@@ -1,4 +1,4 @@
-/* HandHop Crew — sync client (ships in every build). One per phone.
+/* HandHop Crew, sync client (ships in every build). One per phone.
    Reads: live when online (cached for no-signal use), last-known copy offline.
    Writes: go to THIS user's outbox first, then to the backend. Ops carry the
    user id and are never replayed as anyone else. Rejected ops are kept in a

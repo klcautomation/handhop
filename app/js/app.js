@@ -1,4 +1,4 @@
-/* HandHop Crew — screens. All user data goes on the page with textContent
+/* HandHop Crew, screens. All user data goes on the page with textContent
    (never innerHTML), so typed text can't run as code. No test hooks here:
    the local practice backend is a separate file that the release build drops. */
 (function () {
@@ -477,6 +477,7 @@
       h("div", { class: "who" }, h("div", { class: "ws wrap-any", id: "ws-name" }, ws.name), h("div", { class: "name wrap-any", id: "me-name" }, me.name),
         ws.billing && ws.billing.founder ? h("span", { class: "pill founder", id: "founder-pill" }, t("Founder · no subscription fee")) : null),
       h("div", { class: "top-actions" },
+        window.HHPhase2 ? window.HHPhase2.bellButton() : null,
         me.memberships.length > 1 ? h("button", { class: "link", id: "switch-ws", onclick: () => go("#/ws") }, t("Switch")) : null,
         h("button", { class: "link", id: "signout", onclick: () => signOut() }, t("Sign out"))));
 
@@ -498,7 +499,8 @@
         icoWell("inbox", "q-well-terra"),
         h("span", { class: "q-label" }, t("Incoming requests")),
         pendingRequests ? h("span", { class: "badge", id: "requests-badge" }, String(pendingRequests)) : null) : null,
-      (window.HHPhase1 && can("lead:decide")) ? window.HHPhase1.dashButton(icoWell("inbox", "q-well-sage")) : null);
+      (window.HHPhase1 && can("lead:decide")) ? window.HHPhase1.dashButton(icoWell("inbox", "q-well-sage")) : null,
+      window.HHPhase2 ? window.HHPhase2.dashButtons(icoWell) : null);
 
     const section = (id, title, list, empty, extra, unreadN) => h("section", { id },
       h("h2", {}, title, unreadN ? h("span", { class: "badge", id: id + "-unread" }, String(unreadN)) : null),
@@ -610,7 +612,7 @@
       row.summary ? h("p", { class: "small wrap-any" }, row.summary) : null,
       h("p", { class: "meta small muted" },
         [row.location, row.pay_text, relPublicTime(row.posted_at || row.fetched_at)].filter(Boolean).join(" · ")),
-      h("p", { class: "tiny muted pub-attr" }, t("This came from a public listing — it was not sent to HandHop directly.")),
+      h("p", { class: "tiny muted pub-attr" }, t("This came from a public listing, it was not sent to HandHop directly.")),
       cta,
       pid ? readToggleBtn("pub", pid) : null);
     if (pid) {
@@ -818,7 +820,7 @@
     } else parts.push(h("p", {}, h("span", { class: "tag" }, statusLabel(j.status))));
     if (can("job:notes", j)) {
       const ta = h("textarea", { id: "notes", maxlength: 500, rows: 3 }); ta.value = j.notes || "";
-      parts.push(h("label", { for: "notes" }, t("Notes")), ta, h("button", { id: "save-notes", onclick: (e) => saveJob(j, { notes: ta.value }, e.currentTarget, err) }, t("Save notes")));
+      parts.push(h("label", { for: "notes" }, window.HHPhase2 ? t("Customer Note") : t("Notes")), ta, h("button", { id: "save-notes", onclick: (e) => saveJob(j, { notes: ta.value }, e.currentTarget, err) }, t("Save notes")));
     } else if (j.notes) parts.push(h("h2", {}, t("Notes")), h("p", { class: "wrap-any" }, j.notes));
 
     if (can("job:assign")) {
@@ -827,8 +829,10 @@
       parts.push(h("label", { for: "assign" }, t("Assigned to")), sel);
     }
     if (j.money) parts.push(moneySection(j, owner, err));
-    if (can("job:photo", j)) parts.push(photoSection(j, err));
+    if (window.HHPhase2) { /* Phase 2: Before / After / Other media buckets live in the job tools panel below */ }
+    else if (can("job:photo", j)) parts.push(photoSection(j, err));
     else if (j.photos.length) parts.push(h("h2", {}, t("Photos")), h("p", { class: "small muted" }, j.photos.length + " photo(s)"));
+    if (window.HHPhase2) { try { parts.push(window.HHPhase2.jobPanel(j)); } catch (e) {} } // Phase 2: field clock, job details, checklist, media, email activity
     if (window.HHPhase1 && can("lead:decide")) { try { parts.push(window.HHPhase1.jobPanel(j)); } catch (e) {} } // Phase 1: portal link + closeout (owner/admin)
     show(parts);
     loadThumbs(j);
@@ -1153,9 +1157,9 @@
       const seen = new Map(res.zipCounts.map((x) => [x.zip, x.n]));
       const zips = [...P.favs.filter((z) => !seen.has(z)).map((z) => ({ zip: z, n: 0 })), ...res.zipCounts];
       zips.sort((a, b) => (P.favs.includes(b.zip) - P.favs.includes(a.zip)) || b.n - a.n || a.zip.localeCompare(b.zip));
-      zipRow.replaceChildren(chip(t("All"), !P.zips.length, { "data-zip": "all", onclick: () => { P.zips = []; saveListPrefs(P); render(); } }),
+      zipRow.replaceChildren(...[chip(t("All"), !P.zips.length, { "data-zip": "all", onclick: () => { P.zips = []; saveListPrefs(P); render(); } }),
         ...zips.map(({ zip, n }) => chip((P.favs.includes(zip) ? "★ " : "") + zip + " (" + n + ")", P.zips.includes(zip), { "data-zip": zip, onclick: () => { toggle(P.zips, zip); saveListPrefs(P); render(); } })),
-        res.noZip || P.zips.includes("none") ? chip("No ZIP (" + res.noZip + ")", P.zips.includes("none"), { "data-zip": "none", onclick: () => { toggle(P.zips, "none"); saveListPrefs(P); render(); } }) : null);
+        res.noZip || P.zips.includes("none") ? chip("No ZIP (" + res.noZip + ")", P.zips.includes("none"), { "data-zip": "none", onclick: () => { toggle(P.zips, "none"); saveListPrefs(P); render(); } }) : null].filter(Boolean));
       const unreadN = unreadCount("job", res.rows);
       statusRow.replaceChildren(
         ...Object.keys(C.LIST_STATUS).map((g) => chip(LIST_STATUS_TXT()[g], P.statuses.includes(g), { "data-status": g, onclick: () => { toggle(P.statuses, g); saveListPrefs(P); render(); } })),
@@ -1178,7 +1182,8 @@
     render();
   }
   function viewSwitch(cur) {
-    return h("div", { class: "view-switch", id: "view-switch", role: "group", "aria-label": t("View") },
+    return h("div", { class: "view-switch" + (window.HHPhase2 ? " three" : ""), id: "view-switch", role: "group", "aria-label": t("View") },
+      window.HHPhase2 ? h("button", { type: "button", id: "view-calendar", "aria-pressed": String(cur === "calendar"), class: cur === "calendar" ? "on" : "", onclick: () => go("#/calendar") }, t("Calendar")) : null,
       h("button", { type: "button", id: "view-list", "aria-pressed": String(cur === "list"), class: cur === "list" ? "on" : "", onclick: () => go("#/list") }, t("List")),
       h("button", { type: "button", id: "view-map", "aria-pressed": String(cur === "map"), class: cur === "map" ? "on" : "", onclick: () => go("#/map") }, t("Map")));
   }
@@ -1469,7 +1474,7 @@
     } },
       h("div", { class: "row" }, h("div", {}, field(t("Date *"), "date", { type: "date", required: true, value: tomorrow, min: today() }))),
       field(t("Neighborhood / ZIP *"), "area", { maxlength: 80, autocomplete: "off", placeholder: "Lyndon / Louisville 40222" }),
-      h("p", { class: "hint", id: "os-area-hint" }, "Area only — no customer name or address"),
+      h("p", { class: "hint", id: "os-area-hint" }, "Area only, no customer name or address"),
       h("label", { for: "os-trade" }, t("Trade")),
       h("select", { id: "os-trade", name: "trade" },
         h("option", { value: "" }, t("Any / general")),
@@ -1532,7 +1537,7 @@
 
     const weatherRescue = canWrite ? h("div", { id: "os-weather-rescue", hidden: true }) : null;
     show(back(), syncBar(), h("h1", { id: "open-slots-heading" }, canWrite ? t("Post open slot") : t("Open slots")),
-      canWrite ? h("p", { class: "muted" }, t("This posts to the HandHop homepage under “Crews in your area.” Neighborhood and ZIP only — never a customer name or street address.")) : null,
+      canWrite ? h("p", { class: "muted" }, t("This posts to the HandHop homepage under “Crews in your area.” Neighborhood and ZIP only, never a customer name or street address.")) : null,
       weatherRescue,
       form,
       h("section", { id: "my-open-slots" },
@@ -1592,7 +1597,7 @@
     const greet = first ? ("Hi " + first + ",") : "Hi,";
     const title = (r && r.title) || "a job";
     const town = (r && r.townOrZip) || "your area";
-    const body = greet + " saw your HandHop request for " + title + " in " + town + " — I can help with this. What time works best?";
+    const body = greet + " saw your HandHop request for " + title + " in " + town + ", I can help with this. What time works best?";
     return "sms:" + tel + "?&body=" + encodeURIComponent(body);
   }
   function requestPhoto(r) {
@@ -1675,7 +1680,7 @@
       lines.push(h("div", { class: "actions request-actions" }, complete, release));
     } else {
       if (r.hasPhoto) {
-        lines.push(h("p", { class: "meta", "data-photo-note": "1" }, "Photo attached — unlocks when you book"));
+        lines.push(h("p", { class: "meta", "data-photo-note": "1" }, "Photo attached, unlocks when you book"));
       }
       lines.push(h("div", { class: "actions request-actions" }, book, approve, pass));
     }
@@ -1791,7 +1796,7 @@
     paintReviewSettings({ reviewCount: 0, reviewAvg: null });
     const reviewsCard = h("article", { class: "card", id: "crew-reviews" },
       h("h2", { id: "crew-reviews-title" }, t("Reviews & Google link")),
-      h("p", { class: "muted" }, t("Paste your Google Business Profile review link. Homeowners who review you on HandHop can copy their review and post it on Google — for every 1 to 5 star rating.")),
+      h("p", { class: "muted" }, t("Paste your Google Business Profile review link. Homeowners who review you on HandHop can copy their review and post it on Google, for every 1 to 5 star rating.")),
       h("label", { for: "google-review-url" }, t("Google review link")),
       googleUrlInput,
       h("div", { class: "actions review-settings-actions" }, googleSave),
@@ -1947,7 +1952,7 @@
     const el = ensureIncomingBanner();
     const title = (r && (r.title || r.category)) || t("Job request");
     const place = (r && r.townOrZip) || "";
-    const line = t("Incoming job request nearby: {title}{place} — claim first", { title: title, place: place ? " · " + place : "" });
+    const line = t("Incoming job request nearby: {title}{place}, claim first", { title: title, place: place ? " · " + place : "" });
     const text = document.getElementById("incoming-alert-text");
     if (text) text.textContent = line;
     const chimeBtn = document.getElementById("incoming-alert-chime");
@@ -1987,7 +1992,7 @@
         playAlertChime(false);
       }
     } catch (e) {
-      /* stay quiet — never interrupt the crew app */
+      /* stay quiet, never interrupt the crew app */
     } finally {
       incomingPollBusy = false;
     }
@@ -2007,7 +2012,9 @@
 
   // Phase 1 add-on surface (js/phase1.js). Same client, session, helpers and rules as the screens above.
   window.HHAppAPI = { server, client, h, go, route: () => route(), toast, show, back, busy, inlineErr, shrink, settle, expectedVersion, t,
-    statusLabel, wsId: () => wsId, ws: () => ws, me: () => me, can: (a, j) => can(a, j) };
+    statusLabel, wsId: () => wsId, ws: () => ws, me: () => me, can: (a, j) => can(a, j),
+    // Phase 2 add-on surface (js/phase2.js)
+    syncBar, bottomBar, viewSwitch, nameOf, fmtTime, guard, viewOffline, chip, svgIcon };
 
 
   const PENDING_SIGNUP_KEY = "hh-pending-signup";
@@ -2096,6 +2103,7 @@
   async function route() {
     try {
       if (window.HHMap) window.HHMap.destroy();
+      document.body.classList.remove("hh-wide");
       lastRouteDay = today();
       const link = bootLink || takeLink(); bootLink = null; if (link) return await handleLink(link);
       if (!me) me = await client.me().catch((e) => { if (e && e.code === "network") return null; throw e; });
@@ -2130,6 +2138,12 @@
       if (r === "open-slot") return await viewOpenSlots();
       if (r === "requests") return await viewIncomingRequests();
       if (r === "bookings" && window.HHPhase1 && can("lead:decide")) return await window.HHPhase1.viewBookings();
+      if (window.HHPhase2) {
+        if (r === "calendar") return await window.HHPhase2.viewCalendar();
+        if (r === "contacts") return await window.HHPhase2.viewContacts();
+        if (r === "payouts" && can("money:all")) return await window.HHPhase2.viewPayouts();
+        if (r === "messages" && can("lead:decide")) return await window.HHPhase2.viewMessages();
+      }
       return viewNotFound();
     } catch (e) {
       if (e && e.code === "unauthenticated") { me = null; return viewLogin(t("Please sign in again.")); }

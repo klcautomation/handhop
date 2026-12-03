@@ -1,4 +1,4 @@
-/* HandHop Crew — real backend adapter (Supabase: Auth + Postgres RPC + Storage).
+/* HandHop Crew, real backend adapter (Supabase: Auth + Postgres RPC + Storage).
    Same method names and arguments as the local mock, so the app and the sync
    client don't care which one is plugged in. Every data call goes to a
    hh_* database function; the database enforces who may do what.

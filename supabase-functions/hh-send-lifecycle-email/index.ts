@@ -8,7 +8,9 @@ const FOOTER = "KLC Automation LLC, 1946 Fisher Ln, Jeffersonville, IN 47130";
 const STRIPE_RE = /^https:\/\/(buy|checkout)\.stripe\.com\/[A-Za-z0-9\/_#?=&.%-]+$/;
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,80}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TYPES = ["booking_confirmed", "arrival_update", "job_completed", "crew_new_booking"];
+const TYPES = ["booking_confirmed", "arrival_update", "on_the_way", "running_late", "job_completed", "review_request", "crew_new_booking"];
+// crew members may send these for jobs assigned to them (the field clock); everything else is owner/admin only
+const CREW_TYPES = ["on_the_way", "running_late", "job_completed"];
 const RESERVED_MAIL = /@(example\.(com|org|net)|[^@]*\.(test|invalid|example|localhost))$/i;
 const TZ = "America/Kentucky/Louisville";
 
@@ -36,7 +38,7 @@ async function sha256Hex(s: string) {
   return Array.from(new Uint8Array(buf)).map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-type Ctx = { crew: string; first: string; service: string; windowText: string; note: string; portal: string; pay: string; amount: string; ref: string };
+type Ctx = { crew: string; first: string; service: string; windowText: string; note: string; portal: string; pay: string; amount: string; ref: string; review?: string };
 type Block = { p?: string; btn?: { label: string; url: string } };
 
 function render(type: string, c: Ctx) {
@@ -54,6 +56,22 @@ function render(type: string, c: Ctx) {
     B.push({ p: c.windowText ? "Here is your arrival window: " + c.windowText + "." : "We will share your arrival window soon." });
     if (c.note) B.push({ p: "A note from your crew: " + c.note });
     if (c.portal) B.push({ p: "Check the latest any time with your private link.", btn: { label: "Open your job page", url: c.portal } });
+  } else if (type === "on_the_way") {
+    subject = c.crew + " is on the way";
+    B.push({ p: "Good news. " + c.crew + " is on the way" + (c.service ? " for your " + c.service : "") + "." });
+    if (c.windowText) B.push({ p: "Arrival window: " + c.windowText + "." });
+    if (c.portal) B.push({ p: "Check the latest any time with your private link.", btn: { label: "Open your job page", url: c.portal } });
+  } else if (type === "running_late") {
+    subject = "Running a little late, " + c.crew;
+    B.push({ p: c.crew + " is running a little behind schedule today. Thank you for your patience. We will be there as soon as we can." });
+    if (c.note) B.push({ p: "A note from your crew: " + c.note });
+    if (c.portal) B.push({ p: "Check the latest any time with your private link.", btn: { label: "Open your job page", url: c.portal } });
+  } else if (type === "review_request") {
+    subject = "How did we do?";
+    B.push({ p: "Thank you for choosing " + c.crew + (c.service ? " for your " + c.service : "") + ". How did we do? We would love to hear about your experience." });
+    if (c.review) B.push({ p: "It only takes a minute and helps a local business.", btn: { label: "Leave a quick review", url: c.review } });
+    else if (c.portal) B.push({ p: "You can share your feedback from your job page.", btn: { label: "Share your feedback", url: c.portal } });
+    else B.push({ p: "Just reply to this email and let us know." });
   } else if (type === "job_completed") {
     subject = "Your job is complete, thank you";
     B.push({ p: "Your job with " + c.crew + (c.service ? " (" + c.service + ")" : "") + " is complete. Thank you for your business." });
@@ -100,6 +118,10 @@ Deno.serve(async (req: Request) => {
     let rj: any = {}; try { rj = await resp.json(); } catch { /* ignore */ }
     return { ok: resp.ok, id: rj.id };
   };
+  // Activity feed row for the crew app (job_email_logs). Never blocks or fails the send.
+  const logMail = async (row: Record<string, unknown>) => {
+    try { await admin.from("job_email_logs").insert({ ...row, subject: String(row.subject || "").slice(0, 200), to_email: String(row.to_email || "").slice(0, 200) }); } catch { /* ignore */ }
+  };
 
   // Public path: booking received. Anyone who just submitted the booking form can trigger exactly one
   // confirmation to the address already stored on that booking (ref + email must match), never to a typed address.
@@ -124,10 +146,16 @@ Deno.serve(async (req: Request) => {
     let ownerEmail = "";
     try { const o = await admin.auth.admin.getUserById(ws.owner_id); ownerEmail = clean(o.data?.user?.email); } catch { /* ignore */ }
     const ok1 = ownerEmail && !RESERVED_MAIL.test(ownerEmail);
-    await send(em, render("booking_received", { crew, first: clean(row.first_name), service: clean(row.service_name), windowText: row.slot_start ? fmtWindow(row.slot_start, row.slot_end) : "", note: "", portal: "", pay: "", amount: "", ref: clean(row.booking_ref) }), ok1 ? ownerEmail : undefined);
+    const brMail = render("booking_received", { crew, first: clean(row.first_name), service: clean(row.service_name), windowText: row.slot_start ? fmtWindow(row.slot_start, row.slot_end) : "", note: "", portal: "", pay: "", amount: "", ref: clean(row.booking_ref) });
+    const sr = await send(em, brMail, ok1 ? ownerEmail : undefined);
+    await logMail({ workspace_id: row.workspace_id, booking_request_id: row.id, kind: "booking_received", subject: brMail.subject, to_email: em, status: sr.ok ? "sent" : "failed", provider_id: sr.id || null });
     if (ok1) {
       const al = await admin.from("hh_email_log").insert({ kind: "crew_alert", booking_request_id: row.id, to_email: ownerEmail });
-      if (!al.error) await send(ownerEmail, render("crew_new_booking", { crew, first: "", service: clean(row.service_name), windowText: "", note: "", portal: "", pay: "", amount: "", ref: clean(row.booking_ref) }));
+      if (!al.error) {
+        const cm = render("crew_new_booking", { crew, first: "", service: clean(row.service_name), windowText: "", note: "", portal: "", pay: "", amount: "", ref: clean(row.booking_ref) });
+        const cr = await send(ownerEmail, cm);
+        await logMail({ workspace_id: row.workspace_id, booking_request_id: row.id, kind: "crew_new_booking", subject: cm.subject, to_email: ownerEmail, status: cr.ok ? "sent" : "failed", provider_id: cr.id || null });
+      }
     }
     return okReply;
   }
@@ -160,7 +188,9 @@ Deno.serve(async (req: Request) => {
     wsId = br.workspace_id;
   }
   const mem = await admin.from("memberships").select("role").eq("workspace_id", wsId).eq("user_id", user.id).maybeSingle();
-  if (!mem.data || !["owner", "admin"].includes(String(mem.data.role))) return json({ ok: false, error: "forbidden" }, 403, origin);
+  const role = String(mem.data?.role || "");
+  const crewOk = role === "crew" && !!job && CREW_TYPES.includes(type) && (await admin.from("jobs").select("assigned_to").eq("id", job.id).maybeSingle()).data?.assigned_to === user.id;
+  if (!mem.data || !(["owner", "admin"].includes(role) || crewOk)) return json({ ok: false, error: "forbidden" }, 403, origin);
 
   // 4) Resend configured?
   if (!key) return json({ ok: false, configured: false, message: "Automated email is ready once Resend is connected." }, 200, origin);
@@ -198,10 +228,20 @@ Deno.serve(async (req: Request) => {
   }
   if (type === "crew_new_booking") to = clean(user.email);
   if (type !== "job_completed") pay = "";
+  let review = "";
+  if (type === "review_request") {
+    const pr = (await admin.from("hh_crew_alert_prefs").select("google_review_url").eq("workspace_id", wsId).maybeSingle()).data;
+    const u = clean(pr?.google_review_url);
+    if (/^https:\/\/[A-Za-z0-9.-]+(\/[^\s"<>]*)?$/.test(u)) review = u;
+  }
   if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return json({ ok: false, configured: true, error: "no_recipient_email", message: "There is no customer email on file for this job." }, 200, origin);
 
-  const mail = render(type, { crew, first, service, windowText, note, portal, pay, amount, ref });
+  const mail = render(type, { crew, first, service, windowText, note, portal, pay, amount, ref, review });
+  const logBase = { workspace_id: wsId, job_id: jid || null, booking_request_id: br?.id || null, kind: type, subject: mail.subject, to_email: to, sent_by: user.id };
+  // Reserved test domains (example.com, .test, .invalid) are never handed to the mail provider: logged as skipped so QA can run end to end without sending.
+  if (RESERVED_MAIL.test(to)) { await logMail({ ...logBase, status: "skipped" }); return json({ ok: true, skipped: true, test: true, subject: mail.subject }, 200, origin); }
   const r = await send(to, mail, type === "crew_new_booking" ? undefined : clean(user.email) || undefined);
+  await logMail({ ...logBase, status: r.ok ? "sent" : "failed", provider_id: r.id || null });
   if (!r.ok) return json({ ok: false, configured: true, error: "send_failed", message: "The email could not be sent. Copy the job link and send it yourself." }, 200, origin);
   return json({ ok: true, id: r.id }, 200, origin);
 });

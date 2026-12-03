@@ -1,4 +1,4 @@
-/* HandHop Crew — core rules (pure functions, no I/O). Shared by the app,
+/* HandHop Crew, core rules (pure functions, no I/O). Shared by the app,
    the mock backend and the Node tests. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();

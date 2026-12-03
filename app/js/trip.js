@@ -1,4 +1,4 @@
-/* HandHop Crew — trip distance, out-of-route miles and quiet fuel + avg. insurance estimates ($0, no API, crew app only).
+/* HandHop Crew, trip distance, out-of-route miles and quiet fuel + avg. insurance estimates ($0, no API, crew app only).
    Lives only inside the signed-in crew app (/app/). Addresses and coordinates never reach a public page.
 
    Distances: estimated DRIVING miles = straight-line (haversine) miles x 1.25 (an honest road-distance factor; no routing API, no cost).

@@ -1,4 +1,4 @@
-/* HandHop Crew — job maps ($0). Everything here lives inside the signed-in crew app (/app/); the public site never loads it.
+/* HandHop Crew, job maps ($0). Everything here lives inside the signed-in crew app (/app/); the public site never loads it.
    - Job detail: embedded Google Map iframe + "Open in Google Maps" (no API key, no billing).
    - #/map: Leaflet + OpenStreetMap multi-pin map of the crew's jobs (Leaflet is bundled under vendor/leaflet/, loaded on first use).
    Geocoding order: job.lat/lng -> localStorage cache (hh_geo_cache_v1) -> OSM Nominatim (one request at a time, >= 1.1 s apart, cached)
@@ -282,7 +282,7 @@
         var why = locString(j) ? tt("Couldn't find this address on the map.") : tt("No address");
         rows.push(el("article", { class: "card job map-missing-row", "data-missing": j.id },
           el("div", { class: "cust wrap-any" }, j.customerName || j.service || tt("Job")),
-          el("div", { class: "meta wrap-any" }, (j.date ? o.fmtDay(j.date) + " · " : "") + why + (locString(j) && j.address ? " — " + j.address : "")),
+          el("div", { class: "meta wrap-any" }, (j.date ? o.fmtDay(j.date) + " · " : "") + why + (locString(j) && j.address ? ", " + j.address : "")),
           el("div", { class: "actions" }, el("button", { type: "button", class: "primary", onclick: function () { o.onOpen(j); } }, tt("Open")))));
       });
       missing.replaceChildren.apply(missing, rows.length ? [el("h2", { class: "sub", id: "map-missing-title" }, tt("Not on the map"))].concat(rows) : []);
