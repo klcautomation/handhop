@@ -69,7 +69,7 @@ function render(type: string, c: Ctx) {
   const sign = c.crew === "your crew" ? "HandHop" : c.crew;
   const tl: string[] = [];
   for (const x of B) { if (x.p) tl.push(x.p); if (x.btn) tl.push(x.btn.label + ": " + x.btn.url); tl.push(""); }
-  const text = tl.join("\n") + "Thank you,\n" + sign + "\n\n" + FOOTER + "\n";
+  const text = tl.join("\n") + "\nThank you,\n" + sign + "\n\n" + FOOTER + "\n";
   const body = B.map((x) =>
     (x.p ? "<p style=\"margin:0 0 14px 0;font-size:16px;line-height:1.5;color:#1b2a3a\">" + esc(x.p) + "</p>" : "") +
     (x.btn ? "<p style=\"margin:0 0 18px 0\"><a href=\"" + esc(x.btn.url) + "\" style=\"display:inline-block;background:#1f6feb;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px;font-size:16px\">" + esc(x.btn.label) + "</a></p>" : "")
