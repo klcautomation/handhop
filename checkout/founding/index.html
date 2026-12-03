@@ -44,12 +44,14 @@
   <main id="main" class="page">
     <div class="page-body">
       <h1>Join as a founding crew</h1>
-      <p class="lead" id="lead">You’ll continue to a secure checkout card form. No charge during the 90-day trial. After the trial, founding crews lock in $49/mo for as long as they stay subscribed. No per-lead fees. Homeowners stay free.</p>
-      <p id="price">90-day free trial, then $49/mo for as long as you stay subscribed. No per-lead fees. Homeowners stay free.</p>
+      <p class="lead" id="lead">Your 90-day free trial starts as soon as you create a login. No card is required up front to use the crew app. The founding rate locks in $49/mo after the trial, for as long as you stay subscribed.</p>
+      <p id="price">90-day free trial, then $49/mo for as long as you stay subscribed. The standard plan is $99/mo after the trial. No per-lead fees. Homeowners stay free.</p>
       <p>By continuing to checkout you agree to our <a href="/terms/">Terms of Service</a> and <a href="/privacy/">Privacy Policy</a>, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance.</p>
       <p class="actions" id="actions">
-        <a class="btn btn-primary" id="continue" href="/join/?next=founding">Continue to checkout</a>
+        <a class="btn btn-primary" id="continue" href="/join/?next=founding">Start 90-day trial ($49/mo founding rate after)</a>
+        <a class="btn btn-quiet" id="standard" href="/join/?next=contractor">Standard plan ($99/mo after trial)</a>
       </p>
+      <p id="app-link"><a href="/app/">Skip for now and open the crew app</a></p>
     </div>
   </main>
 
@@ -62,22 +64,29 @@
   </footer>
   <script>
     (function () {
-      var STRIPE = 'https://buy.stripe.com/dRm00dbTlax81IsgKfes009';
-      var PLAN = 'founding';
+      var STRIPE_FOUNDING = 'https://buy.stripe.com/dRm00dbTlax81IsgKfes009';
+      var STRIPE_STANDARD = 'https://buy.stripe.com/aFa7sF6z18p086Q79Fes008';
       var ws = new URLSearchParams(location.search).get("ws") || "";
-      var btn = document.getElementById("continue");
+      var foundingBtn = document.getElementById("continue");
+      var standardBtn = document.getElementById("standard");
       var lead = document.getElementById("lead");
+      function stripeUrl(base) {
+        return base + (base.indexOf("?") >= 0 ? "&" : "?") + "client_reference_id=" + encodeURIComponent(ws);
+      }
       if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ws)) {
-        var dest = STRIPE + (STRIPE.indexOf("?") >= 0 ? "&" : "?") + "client_reference_id=" + encodeURIComponent(ws);
-        btn.setAttribute("href", dest);
-        btn.setAttribute("rel", "noopener");
-        btn.textContent = 'Continue to checkout';
-        lead.textContent = 'You’ll continue to a secure checkout card form. No charge during the 90-day trial. After the trial, founding crews lock in $49/mo for as long as they stay subscribed. No per-lead fees. Homeowners stay free.';
-        location.replace(dest);
+        foundingBtn.setAttribute("href", stripeUrl(STRIPE_FOUNDING));
+        foundingBtn.setAttribute("rel", "noopener");
+        foundingBtn.textContent = "Start 90-day trial ($49/mo founding rate after)";
+        standardBtn.setAttribute("href", stripeUrl(STRIPE_STANDARD));
+        standardBtn.setAttribute("rel", "noopener");
+        standardBtn.textContent = "Standard plan ($99/mo after trial)";
+        lead.textContent = "No card is required up front to use the crew app. To lock in the founding $49/mo rate, or to pick the $99/mo standard plan, continue to a secure checkout card form. No charge during the 90-day trial.";
       } else {
-        btn.setAttribute("href", "/join/?next=" + PLAN);
-        btn.textContent = "Create your login first";
-        lead.textContent = "Create your HandHop login, then continue to checkout so your trial is tied to your workspace. After the trial, founding crews lock in $49/mo for as long as they stay subscribed.";
+        foundingBtn.setAttribute("href", "/join/?next=founding");
+        foundingBtn.textContent = "Create your login first ($49/mo founding rate)";
+        standardBtn.setAttribute("href", "/join/?next=contractor");
+        standardBtn.textContent = "Create your login first ($99/mo standard)";
+        lead.textContent = "Create your HandHop login to start the 90-day free trial with no card required up front. You can lock in the $49/mo founding rate, or pick the $99/mo standard plan, whenever you are ready.";
       }
     })();
   </script>
