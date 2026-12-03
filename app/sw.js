@@ -1,9 +1,9 @@
 // HandHop Crew offline shell. Same-origin app files only; backend data is never cached here.
-const VERSION = "20261203e-owner-growth"; // the release build stamps this, so each release gets a fresh cache
+const VERSION = "20261203f-owner-growth-details"; // the release build stamps this, so each release gets a fresh cache
 const CACHE = "hh-crew-shell-" + VERSION;
-const SHELL = ["./", "index.html", "styles.css?v=20261203e", "manifest.webmanifest", "config.js", "js/core.js?v=20261203d", "js/sync-client.js",
+const SHELL = ["./", "index.html", "styles.css?v=20261203f", "manifest.webmanifest", "config.js", "js/core.js?v=20261203d", "js/sync-client.js",
   "js/adapter-supabase.js", "js/app.js?v=20261203d", "js/phase1.js", "js/phase2.js",
-  "js/phase3.js", "js/owner.js?v=20261203e", "js/weather.js", "js/i18n.js?v=20261203e", "js/map.js", "js/trip.js", "/rates-ticker.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/favicon-32.png"];
+  "js/phase3.js", "js/owner.js?v=20261203f", "js/weather.js", "js/i18n.js?v=20261203f", "js/map.js", "js/trip.js", "/rates-ticker.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/favicon-32.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("hh-crew-shell-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {

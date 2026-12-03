@@ -48,17 +48,130 @@
     const { h } = A();
     return h("div", { class: "hh-stat", id: "st-" + id }, h("b", {}, String(n == null ? 0 : n)), h("span", {}, label));
   }
-  function growthCard(s) {
+  function fmtWhen(iso) {
+    if (!iso) return "";
+    try {
+      return new Date(iso).toLocaleString("en-US", {
+        timeZone: "America/New_York",
+        weekday: "short", month: "short", day: "numeric", year: "numeric",
+        hour: "numeric", minute: "2-digit", timeZoneName: "short"
+      });
+    } catch (e) { return String(iso); }
+  }
+  function telHref(phone) {
+    const d = String(phone || "").replace(/[^\d+]/g, "");
+    return d ? "tel:" + d : "";
+  }
+  function metaLine(label, value) {
     const { h } = A();
+    if (value == null || value === "") return null;
+    return h("div", { class: "hh-growth-meta" }, label + ": " + value);
+  }
+  function customerRow(row) {
+    const { h } = A();
+    const phone = row && row.phone;
+    const email = row && row.email;
+    const tel = telHref(phone);
+    const bits = [];
+    if (tel) bits.push(h("a", { href: tel, class: "hh-growth-link" }, phone));
+    if (email) bits.push(h("a", { href: "mailto:" + email, class: "hh-growth-link" }, email));
+    const wsSrc = [row && row.workspace, row && row.source].filter(Boolean).join(" · ");
+    const job = row && row.status;
+    return h("article", { class: "hh-growth-item" },
+      h("strong", {}, (row && row.name) || L("Customer")),
+      bits.length ? h("div", { class: "hh-growth-links" }, bits) : null,
+      metaLine(L("Address"), row && row.address),
+      wsSrc ? h("div", { class: "hh-growth-meta" }, L("Workspace") + " / " + L("Source") + ": " + wsSrc) : null,
+      job ? h("div", { class: "hh-growth-meta" }, L("Job / Status") + ": " + job) : null,
+      metaLine(L("Date"), fmtWhen(row && row.seen_at)));
+  }
+  function contractorRow(row) {
+    const { h } = A();
+    const email = row && row.email;
+    return h("article", { class: "hh-growth-item" },
+      h("strong", {}, (row && row.name) || L("Workspace")),
+      email ? h("div", { class: "hh-growth-links" }, h("a", { href: "mailto:" + email, class: "hh-growth-link" }, L("Owner email") + ": " + email)) : null,
+      metaLine(L("Booking slug"), row && row.booking_slug),
+      row && row.member_count != null ? h("div", { class: "hh-growth-meta" }, L("Team count") + ": " + String(row.member_count)) : null,
+      metaLine(L("Signed up"), fmtWhen(row && row.created_at)));
+  }
+  function growthCard(s, details) {
+    const { h } = A();
+    s = s || {};
+    details = details || {};
+    const boxes = {
+      "today-cust": { n: s.new_customers_today || 0, kind: "customers", title: L("Today (Daily)") + " · " + L("New customers"), rows: details.customers_today || [] },
+      "today-crew": { n: s.new_contractors_today || 0, kind: "contractors", title: L("Today (Daily)") + " · " + L("New contractors"), rows: details.contractors_today || [] },
+      "week-cust": { n: s.new_customers_week || 0, kind: "customers", title: L("Last 7 days (Weekly)") + " · " + L("New customers"), rows: details.customers_week || [] },
+      "week-crew": { n: s.new_contractors_week || 0, kind: "contractors", title: L("Last 7 days (Weekly)") + " · " + L("New contractors"), rows: details.contractors_week || [] }
+    };
+    const any = Object.keys(boxes).some((k) => boxes[k].n > 0);
+    let selected = boxes["week-cust"].n > 0 ? "week-cust"
+      : boxes["week-crew"].n > 0 ? "week-crew"
+      : boxes["today-cust"].n > 0 ? "today-cust"
+      : boxes["today-crew"].n > 0 ? "today-crew"
+      : "";
+    const tiles = {};
+    const drawer = h("div", { class: "hh-growth-drawer", id: "growth-details" });
+    const hint = h("p", { class: "small muted hh-growth-tap", id: "growth-tap-hint" });
+    function paint() {
+      Object.keys(tiles).forEach((id) => {
+        const el = tiles[id];
+        const on = selected === id;
+        el.className = "hh-stat hh-growth-tile" + (boxes[id].n > 0 ? " has-detail" : "") + (on ? " on" : "");
+        el.setAttribute("aria-pressed", String(on));
+        el.setAttribute("aria-expanded", String(on));
+      });
+      hint.textContent = any ? L("Tap any box above to see details") : "";
+      hint.hidden = !any;
+      if (!selected || !boxes[selected]) {
+        drawer.replaceChildren();
+        drawer.hidden = true;
+        return;
+      }
+      const box = boxes[selected];
+      const empty = box.kind === "customers" ? L("No new customers in this period.") : L("No new contractors in this period.");
+      const list = (box.rows || []).map((row) => box.kind === "customers" ? customerRow(row) : contractorRow(row));
+      drawer.hidden = false;
+      drawer.replaceChildren(
+        h("h3", { class: "hh-growth-drawer-title", id: "growth-details-title" }, box.title),
+        list.length ? h("div", { class: "hh-growth-list" }, list) : h("p", { class: "small muted" }, empty)
+      );
+    }
+    function pick(id) {
+      selected = selected === id ? "" : id;
+      paint();
+    }
+    function tile(n, label, id) {
+      const count = n == null ? 0 : n;
+      const btn = h("button", {
+        type: "button",
+        class: "hh-stat hh-growth-tile",
+        id: "st-" + id,
+        "aria-pressed": "false",
+        "aria-expanded": "false",
+        "aria-controls": "growth-details",
+        onclick: () => pick(id)
+      },
+        h("b", {}, String(count)),
+        h("span", {}, label),
+        count > 0 ? h("em", { class: "hh-growth-hint" }, L("Tap for details")) : null
+      );
+      tiles[id] = btn;
+      return btn;
+    }
     const row = (title, cust, crew, id) => h("div", { class: "hh-growth-row", id: "growth-" + id },
       h("h3", {}, title),
       h("div", { class: "hh-growth-nums" },
-        statTile(cust, L("New customers"), id + "-cust"),
-        statTile(crew, L("New contractors"), id + "-crew")));
-    return h("section", { class: "hh2-card hh-growth-card", id: "owner-growth" },
+        tile(cust, L("New customers"), id + "-cust"),
+        tile(crew, L("New contractors"), id + "-crew")));
+    const card = h("section", { class: "hh2-card hh-growth-card", id: "owner-growth" },
       h("h2", {}, L("New Growth (Daily & Weekly)")),
       row(L("Today (Daily)"), s.new_customers_today, s.new_contractors_today, "today"),
-      row(L("Last 7 days (Weekly)"), s.new_customers_week, s.new_contractors_week, "week"));
+      row(L("Last 7 days (Weekly)"), s.new_customers_week, s.new_contractors_week, "week"),
+      hint, drawer);
+    paint();
+    return card;
   }
   function statTiles(s) {
     const { h } = A();
@@ -92,7 +205,7 @@
     const rows = issueRows(r.issues || {});
     const bad = rows.filter((x) => x.level !== "info");
     body.replaceChildren(
-      growthCard(r.stats || {}),
+      growthCard(r.stats || {}, (r.growth_details || (r.stats && r.stats.growth_details) || {})),
       h("section", { class: "hh2-card", id: "owner-stats" }, h("h2", {}, L("Stats")), statTiles(r.stats || {})),
       h("section", { class: "hh2-card", id: "owner-issues" }, h("h2", {}, L("Issues & health")),
         bad.length ? null : h("p", { class: "hh-ok-line" }, L("All clear. Nothing needs you right now.")),
