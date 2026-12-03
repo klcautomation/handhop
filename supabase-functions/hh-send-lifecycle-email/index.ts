@@ -9,6 +9,7 @@ const STRIPE_RE = /^https:\/\/(buy|checkout)\.stripe\.com\/[A-Za-z0-9\/_#?=&.%-]
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,80}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TYPES = ["booking_confirmed", "arrival_update", "job_completed", "crew_new_booking"];
+const RESERVED_MAIL = /@(example\.(com|org|net)|[^@]*\.(test|invalid|example|localhost))$/i;
 const TZ = "America/Kentucky/Louisville";
 
 const cors = (origin: string | null) => ({
@@ -36,40 +37,49 @@ async function sha256Hex(s: string) {
 }
 
 type Ctx = { crew: string; first: string; service: string; windowText: string; note: string; portal: string; pay: string; amount: string; ref: string };
+type Block = { p?: string; btn?: { label: string; url: string } };
 
 function render(type: string, c: Ctx) {
   const hi = c.first ? "Hi " + c.first + "," : "Hi,";
-  const L: string[] = [];
+  const B: Block[] = [{ p: hi }];
   let subject = "";
-  if (type === "booking_confirmed") {
+  if (type === "booking_confirmed" || type === "booking_received") {
     subject = "We got your request, " + c.crew;
-    L.push(hi, "", "Thanks for reaching out to " + c.crew + ". We received your request" + (c.service ? " for " + c.service : "") + " and will be in touch to confirm the details.");
-    if (c.windowText) L.push("", "Requested time: " + c.windowText);
-    if (c.portal) L.push("", "You can check on your job any time with your private link:", c.portal);
+    B.push({ p: "Thanks for reaching out to " + c.crew + ". We received your request" + (c.service ? " for " + c.service : "") + " and will be in touch to confirm the details." });
+    if (c.windowText) B.push({ p: "Time window: " + c.windowText });
+    if (c.ref) B.push({ p: "Your reference: " + c.ref });
+    if (c.portal) B.push({ p: "You can check on your job any time with your private link.", btn: { label: "Open your job page", url: c.portal } });
   } else if (type === "arrival_update") {
     subject = "Your arrival window from " + c.crew;
-    L.push(hi, "", c.windowText ? "Here is your arrival window: " + c.windowText + "." : "We will share your arrival window soon.");
-    if (c.note) L.push("", "A note from your crew: " + c.note);
-    if (c.portal) L.push("", "Check the latest any time with your private link:", c.portal);
+    B.push({ p: c.windowText ? "Here is your arrival window: " + c.windowText + "." : "We will share your arrival window soon." });
+    if (c.note) B.push({ p: "A note from your crew: " + c.note });
+    if (c.portal) B.push({ p: "Check the latest any time with your private link.", btn: { label: "Open your job page", url: c.portal } });
   } else if (type === "job_completed") {
     subject = "Your job is complete, thank you";
-    L.push(hi, "", "Your job with " + c.crew + (c.service ? " (" + c.service + ")" : "") + " is complete. Thank you for your business.");
-    if (c.amount) L.push("", "Final amount: " + c.amount);
-    if (c.portal) L.push("", "View your job summary and photos here:", c.portal);
-    if (c.pay) L.push("", "Pay online securely with Stripe:", c.pay);
+    B.push({ p: "Your job with " + c.crew + (c.service ? " (" + c.service + ")" : "") + " is complete. Thank you for your business." });
+    if (c.amount) B.push({ p: "Final amount: " + c.amount });
+    if (c.portal) B.push({ p: "View your job summary and photos.", btn: { label: "View your job summary", url: c.portal } });
+    if (c.pay) B.push({ p: "Pay online securely with Stripe.", btn: { label: "Pay securely online", url: c.pay } });
   } else {
     subject = "Booking request waiting in your HandHop inbox";
-    L.push("Hi,", "", "A customer sent a booking request" + (c.service ? " for " + c.service : "") + (c.ref ? " (reference " + c.ref + ")" : "") + ".", "", "Open your Booking requests inbox to review it:", SITE + "/app/");
+    B.length = 0;
+    B.push({ p: "Hi," });
+    B.push({ p: "A customer sent a booking request" + (c.service ? " for " + c.service : "") + (c.ref ? " (reference " + c.ref + ")" : "") + ".", btn: { label: "Open your booking requests", url: SITE + "/app/" } });
   }
-  L.push("", "Thank you,", c.crew === "your crew" ? "HandHop" : c.crew);
-  const text = L.join("\n") + "\n\n" + FOOTER + "\n";
-  const html = "<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#1b2a3a;max-width:560px\">" +
-    L.map((l) => {
-      if (!l) return "<br>";
-      if (/^https:\/\//.test(l)) return "<p style=\"margin:8px 0\"><a href=\"" + esc(l) + "\" style=\"display:inline-block;background:#1f6feb;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px\">Open link</a><br><span style=\"font-size:12px;color:#5b6b7c;word-break:break-all\">" + esc(l) + "</span></p>";
-      return "<p style=\"margin:6px 0\">" + esc(l) + "</p>";
-    }).join("") +
-    "<hr style=\"border:none;border-top:1px solid #dde3ea;margin:20px 0\"><p style=\"font-size:12px;color:#5b6b7c\">" + esc(FOOTER) + "</p></div>";
+  const sign = c.crew === "your crew" ? "HandHop" : c.crew;
+  const tl: string[] = [];
+  for (const x of B) { if (x.p) tl.push(x.p); if (x.btn) tl.push(x.btn.label + ": " + x.btn.url); tl.push(""); }
+  const text = tl.join("\n") + "Thank you,\n" + sign + "\n\n" + FOOTER + "\n";
+  const body = B.map((x) =>
+    (x.p ? "<p style=\"margin:0 0 14px 0;font-size:16px;line-height:1.5;color:#1b2a3a\">" + esc(x.p) + "</p>" : "") +
+    (x.btn ? "<p style=\"margin:0 0 18px 0\"><a href=\"" + esc(x.btn.url) + "\" style=\"display:inline-block;background:#1f6feb;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px;font-size:16px\">" + esc(x.btn.label) + "</a></p>" : "")
+  ).join("");
+  const html = "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + esc(subject) + "</title></head>" +
+    "<body style=\"margin:0;padding:0;background:#f4f6f9\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f4f6f9\"><tr><td align=\"center\" style=\"padding:16px\">" +
+    "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:560px;background:#ffffff;border-radius:10px;font-family:Arial,Helvetica,sans-serif\"><tr><td style=\"padding:24px\">" +
+    body + "<p style=\"margin:0;font-size:16px;line-height:1.5;color:#1b2a3a\">Thank you,<br>" + esc(sign) + "</p>" +
+    "<hr style=\"border:none;border-top:1px solid #dde3ea;margin:22px 0 12px 0\"><p style=\"margin:0;font-size:12px;line-height:1.4;color:#5b6b7c\">" + esc(FOOTER) + "</p>" +
+    "</td></tr></table></td></tr></table></body></html>";
   return { subject, text, html };
 }
 
@@ -78,11 +88,53 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405, origin);
 
-  // 1) authenticate
-  const m = /^Bearer\s+(.+)$/i.exec(req.headers.get("authorization") || "");
-  if (!m) return json({ ok: false, error: "unauthorized" }, 401, origin);
   const url = Deno.env.get("SUPABASE_URL")!;
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const key = Deno.env.get("RESEND_API_KEY");
+  const from = Deno.env.get("RESEND_FROM") || "HandHop <noreply@send.klcautomation.net>";
+  const send = async (to: string, mail: { subject: string; text: string; html: string }, replyTo?: string) => {
+    const resp = await fetch("https://api.resend.com/emails", {
+      method: "POST", headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [to], subject: mail.subject, text: mail.text, html: mail.html, ...(replyTo ? { reply_to: replyTo } : {}) }),
+    });
+    let rj: any = {}; try { rj = await resp.json(); } catch { /* ignore */ }
+    return { ok: resp.ok, id: rj.id };
+  };
+
+  // Public path: booking received. Anyone who just submitted the booking form can trigger exactly one
+  // confirmation to the address already stored on that booking (ref + email must match), never to a typed address.
+  let pub: any = null;
+  try { pub = await req.clone().json(); } catch { /* handled below */ }
+  if (pub && pub.type === "booking_received") {
+    const okReply = json({ ok: true }, 200, origin);
+    if (!key) return json({ ok: false, configured: false, message: "Automated email is ready once Resend is connected." }, 200, origin);
+    const ref = String(pub.booking_ref || ""), em = String(pub.email || "").trim().toLowerCase();
+    if (!/^[A-Za-z0-9-]{4,40}$/.test(ref) || !em) return okReply;
+    const row = (await admin.from("booking_requests").select("id,workspace_id,booking_ref,service_name,slot_start,slot_end,first_name,email,created_at").eq("booking_ref", ref).maybeSingle()).data;
+    if (!row || String(row.email || "").trim().toLowerCase() !== em) return okReply;
+    if (Date.now() - new Date(row.created_at).getTime() > 15 * 60 * 1000) return okReply;
+    const ws = (await admin.from("workspaces").select("name,legal_business_name,booking_enabled,owner_id").eq("id", row.workspace_id).maybeSingle()).data;
+    if (!ws?.booking_enabled || RESERVED_MAIL.test(em)) return okReply;
+    const day = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const recent = await admin.from("hh_email_log").select("id", { count: "exact", head: true }).eq("to_email", em).gt("created_at", day);
+    if ((recent.count || 0) >= 3) return okReply;
+    const ins = await admin.from("hh_email_log").insert({ kind: "booking_received", booking_request_id: row.id, to_email: em });
+    if (ins.error) return okReply; // already sent once
+    const crew = clean(ws.legal_business_name || ws.name) || "your crew";
+    let ownerEmail = "";
+    try { const o = await admin.auth.admin.getUserById(ws.owner_id); ownerEmail = clean(o.data?.user?.email); } catch { /* ignore */ }
+    const ok1 = ownerEmail && !RESERVED_MAIL.test(ownerEmail);
+    await send(em, render("booking_received", { crew, first: clean(row.first_name), service: clean(row.service_name), windowText: row.slot_start ? fmtWindow(row.slot_start, row.slot_end) : "", note: "", portal: "", pay: "", amount: "", ref: clean(row.booking_ref) }), ok1 ? ownerEmail : undefined);
+    if (ok1) {
+      const al = await admin.from("hh_email_log").insert({ kind: "crew_alert", booking_request_id: row.id, to_email: ownerEmail });
+      if (!al.error) await send(ownerEmail, render("crew_new_booking", { crew, first: "", service: clean(row.service_name), windowText: "", note: "", portal: "", pay: "", amount: "", ref: clean(row.booking_ref) }));
+    }
+    return okReply;
+  }
+
+  // 1) authenticate (all other types)
+  const m = /^Bearer\s+(.+)$/i.exec(req.headers.get("authorization") || "");
+  if (!m) return json({ ok: false, error: "unauthorized" }, 401, origin);
   const { data: ud, error: ue } = await admin.auth.getUser(m[1]);
   if (ue || !ud?.user) return json({ ok: false, error: "unauthorized" }, 401, origin);
   const user = ud.user;
@@ -111,7 +163,6 @@ Deno.serve(async (req: Request) => {
   if (!mem.data || !["owner", "admin"].includes(String(mem.data.role))) return json({ ok: false, error: "forbidden" }, 403, origin);
 
   // 4) Resend configured?
-  const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return json({ ok: false, configured: false, message: "Automated email is ready once Resend is connected." }, 200, origin);
 
   // 5) gather context from the database only
@@ -150,13 +201,7 @@ Deno.serve(async (req: Request) => {
   if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return json({ ok: false, configured: true, error: "no_recipient_email", message: "There is no customer email on file for this job." }, 200, origin);
 
   const mail = render(type, { crew, first, service, windowText, note, portal, pay, amount, ref });
-  const from = Deno.env.get("RESEND_FROM") || "HandHop <noreply@klcautomation.net>";
-  const resp = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [to], subject: mail.subject, text: mail.text, html: mail.html }),
-  });
-  let rj: any = {}; try { rj = await resp.json(); } catch { /* ignore */ }
-  if (!resp.ok) return json({ ok: false, configured: true, error: "send_failed", message: "The email could not be sent. Copy the job link and send it yourself." }, 200, origin);
-  return json({ ok: true, id: rj.id }, 200, origin);
+  const r = await send(to, mail, type === "crew_new_booking" ? undefined : clean(user.email) || undefined);
+  if (!r.ok) return json({ ok: false, configured: true, error: "send_failed", message: "The email could not be sent. Copy the job link and send it yourself." }, 200, origin);
+  return json({ ok: true, id: r.id }, 200, origin);
 });

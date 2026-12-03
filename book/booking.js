@@ -252,6 +252,12 @@
       $("doneTitle").textContent = pending ? t("doneTitlePending") : t("doneTitleOk");
       $("doneBody").textContent = pending ? t("doneBodyPending")(c) : t("doneBodyOk")(c);
       $("bookingRef").textContent = res.booking_ref;
+      // Fire and forget: one confirmation email to the address just entered (server checks ref + email match).
+      try {
+        fetch(CFG.SUPABASE_URL + "/functions/v1/hh-send-lifecycle-email", { method: "POST", referrerPolicy: "no-referrer", credentials: "omit", keepalive: true,
+          headers: { "Content-Type": "application/json", apikey: CFG.SUPABASE_ANON_KEY },
+          body: JSON.stringify({ type: "booking_received", booking_ref: res.booking_ref, email: email }) }).catch(function () {});
+      } catch (x) {}
     }).catch(function () { err.textContent = t("errGeneric"); validate(); });
   }
 
