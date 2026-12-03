@@ -44,13 +44,28 @@
     (i.bookingOff || []).forEach((n) => rows.push({ text: n + ": " + L("online booking is off"), level: "info" }));
     return rows;
   }
+  function statTile(n, label, id) {
+    const { h } = A();
+    return h("div", { class: "hh-stat", id: "st-" + id }, h("b", {}, String(n == null ? 0 : n)), h("span", {}, label));
+  }
+  function growthCard(s) {
+    const { h } = A();
+    const row = (title, cust, crew, id) => h("div", { class: "hh-growth-row", id: "growth-" + id },
+      h("h3", {}, title),
+      h("div", { class: "hh-growth-nums" },
+        statTile(cust, L("New customers"), id + "-cust"),
+        statTile(crew, L("New contractors"), id + "-crew")));
+    return h("section", { class: "hh2-card hh-growth-card", id: "owner-growth" },
+      h("h2", {}, L("New Growth (Daily & Weekly)")),
+      row(L("Today (Daily)"), s.new_customers_today, s.new_contractors_today, "today"),
+      row(L("Last 7 days (Weekly)"), s.new_customers_week, s.new_contractors_week, "week"));
+  }
   function statTiles(s) {
     const { h } = A();
-    const tile = (n, label, id) => h("div", { class: "hh-stat", id: "st-" + id }, h("b", {}, String(n == null ? 0 : n)), h("span", {}, label));
     return h("div", { class: "hh-stats" },
-      tile(s.workspaces, L("Contractor workspaces"), "ws"), tile(s.users, L("Active users"), "users"), tile(s.signups7d, L("Signups, 7 days"), "signups"),
-      tile(s.jobs, L("Total jobs"), "jobs"), tile(s.bookingRequests, L("Booking requests"), "bookings"), tile(s.openSlots, L("Open empty hours"), "slots"),
-      tile(s.neighborLinks, L("Neighbor links"), "ref"), tile(s.neighborBookings, L("Neighbor bookings"), "refb"), tile(s.reviews, L("Reviews"), "reviews"));
+      statTile(s.workspaces, L("Contractor workspaces"), "ws"), statTile(s.users, L("Active users"), "users"), statTile(s.signups7d, L("Signups, 7 days"), "signups"),
+      statTile(s.jobs, L("Total jobs"), "jobs"), statTile(s.bookingRequests, L("Booking requests"), "bookings"), statTile(s.openSlots, L("Open empty hours"), "slots"),
+      statTile(s.neighborLinks, L("Neighbor links"), "ref"), statTile(s.neighborBookings, L("Neighbor bookings"), "refb"), statTile(s.reviews, L("Reviews"), "reviews"));
   }
   // Compact strip on the dashboard: one tap to the full view. Removes itself for anyone the server rejects.
   function ownerStrip() {
@@ -77,6 +92,7 @@
     const rows = issueRows(r.issues || {});
     const bad = rows.filter((x) => x.level !== "info");
     body.replaceChildren(
+      growthCard(r.stats || {}),
       h("section", { class: "hh2-card", id: "owner-stats" }, h("h2", {}, L("Stats")), statTiles(r.stats || {})),
       h("section", { class: "hh2-card", id: "owner-issues" }, h("h2", {}, L("Issues & health")),
         bad.length ? null : h("p", { class: "hh-ok-line" }, L("All clear. Nothing needs you right now.")),

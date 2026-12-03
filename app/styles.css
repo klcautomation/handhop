@@ -1273,6 +1273,13 @@ body.hh-wide .hh2-bell-box { right: 12px; }
 .hh-stat { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px; min-width: 0; }
 .hh-stat b { display: block; font-size: 1.5rem; line-height: 1.1; }
 .hh-stat span { display: block; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+.hh-growth-card { border: 2px solid var(--line); }
+.hh-growth { display: grid; gap: 14px; }
+.hh-growth-row { margin: 0; }
+.hh-growth-row + .hh-growth-row { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.hh-growth-card h3, .hh-growth-row h3 { margin: 0 0 8px; font-size: 1rem; }
+.hh-growth-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hh-growth-nums .hh-stat b { font-size: 1.75rem; }
 .hh-issues { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .hh-issue { border-radius: 10px; padding: 10px 12px; border-left: 4px solid #b48228; background: #fbf6ea; overflow-wrap: anywhere; }
 .hh-issue.bad { border-left-color: #b84a27; background: #fbefe9; }
