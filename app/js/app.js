@@ -72,6 +72,7 @@
       expense: [["rect", { x: "5", y: "3.5", width: "14", height: "17", rx: "2" }], ["path", { d: "M9 8h6M9 12h6M9 16h3" }]],
       bell: [["path", { d: "M6 8.5a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9z" }], ["path", { d: "M10 20.5a2 2 0 0 0 4 0" }]],
       list: [["path", { d: "M8 6h13M8 12h13M8 18h13" }], ["circle", { cx: "4.5", cy: "6", r: "1" }], ["circle", { cx: "4.5", cy: "12", r: "1" }], ["circle", { cx: "4.5", cy: "18", r: "1" }]],
+      jobs: [["rect", { x: "8", y: "3.5", width: "12", height: "17", rx: "2" }], ["path", { d: "M8 7H6.5A2.5 2.5 0 0 0 4 9.5v9A2.5 2.5 0 0 0 6.5 21H16" }], ["path", { d: "M11 9h6M11 13h6M11 17h3" }]],
       slot: [["rect", { x: "4", y: "5", width: "16", height: "15", rx: "2" }], ["path", { d: "M8 3v4M16 3v4M4 10h16" }]],
       inbox: [["path", { d: "M4 13.5 6.2 4.8A2 2 0 0 1 8.1 3.5h7.8a2 2 0 0 1 1.9 1.3L20 13.5v6a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5z" }], ["path", { d: "M4 13.5h4.2a3 3 0 0 0 2.4 1.2h2.8a3 3 0 0 0 2.4-1.2H20" }]]
     };
@@ -485,10 +486,12 @@
       onclick: async (e) => { busy(e.currentTarget, true, "…"); const mid = window.HHSync.rid("m_"); const r = await client.write("setAvailable", [!myStatus.available], { mid, label: "Availability" }); settle(r, mid); route(); } },
       h("span", { class: "dot" }), myStatus.available ? t("Available for jobs") : t("Offline · tap to go available"));
 
+    const myJobN = C.filterMyJobs(live, me.id, "active").length;
     const leadN = leads.length + ((publicLeads && publicLeads.length) || 0);
     const quick = h("div", { class: "quick", id: "quick" },
       h("button", { id: "q-new", class: "quick-hero", onclick: () => go("#/new") }, icoWell("plus"), h("span", { class: "q-label" }, t("+ New job"))),
       h("button", { id: "q-map", class: "quick-map", onclick: () => go("#/map") }, icoWell("pin", "q-well-gold"), h("span", { class: "q-label" }, t("Job map"))),
+      h("button", { id: "q-my-jobs", class: "quick-my-jobs", onclick: () => go("#/my-jobs") }, icoWell("jobs", "q-well-sage"), h("span", { class: "q-label" }, t("My Jobs") + (myJobN ? " (" + myJobN + ")" : ""))),
       h("button", { id: "q-leads", class: leadN ? "attn" : "", onclick: () => go("#/leads") }, icoWell("leads", "q-well-terra"), h("span", { class: "q-label" }, t("Leads") + (leadN ? " (" + leadN + ")" : ""))),
       h("button", { id: "q-near", onclick: () => go("#/near") }, icoWell("near", "q-well-sage"), h("span", { class: "q-label" }, t("Jobs near me"))),
       h("button", { id: "q-exp", onclick: () => go("#/expense") }, icoWell("expense", "q-well-amber"), h("span", { class: "q-label" }, t("Add expense"))),
@@ -504,7 +507,7 @@
       window.HHPhase3 ? window.HHPhase3.dashButtons(icoWell) : null,
       window.HHOwner ? window.HHOwner.dashButtons(icoWell) : null);
     // Daily drivers first so they sit above the fold on a phone; everything else keeps its place after them.
-    const TILE_ORDER = ["q-new", "q-map", "q-calendar", "q-sell", "q-list", "q-leads", "q-bookings", "q-requests", "q-contacts", "q-messages",
+    const TILE_ORDER = ["q-new", "q-map", "q-my-jobs", "q-calendar", "q-sell", "q-list", "q-leads", "q-bookings", "q-requests", "q-contacts", "q-messages",
       "q-referrals", "q-payouts", "q-alerts", "q-near", "q-open-slot", "q-exp", "q-settings"];
     const tileRank = (el) => { const i = TILE_ORDER.indexOf(el.id); return i < 0 ? 50 : i; };
     Array.from(quick.children).map((el, i) => ({ el, i })).sort((a, b) => (tileRank(a.el) - tileRank(b.el)) || (a.i - b.i)).forEach((x) => quick.appendChild(x.el));
@@ -1113,6 +1116,30 @@
     if (!T) return;
     T.locateJobs(open, () => render()).then(render, render);
     if (!here && await T.geoGranted()) locate(() => { paintGps(); render(); }, () => {});
+  }
+
+  // ---------- My Jobs (#/my-jobs): only jobs assigned to the signed-in contractor; never leads ----------
+  let myJobsFilter = "active";
+  async function viewMyJobs() {
+    const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
+    const chips = h("div", { class: "chips", id: "my-jobs-filters", role: "group", "aria-label": t("My Jobs") });
+    const count = h("p", { class: "count", id: "my-jobs-count", "aria-live": "polite" });
+    const results = h("div", { id: "my-jobs-results" });
+    const emptyFor = (f) => f === "done" ? t("No completed jobs yet.") : f === "all" ? t("No assigned jobs.") : t("No assigned jobs right now.");
+    function render() {
+      const f = C.MY_JOB_FILTERS.includes(myJobsFilter) ? myJobsFilter : "active";
+      myJobsFilter = f;
+      const rows = C.filterMyJobs(jobs, me.id, f);
+      chips.replaceChildren(
+        chip(t("Active"), f === "active", { id: "my-jobs-active", onclick: () => { myJobsFilter = "active"; render(); } }),
+        chip(t("Done"), f === "done", { id: "my-jobs-done", onclick: () => { myJobsFilter = "done"; render(); } }),
+        chip(t("All"), f === "all", { id: "my-jobs-all", onclick: () => { myJobsFilter = "all"; render(); } })
+      );
+      count.textContent = rows.length ? String(rows.length) : "";
+      results.replaceChildren(...(rows.length ? rows.map(jobCard) : [h("p", { class: "empty", id: "my-jobs-empty" }, emptyFor(f))]));
+    }
+    render();
+    show(back(), syncBar(), h("h1", { id: "my-jobs-title" }, t("My Jobs")), chips, count, results, bottomBar());
   }
 
   // ---------- Jobs & Leads (#/list): date + ZIP + status + search, filtered on the phone from the cached list ----------
@@ -2136,6 +2163,7 @@
       if (r === "new") return viewNew();
       if (r === "near") return await viewNear();
       if (r === "list") return await viewList();
+      if (r === "my-jobs") return await viewMyJobs();
       if (r === "map") return await viewMap();
       if (r === "expense") return viewExpense();
       if (r === "money") return await viewMoney(a, b === "week");

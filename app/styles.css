@@ -178,6 +178,22 @@ button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visi
 }
 .quick #q-map .q-label,
 .quick .quick-map .q-label { color: #fdf7e7; }
+.quick #q-my-jobs,
+.quick .quick-my-jobs {
+  grid-column: 1 / -1;
+  min-height: 62px;
+  flex-direction: row;
+  gap: 10px;
+  background: linear-gradient(160deg, #1f6b3a 0%, #164e2b 100%);
+  border-color: #0f3d21;
+  color: #f3faf5;
+  font-size: 1.125rem;
+  box-shadow: 0 8px 20px rgba(22, 78, 43, 0.28), inset 0 1px 0 rgba(255,255,255,0.14);
+}
+.quick #q-my-jobs .q-label,
+.quick .quick-my-jobs .q-label { color: #f3faf5; }
+.quick #q-my-jobs .q-ico-well,
+.quick .quick-my-jobs .q-ico-well { background: rgba(255,255,255,0.16); color: #fff; }
 .quick button.attn { box-shadow: 0 0 0 2px rgba(138, 90, 0, 0.25), 0 2px 6px rgba(26, 18, 16, 0.06); }
 .quick .badge { margin-left: 0; }
 .ico-svg { flex: none; display: block; }
@@ -246,7 +262,7 @@ textarea { min-height: 96px; }
 .bar button { flex: 1 1 0; max-width: 200px; min-width: 0; font-size: 1.0625rem; padding: 10px 6px; min-height: 52px; }
 #toast { position: fixed; left: 16px; right: 16px; top: calc(8px + env(safe-area-inset-top)); z-index: 20; pointer-events: none; margin: 0 auto; max-width: 480px; background: var(--ink); color: #fff;
   padding: 14px 16px; border-radius: 12px; font-size: 1.0625rem; text-align: center; }
-@media (orientation: landscape) and (max-height: 500px) { .bar { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); } .bar button { min-height: 44px; padding: 6px; } .avail { min-height: 52px; } .login { padding-top: 16px; } .quick { grid-template-columns: repeat(4, minmax(0, 1fr)); } .quick #q-new, .quick #q-map, .quick .quick-hero, .quick .quick-map { grid-column: 1 / -1; } }
+@media (orientation: landscape) and (max-height: 500px) { .bar { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); } .bar button { min-height: 44px; padding: 6px; } .avail { min-height: 52px; } .login { padding-top: 16px; } .quick { grid-template-columns: repeat(4, minmax(0, 1fr)); } .quick #q-new, .quick #q-map, .quick #q-my-jobs, .quick .quick-hero, .quick .quick-map, .quick .quick-my-jobs { grid-column: 1 / -1; } }
 @media (max-width: 340px) { body { font-size: 1.0625rem; } h1 { font-size: 1.5rem; } .job .actions { grid-template-columns: 1fr; } }
 
 /* sync / attention / pending */

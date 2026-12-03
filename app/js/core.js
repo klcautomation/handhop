@@ -244,9 +244,32 @@
     const zipCounts = [...counts.entries()].map(([zip, n]) => ({ zip, n })).sort((a, b) => b.n - a.n || a.zip.localeCompare(b.zip));
     return { rows, zipCounts, noZip };
   }
+  // ---------- My Jobs (#/my-jobs): assigned to the signed-in user, never leads ----------
+  const MY_JOB_FILTERS = ["active", "done", "all"];
+  function isAssignedJob(j, userId) {
+    return !!j && !!userId && j.assignedTo === userId && !isLead(j);
+  }
+  function jobWhen(j) {
+    return String((j && j.date) || "") + " " + String((j && j.start) || "");
+  }
+  // filter: "active" (default) = not done/cancelled; "done"; "all".
+  // Active/all sort soonest first; done sorts most recently completed first.
+  function filterMyJobs(jobs, userId, filter) {
+    const f = MY_JOB_FILTERS.includes(filter) ? filter : "active";
+    const mine = (jobs || []).filter((j) => isAssignedJob(j, userId));
+    let rows;
+    if (f === "done") rows = mine.filter((j) => j.status === "done");
+    else if (f === "all") rows = mine;
+    else rows = mine.filter((j) => j.status !== "done" && j.status !== "cancelled");
+    const byWhen = (a, b) => jobWhen(a).localeCompare(jobWhen(b)) || String(a.customerName || "").localeCompare(String(b.customerName || ""));
+    if (f === "done") return rows.slice().sort((a, b) => byWhen(b, a));
+    return rows.slice().sort(byWhen);
+  }
+
   function mapUrl(address) { return "https://maps.google.com/?q=" + encodeURIComponent(String(address || "")); }
   return { TZ, SOURCES, STATUSES, LEAD_STATUSES, isLead, PERMS, memberRole, can, canReadEarnings, requiresSubscription, cleanText, parseCents, fmtMoney,
     louDay, addDays, normPhone, fmtDisplayPhone, realLeadRef, leadKey, similarKey, notificationKey, signed, earnerOf, jobMoney, summary,
     validLatLng, distanceMiles, navUrl,
-    LIST_STATUS, LIST_PRESETS, zipOf, weekStart, listRange, listStatusOk, listSearchOk, filterJobsList, mapUrl };
+    LIST_STATUS, LIST_PRESETS, zipOf, weekStart, listRange, listStatusOk, listSearchOk, filterJobsList, mapUrl,
+    MY_JOB_FILTERS, isAssignedJob, filterMyJobs };
 });

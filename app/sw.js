@@ -1,5 +1,5 @@
 // HandHop Crew offline shell. Same-origin app files only; backend data is never cached here.
-const VERSION = "202612032300-owner-mode-audit"; // the release build stamps this, so each release gets a fresh cache
+const VERSION = "202612032330-my-jobs"; // the release build stamps this, so each release gets a fresh cache
 const CACHE = "hh-crew-shell-" + VERSION;
 const SHELL = ["./", "index.html", "styles.css", "manifest.webmanifest", "config.js", "js/core.js", "js/sync-client.js",
   "js/adapter-supabase.js", "js/app.js", "js/phase1.js", "js/phase2.js",
