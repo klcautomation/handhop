@@ -67,7 +67,7 @@
       <h2>1. What we collect</h2>
       <ul>
         <li><strong>Post a Job requests:</strong> your name, email, phone (optional), street address (optional, kept private), town or ZIP, the type of job (including hauling, junk removal, moving, and delivery), timing, budget note, and your description, such as what items need to be hauled and where. These are stored in our HandHop database (run on Supabase) so we can review the request and show you its status.</li>
-        <li><strong>Pick a Pro requests:</strong> your name, phone or email, town or ZIP, the service you need, and your job description. These go to our online form provider, and a copy is saved as a lead in our HandHop database (run on Supabase).</li>
+        <li><strong>Pick a Pro requests:</strong> your name, phone or email, town or ZIP, the service you need, and your job description. These go to an online form provider, and a copy is saved as a lead in our HandHop database (run on Supabase).</li>
         <li><strong>Pick Up Jobs messages:</strong> your name or crew name, phone or email, town or ZIP, and your trade. These are emailed to us through FormSubmit.</li>
         <li><strong>Contractor login:</strong> when you create a login, we store your email, your password (stored as a secure hash, so we can’t see it), your crew or business name, the services and towns you pick, and that you agreed to the Terms. If you use the crew app, we also store the jobs, leads and other records you keep there.</li>
         <li><strong>Contractor subscription:</strong> Stripe collects your name, email, phone and card at checkout to run your subscription, and links it to your HandHop workspace. We see your name, contact details and billing status. We never see your full card number.</li>
@@ -117,7 +117,7 @@
       <h2>11. Who helps us run HandHop</h2>
       <ul>
         <li><strong>FormSubmit</strong> (formsubmit.co) delivers the Pick Up Jobs form to our inbox.</li>
-        <li><strong>An online form provider</strong> collects the Post a Job and Pick a Pro forms.</li>
+        <li><strong>Forms:</strong> an online form provider collects the Post a Job and Pick a Pro forms.</li>
         <li><strong>Supabase</strong> hosts our HandHop database and private photo storage: contractor logins and workspaces, crew app data, online booking requests, job status links, and copies of Pick a Pro requests.</li>
         <li><strong>Stripe</strong> processes contractor subscriptions. When a customer pays a contractor, Stripe processes that payment through the contractor’s own Stripe account.</li>
         <li><strong>GitHub Pages</strong> hosts this website. Like most hosts, it may log basic technical details such as your IP address when you visit.</li>
