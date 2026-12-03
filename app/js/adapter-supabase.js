@@ -77,6 +77,17 @@
       if (r.status >= 500) throw new BackendError("The server had a problem. Kept on this phone; try again.", "server");
       throw new BackendError(msg, "invalid");
     }
+    // Calls a Supabase Edge Function with the signed-in crew member's own session token.
+    async _fn(token, name, body) {
+      const s = await this._session(token);
+      const r = await this._http("/functions/v1/" + name, { method: "POST",
+        headers: { apikey: this.key, Authorization: "Bearer " + s.a, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body || {}) });
+      let j = null; const txt = await r.text(); try { j = txt ? JSON.parse(txt) : null; } catch (e) { j = null; }
+      if (r.status === 401) throw new BackendError("Please sign in again.", "unauthenticated");
+      if (r.status === 403) throw new BackendError("Not allowed", "forbidden");
+      if (!r.ok || !j) throw new BackendError("The email service had a problem. Copy the job link and send it yourself.", "server");
+      return j;
+    }
     _remember(v) {
       const visit = (x) => { if (!x || typeof x !== "object") return;
         if (Array.isArray(x)) return x.forEach(visit);

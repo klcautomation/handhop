@@ -3,7 +3,8 @@
    2) One-Link customer job portal controls (issue/copy/revoke link, arrival window, status note, quote, Stripe link)
    3) Finish and get paid closeout (after photo, final amount, mark completed, copy final link)
    Every call goes through the same signed-in session and owner/admin-checked database functions.
-   Nothing here sends email or texts. The crew copies the link and sends it themselves.
+   Emails are optional: the crew taps a button (or ticks a box) and hh-send-lifecycle-email sends it with their own session.
+   Texts are never sent. The crew can always copy the link and send it themselves.
    All user data is placed with textContent (via h()), never innerHTML. */
 (function () {
   "use strict";
@@ -33,6 +34,10 @@
     "Job marked completed": "Trabajo marcado como terminado", "Photo added": "Foto agregada", "Payment link looks good": "El enlace de pago se ve bien",
     "No payment link yet. The customer can still see the final amount.": "Aún no hay enlace de pago. El cliente igual ve el monto final.",
     "Already completed": "Ya terminado", "Something went wrong. Try again.": "Algo salió mal. Inténtelo de nuevo.",
+    "Email sent to your customer.": "Correo enviado a su cliente.", "Send update email": "Enviar correo de actualización", "Send closeout email": "Enviar correo de cierre",
+    "Also email the customer a confirmation": "También enviar un correo de confirmación al cliente", "Email the customer when I mark it completed": "Enviar correo al cliente al marcar terminado",
+    "Automated email will fire once Resend is connected. Copy the job link above to text or email it now.": "El correo automático se activará cuando se conecte Resend. Copie el enlace del trabajo de arriba para enviarlo ahora.",
+    "The email could not be sent. Copy the job link and send it yourself.": "No se pudo enviar el correo. Copie el enlace del trabajo y envíelo usted.",
     "Live location is never shared. Customers see this window only.": "Nunca se comparte la ubicación en vivo. El cliente solo ve esta ventana."
   };
   const L = (s) => { try { return (window.HH_I18N && HH_I18N.getLang && HH_I18N.getLang() === "es" && ES[s]) || s; } catch (e) { return s; } };
@@ -71,6 +76,16 @@
         document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch (e2) { return false; }
     }
   }
+  const NOTE_OFF = "Automated email will fire once Resend is connected. Copy the job link above to text or email it now.";
+  // Optional lifecycle email. Returns a short message for the crew; never throws.
+  async function sendEmail(type, ids, token) {
+    try {
+      const r = await A().server._fn(A().client.token, "hh-send-lifecycle-email", Object.assign({ type }, ids, token ? { portal_token: token } : {}));
+      if (r && r.ok) return L("Email sent to your customer.");
+      if (r && r.configured === false) return L(NOTE_OFF);
+      return L((r && r.message) || "The email could not be sent. Copy the job link and send it yourself.");
+    } catch (e) { return L("The email could not be sent. Copy the job link and send it yourself."); }
+  }
   function errMsg(e) { return (e && e.message) || L("Something went wrong. Try again."); }
 
   // ---------- dashboard button with live count ----------
@@ -98,12 +113,14 @@
       const pend = r.pendingReview && /Pending Review/.test(r.marker || "");
       const quote = /Quote Needed/.test(r.marker || "");
       const actions = h("div", { class: "row" });
+      const mailBox = h("input", { type: "checkbox", id: "bk-mail-" + r.id });
       if (r.status === "new" || r.status === "scheduled") {
+        if (r.email) actions.append(h("label", { class: "small", for: "bk-mail-" + r.id }, mailBox, " " + L("Also email the customer a confirmation")));
         actions.append(
           h("button", { class: "primary", "data-act": "approve", onclick: async (e) => {
             if (!window.confirm(L("Approve this request and add it to your jobs? The customer is not contacted automatically."))) return;
             const b = e.currentTarget; busy(b, true, "…"); err.textContent = "";
-            try { const res = await rpc("hh_decide_booking_request", { p_id: r.id, p_action: "approve" }); toast(L("Approved. Job created.")); if (res && res.jobId) return go("#/job/" + encodeURIComponent(res.jobId)); viewBookings(); }
+            try { const res = await rpc("hh_decide_booking_request", { p_id: r.id, p_action: "approve" }); toast(L("Approved. Job created.")); if (mailBox.checked) toast(await sendEmail("booking_confirmed", { booking_request_id: r.id })); if (res && res.jobId) return go("#/job/" + encodeURIComponent(res.jobId)); viewBookings(); }
             catch (x) { err.textContent = errMsg(x); busy(b, false); }
           } }, L("Approve")),
           h("button", { "data-act": "decline", onclick: async (e) => {
@@ -194,6 +211,8 @@
       busy(btn, false);
     }
 
+    async function freshToken() { const r = await rpc("hh_issue_job_portal_token", { p_job: j.id, p_valid_days: 30 }); return r && r.token; }
+
     const linkSection = h("section", { id: "portal-section", class: "hh-portal" },
       h("h2", {}, L("Customer job link")),
       h("p", { class: "small muted" }, L("One private link your customer can open to see status, arrival window, quote, and pay you.")),
@@ -219,7 +238,12 @@
         const b = e.currentTarget; busy(b, true); err.textContent = "";
         try { await save(); toast(L("Saved")); await load(); } catch (x) { err.textContent = errMsg(x); }
         busy(b, false);
-      } }, L("Save customer link details")), err);
+      } }, L("Save customer link details")),
+      h("button", { id: "portal-email", onclick: async (e) => {
+        const b = e.currentTarget; busy(b, true, "…"); err.textContent = "";
+        try { await save(); const t = await freshToken(); await load(); toast(await sendEmail("arrival_update", { job_id: j.id }, t)); } catch (x) { err.textContent = errMsg(x); }
+        busy(b, false);
+      } }, L("Send update email")), err);
 
     // closeout
     const photoIn = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp", capture: "environment", id: "co-photo", class: "file" });
@@ -236,10 +260,12 @@
       if (A().settle(r, mid, cerr) !== "error") toast(L("Photo added"));
     });
     const doneAlready = j.status === "done";
+    const mailDone = h("input", { type: "checkbox", id: "co-mail" });
     const closeout = h("section", { id: "closeout-section", class: "hh-closeout" },
       h("h2", {}, L("Finish and get paid")),
       h("label", { class: "btn file-btn", for: "co-photo" }, L("After photo (optional)"), photoIn), preview,
       h("label", { for: "co-final" }, L("Final amount")), finalIn, payCheck,
+      h("label", { class: "small", for: "co-mail" }, mailDone, " " + L("Email the customer when I mark it completed")),
       h("div", { class: "row" },
         h("button", { class: "primary", id: "co-complete", disabled: doneAlready, onclick: async (e) => {
           const b = e.currentTarget; busy(b, true); cerr.textContent = "";
@@ -249,14 +275,19 @@
             const mid = window.HHSync.rid("m_");
             const r = await A().client.write("updateJob", [j.id, { status: "done", expectedVersion: A().expectedVersion(j) }], { mid, label: "Status → Done · " + j.customerName, jobId: j.id });
             if (A().settle(r, mid, cerr) === "error") { busy(b, false); return; }
-            toast(L("Job marked completed")); A().route();
+            toast(L("Job marked completed")); if (mailDone.checked) { const t = await freshToken(); toast(await sendEmail("job_completed", { job_id: j.id }, t)); } A().route();
           } catch (x) { cerr.textContent = errMsg(x); busy(b, false); }
         } }, doneAlready ? L("Already completed") : L("Mark job completed")),
         h("button", { id: "co-copy", onclick: async (e) => {
           const b = e.currentTarget; cerr.textContent = "";
           try { const fc = cents(finalIn.value); if (fc != null) await save(fc); } catch (x) { cerr.textContent = errMsg(x); return; }
           issueAndCopy(b);
-        } }, L("Copy final customer link"))),
+        } }, L("Copy final customer link")),
+        h("button", { id: "co-email", onclick: async (e) => {
+          const b = e.currentTarget; busy(b, true, "…"); cerr.textContent = "";
+          try { const fc = cents(finalIn.value); if (fc != null) await save(fc); const t = await freshToken(); toast(await sendEmail("job_completed", { job_id: j.id }, t)); } catch (x) { cerr.textContent = errMsg(x); }
+          busy(b, false);
+        } }, L("Send closeout email"))),
       cerr);
     load();
     return h("div", { id: "hh-phase1" }, linkSection, closeout);
