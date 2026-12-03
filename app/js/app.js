@@ -722,11 +722,21 @@
     return h("section", { class: "card", id: "lead-box" }, kids);
   }
   function bottomBar() {
+    const raw = (location.hash.replace(/^#\/?/, "") || "").split("/")[0];
+    const here = raw || "today";
+    const btn = (id, hash, label) => h("button", {
+      type: "button",
+      id: "bar-" + id,
+      class: here === id ? "on" : "",
+      "aria-current": here === id ? "page" : null,
+      onclick: () => go(hash)
+    }, label);
     return h("nav", { class: "bar", "aria-label": t("Main") },
-      h("button", { onclick: () => go("#/") }, t("Today")),
-      h("button", { onclick: () => go("#/new") }, t("+ Job")),
-      can("request:read") ? h("button", { id: "bar-requests", onclick: () => go("#/requests") }, t("Requests")) : null,
-      h("button", { onclick: () => go("#/money") }, t("Money")));
+      btn("today", "#/", t("Today")),
+      btn("my-jobs", "#/my-jobs", t("My Jobs")),
+      btn("new", "#/new", t("+ Job")),
+      can("request:read") ? btn("requests", "#/requests", t("Requests")) : null,
+      btn("money", "#/money", t("Money")));
   }
   function back() { return h("button", { class: "link back", id: "back", onclick: () => go("#/") }, t("‹ Back")); }
   function viewOffline() {
