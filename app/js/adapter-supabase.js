@@ -176,6 +176,18 @@
         p_name: name, p_services: services || [], p_towns: towns || [], p_terms_accepted: !!termsAccepted, p_terms_version: termsVersion || "2026-12-01"
       });
     }
+    currentTermsVersion(token) { return this._rpc(token, "hh_current_terms_version", {}); }
+    async signupOptions(token) {
+      const services = await this._rpc(token, "hh_allowed_services", {});
+      const towns = await this._rpc(token, "hh_allowed_towns", {});
+      return { services: services || [], towns: towns || [] };
+    }
+    async authUser(token) {
+      const s = await this._session(token);
+      const r = await this._http("/auth/v1/user", { headers: { apikey: this.key, Authorization: "Bearer " + s.a } });
+      if (!r.ok) return {};
+      try { return await r.json(); } catch (e) { return {}; }
+    }
     workspace(token, ws) { return this._rpc(token, "hh_workspace", { ws }); }
     listJobs(token, ws) { return this._rpc(token, "hh_list_jobs", { ws }); }
     getJob(token, id) { return this._rpc(token, "hh_get_job", { job: id }); }

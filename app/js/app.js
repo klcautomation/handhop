@@ -2009,6 +2009,89 @@
   window.HHAppAPI = { server, client, h, go, route: () => route(), toast, show, back, busy, inlineErr, shrink, settle, expectedVersion, t,
     statusLabel, wsId: () => wsId, ws: () => ws, me: () => me, can: (a, j) => can(a, j) };
 
+
+  const PENDING_SIGNUP_KEY = "hh-pending-signup";
+  const TERMS_VERSION_FALLBACK = "2026-12-01";
+  function readPendingSignup() {
+    try { return JSON.parse(kv.get(PENDING_SIGNUP_KEY) || "null"); } catch (e) { return null; }
+  }
+  function clearPendingSignup() { try { kv.set(PENDING_SIGNUP_KEY, ""); } catch (e) {} }
+  function asList(v) { return Array.isArray(v) ? v : []; }
+  async function viewCreateWorkspace() {
+    show(h("h1", { id: "create-ws-title" }, t("Create your workspace")), h("p", {}, "One moment\u2026"));
+    let services = [], towns = [], termsVersion = TERMS_VERSION_FALLBACK, meta = {}, pending = readPendingSignup();
+    try {
+      const opts = await client.call("signupOptions");
+      services = asList(opts && opts.services);
+      towns = asList(opts && opts.towns);
+      const tv = await client.call("currentTermsVersion");
+      if (tv) termsVersion = String(tv);
+      meta = await client.call("authUser") || {};
+    } catch (e) {}
+    const um = (meta && (meta.user_metadata || meta.raw_user_meta_data)) || {};
+    const crew0 = String((pending && pending.crew) || um.crew || "").slice(0, 80);
+    const svc0 = asList((pending && pending.services) || um.services);
+    const town0 = asList((pending && pending.towns) || um.towns);
+    const agreed = !!(pending && pending.terms) || um.terms === true;
+    const err = h("p", { class: "error", id: "create-ws-err", hidden: true });
+    const btn = h("button", { class: "primary block", type: "submit", id: "create-ws-save" }, t("Save and continue"));
+    function boxes(name, items, picked) {
+      return h("div", { class: "checks", id: "create-ws-" + name }, items.map((item) =>
+        h("label", {}, h("input", { type: "checkbox", name: name, value: item, checked: picked.indexOf(item) >= 0 }), " " + item)));
+    }
+    const form = h("form", { id: "create-ws-form" },
+      h("label", { for: "create-ws-crew" }, t("Crew or business name")),
+      h("input", { id: "create-ws-crew", name: "crew", type: "text", required: true, maxlength: "80", value: crew0, autocomplete: "organization" }),
+      h("p", {}, t("Services you offer")),
+      boxes("service", services, svc0),
+      h("p", {}, t("Towns you serve")),
+      boxes("town", towns, town0),
+      h("label", { class: "consent-card", for: "create-ws-terms" },
+        h("input", { id: "create-ws-terms", name: "terms", type: "checkbox", required: true, checked: agreed }),
+        h("span", {}, "I agree to the ",
+          h("a", { href: "https://handhop.klcautomation.net/terms/", target: "_blank", rel: "noopener" }, "Terms of Service"),
+          " and ",
+          h("a", { href: "https://handhop.klcautomation.net/privacy/", target: "_blank", rel: "noopener" }, "Privacy Policy"),
+          ". I am 18 or older and an independent business, not an employee of KLC Automation LLC.")),
+      err,
+      btn
+    );
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.hidden = true; err.textContent = "";
+      const crew = (form.crew.value || "").trim();
+      const pickedSvc = Array.prototype.map.call(form.querySelectorAll('input[name="service"]:checked'), (el) => el.value);
+      const pickedTown = Array.prototype.map.call(form.querySelectorAll('input[name="town"]:checked'), (el) => el.value);
+      if (!crew) { err.hidden = false; err.textContent = "Enter a crew or business name."; return; }
+      if (!pickedSvc.length) { err.hidden = false; err.textContent = "Pick at least one service."; return; }
+      if (!pickedTown.length) { err.hidden = false; err.textContent = "Pick at least one town."; return; }
+      if (!form.terms.checked) { err.hidden = false; err.textContent = "Please check the box to agree to the Terms of Service and Privacy Policy."; return; }
+      btn.disabled = true; btn.textContent = "Saving\u2026";
+      try {
+        await client.call("registerContractor", crew, pickedSvc, pickedTown, true, termsVersion);
+        clearPendingSignup();
+        me = await client.me();
+        ws = null; wsId = null;
+        return route();
+      } catch (ex) {
+        btn.disabled = false; btn.textContent = t("Save and continue");
+        if (ex && ex.code === "exists") {
+          me = await client.me().catch(() => me);
+          ws = null;
+          if (me && me.memberships && me.memberships.length) return route();
+        }
+        err.hidden = false;
+        err.textContent = (ex && ex.message) || "Couldn't set up your workspace. Try again.";
+      }
+    });
+    show(
+      h("h1", { id: "create-ws-title" }, t("Create your workspace")),
+      h("p", {}, "If a crew owner is adding you to their workspace, you can wait and sign out. If this is your crew, fill this in to continue."),
+      form,
+      h("p", {}, h("button", { class: "link", type: "button", onclick: () => signOut() }, t("Sign out")))
+    );
+  }
+
   // ---------- router ----------
   async function route() {
     try {
@@ -2018,7 +2101,7 @@
       if (!me) me = await client.me().catch((e) => { if (e && e.code === "network") return null; throw e; });
       if (!me) { stopIncomingAlerts(); return viewLogin(client.needsSignIn ? t("Please sign in again.") : ""); }
       if (me.mustSetPassword) return viewSetPassword("required");
-      if (!me.memberships.length) return show(h("h1", {}, t("No workspace yet")), h("p", {}, "Ask your owner to add you. If you just signed up, open the newest email link, or create your login at HandHop."), h("p", {}, h("a", { class: "primary block", href: "https://handhop.klcautomation.net/join/" }, "Create your login")), h("button", { class: "link", onclick: () => signOut() }, t("Sign out")));
+      if (!me.memberships.length) return await viewCreateWorkspace();
       const saved = kv.get("hh-ws:" + me.id);
       const pick = me.memberships.find((m) => m.workspaceId === saved) || me.memberships[0];
       if (!ws || ws.id !== pick.workspaceId) { wsId = pick.workspaceId; ws = await client.call("workspace", wsId); }

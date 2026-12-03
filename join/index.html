@@ -235,7 +235,13 @@
         if (!towns.length) return showErr("Pick at least one town.");
         if (!terms) return showErr("Please check the box to agree to the Terms of Service and Privacy Policy.");
         btn.disabled = true; btn.textContent = "Creating…";
-        fetch(URL + "/auth/v1/signup", {
+        try {
+          localStorage.setItem("hh-pending-signup", JSON.stringify({
+            crew: crew, services: services, towns: towns, terms: true, terms_version: TERMS_VERSION, next: next, at: Date.now()
+          }));
+        } catch (e) {}
+        var dest = "https://handhop.klcautomation.net/app/";
+        fetch(URL + "/auth/v1/signup?redirect_to=" + encodeURIComponent(dest), {
           method: "POST",
           headers: { apikey: KEY, "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -273,6 +279,7 @@
               throw new Error(msg);
             }
             var ws = y.j && y.j.workspaceId;
+            try { localStorage.removeItem("hh-pending-signup"); } catch (e) {}
             var dest = "/checkout/" + next + "/" + (ws ? ("?ws=" + encodeURIComponent(ws)) : "");
             location.assign(dest);
           });
