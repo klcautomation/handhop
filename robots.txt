@@ -3,5 +3,6 @@ Allow: /
 Disallow: /app/
 Disallow: /j/
 Disallow: /book/
+Disallow: /slot/
 
 Sitemap: https://handhop.klcautomation.net/sitemap.xml

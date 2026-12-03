@@ -1,0 +1,9 @@
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media (max-width:420px){.row2{grid-template-columns:1fr}}
+.slot-hero h1{font-size:1.45rem;line-height:1.25;margin:4px 0 6px}
+.slot-kicker{margin:0;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.slot-when{font-size:1.1rem;font-weight:700;margin:0 0 10px}
+.slot-facts{list-style:none;padding:0;margin:0 0 12px}
+.slot-facts li{padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.slot-claim-note{margin:0;padding:10px 12px;border-radius:10px;background:#fff7e6;color:#6b4a00;font-size:.92rem}
+#otherTimeBtn{margin-top:16px}

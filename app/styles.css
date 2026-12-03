@@ -1196,3 +1196,31 @@ body.hh-wide .hh2-bell-box { right: 12px; }
 .hh2-k-booking strong { color: var(--ok) !important; }
 .hh2-bell-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .hh2-bell-empty { color: var(--muted); padding: 16px 8px; text-align: center; }
+
+/* ===== Phase 3: Sell the Empty Hour + Neighbor Referrals ===== */
+.hh3-offscreen { position: fixed; left: -9999px; top: 0; opacity: 0; }
+.hh3-sell { background: var(--brand); color: #fff; border: 0; font-weight: 700; }
+.hh3-day-sell { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 12px 14px; border: 1.5px dashed var(--line); border-radius: 14px; }
+.hh3-form label { display: block; font-weight: 600; margin: 0 0 10px; min-width: 0; }
+.hh3-form input, .hh3-form select { display: block; width: 100%; margin-top: 4px; min-width: 0; }
+.hh3-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
+@media (max-width: 700px) { .hh3-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hh3-sub { margin: 22px 0 6px; font-size: 1.1rem; }
+.hh3-slot-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hh3-slot-meta { margin: 6px 0 10px; color: var(--muted, #5b6470); overflow-wrap: anywhere; }
+.hh3-badge { font-size: .8rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #eef2f6; color: #334; }
+.hh3-b-open { background: #e3f4e8; color: #17603a; }
+.hh3-b-claimed { background: #e5edfb; color: #1f4fa3; }
+.hh3-b-expired { background: #f1f1f1; color: #666; }
+.hh3-focus { box-shadow: 0 0 0 3px rgba(31, 111, 235, .25); }
+.hh3-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.hh3-actions > * { flex: 1 1 180px; min-height: 44px; text-align: center; }
+.hh3-actions a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.hh3-quiet { background: transparent; color: var(--muted, #5b6470); }
+.hh3-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-top: 12px; }
+.hh3-stat { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; }
+.hh3-stat strong { display: block; font-size: 1.35rem; }
+.hh3-stat span { font-size: .85rem; color: var(--muted, #5b6470); }
+.hh3-totals { margin: 12px 0 16px; }
+.hh3-rtable .hh2-tr { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto; }
+@media (max-width: 860px) { .hh3-rtable .hh2-tr { grid-template-columns: 1fr 1fr 1fr; } .hh3-rtable .hh2-tr > div:first-child, .hh3-rtable .hh2-tr > div:last-child { grid-column: 1 / -1; } }

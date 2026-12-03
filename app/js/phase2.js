@@ -143,7 +143,8 @@
       h("button", { type: "button", id: "cal-prev", "aria-label": L("Previous"), onclick: () => step(-1) }, "\u2039 " + L("Prev")),
       h("button", { type: "button", id: "cal-today", onclick: () => { P.anchor = todayStr(); saveCal(P); render(); } }, L("Today")),
       h("button", { type: "button", id: "cal-next", "aria-label": L("Next"), onclick: () => step(1) }, L("Next") + " \u203a"),
-      h("button", { type: "button", id: "cal-csv", class: "hh2-csv", onclick: () => exportCsv() }, L("Export CSV")));
+      h("button", { type: "button", id: "cal-csv", class: "hh2-csv", onclick: () => exportCsv() }, L("Export CSV")),
+      window.HHPhase3 ? window.HHPhase3.sellButton("", "cal-sell") : null);
     function step(n) {
       const a = parseDay(P.anchor);
       if (P.mode === "month") { a.setDate(1); a.setMonth(a.getMonth() + n); }
@@ -238,7 +239,9 @@
     }
     function dayView(r) {
       const js = filtered(r);
-      return h("div", { class: "hh2-dayview", id: "cal-day" }, js.length ? js.map((j) => row(j)) : h("p", { class: "empty", id: "cal-day-empty" }, L("No jobs on this day.")));
+      const sell = window.HHPhase3 && r.from >= todayStr() ? window.HHPhase3.sellButton(r.from, "cal-day-sell") : null;
+      return h("div", { class: "hh2-dayview", id: "cal-day" }, js.length ? js.map((j) => row(j)) : h("p", { class: "empty", id: "cal-day-empty" }, L("No jobs on this day.")),
+        sell ? h("div", { class: "hh3-day-sell" }, h("span", { class: "small muted" }, L("Gap in this day? Offer it to the neighbors.")), sell) : null);
     }
     function exportCsv() {
       const r = rangeOf(P); const list = filtered(r);
@@ -316,7 +319,7 @@
   function jobPanel(j) {
     const { h, inlineErr, toast, busy } = A();
     const root = h("div", { id: "hh-phase2", class: "hh2-panel" }, h("p", { class: "small muted", id: "hh2-loading" }, L("Loading job tools\u2026")));
-    let X = null, portalLive = false, timer = null;
+    let X = null, portalLive = false, timer = null, refCard = null;
     const err = inlineErr("hh2-err");
 
     async function load(first) {
@@ -327,7 +330,8 @@
       } catch (e) { root.replaceChildren(err); err.textContent = errMsg(e); }
     }
     function paint() {
-      root.replaceChildren(clockCard(), detailsCard(), checklistCard(), mediaCard(), X.emails ? emailCard() : null, err);
+      root.replaceChildren(clockCard(), detailsCard(), checklistCard(), mediaCard(), X.emails ? emailCard() : null,
+        window.HHPhase3 && (j.status === "done" || X.fieldStatus === "job_complete") ? (refCard = refCard || window.HHPhase3.referralCard(j)) : null, err);
       if (timer) clearInterval(timer);
       timer = setInterval(() => { if (!document.body.contains(root)) { clearInterval(timer); return; } const el = root.querySelector("#clock-elapsed"); if (el) el.textContent = elapsedTxt(); }, 30000);
     }

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#99331f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://qxyhgtzyvwzjdpreszvk.supabase.co; img-src 'self' data:; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Open time nearby</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="stylesheet" href="/book/booking.css">
+<link rel="stylesheet" href="/slot/slot.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand" id="crewName">&nbsp;</div>
+  </header>
+
+  <main id="slotMain" aria-live="polite">
+    <section class="card" id="loadingCard"><p>Loading this opening…</p></section>
+
+    <section class="card closed" id="invalidCard" hidden>
+      <h2>This link is not active</h2>
+      <p>It may have been closed by the crew. Please ask them for a fresh link.</p>
+    </section>
+
+    <section class="card closed" id="takenCard" hidden>
+      <h2 id="takenTitle">This opening has been claimed</h2>
+      <p id="takenBody">A neighbor booked it first. You can still ask for another time.</p>
+      <a class="btn block" id="otherTimeBtn" href="/" hidden>Request another time</a>
+    </section>
+
+    <div id="slotView" hidden>
+      <section class="card slot-hero">
+        <p class="slot-kicker" id="kicker">Open time nearby</p>
+        <h1 id="whereLine"></h1>
+        <p class="slot-when" id="whenLine"></p>
+        <ul class="slot-facts">
+          <li id="crewLine"></li>
+          <li id="scopeLine"></li>
+          <li id="priceLine" hidden></li>
+        </ul>
+        <p class="slot-claim-note" id="expiresLine"></p>
+      </section>
+
+      <form class="card" id="claimForm" novalidate>
+        <h2>Claim this opening</h2>
+        <div class="row2">
+          <div><label for="firstName">First name</label><input id="firstName" autocomplete="given-name" maxlength="40" required></div>
+          <div><label for="lastName">Last name</label><input id="lastName" autocomplete="family-name" maxlength="40"></div>
+        </div>
+        <label for="phone">Phone</label><input id="phone" type="tel" autocomplete="tel" maxlength="25" required>
+        <label for="email">Email</label><input id="email" type="email" autocomplete="email" maxlength="120" required>
+        <label for="address">Service address</label><input id="address" autocomplete="street-address" maxlength="160" required>
+        <label for="notes">What do you need done? (optional)</label><textarea id="notes" rows="3" maxlength="400"></textarea>
+        <div class="hp" aria-hidden="true"><label for="company">Company</label><input id="company" tabindex="-1" autocomplete="off"></div>
+        <label class="consent"><input type="checkbox" id="consent"> <span id="consentText">I agree to the Terms and Privacy Policy.</span></label>
+        <p class="err" id="formErr" role="alert"></p>
+        <button class="btn block" type="submit" id="claimBtn">Claim this opening</button>
+      </form>
+
+      <section class="card" id="doneCard" hidden>
+        <h2>You are booked</h2>
+        <p id="doneBody"></p>
+        <p>Your reference: <strong id="doneRef"></strong></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="legal">
+    <div id="footerLine">Booking software by HandHop, a product of KLC Automation LLC.</div>
+    <div><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></div>
+  </footer>
+</div>
+<script src="/app/config.js"></script>
+<script src="/slot/slot.js"></script>
+</body>
+</html>

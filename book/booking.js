@@ -85,6 +85,24 @@
     return q && /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(q) ? q : "";
   }
 
+  // Neighbor referral link (?ref=): only pre-picks the crew's service. Nothing about the first customer is ever loaded.
+  function refFromUrl() {
+    var r = new URLSearchParams(location.search).get("ref") || "";
+    return /^[A-Za-z0-9_-]{24,64}$/.test(r) ? r : "";
+  }
+  function applyReferral() {
+    var ref = refFromUrl(); if (!ref) return;
+    rpc("hh_public_referral", { p_ref: ref }).then(function (res) {
+      if (!res || res.ok !== true || res.slug !== state.slug) return;
+      state.ref = ref;
+      var pick = state.catalog.filter(function (s) { return s.service_id === res.serviceId; })[0];
+      if (pick && !state.service) { state.service = pick; state.slot = null; renderServices(); renderDays(); renderEstimate(); validate(); }
+      var n = $("refNotice");
+      n.textContent = "A neighbor shared this link. " + (pick ? "We picked the same service for you" : "Pick a service below") + (res.zip ? " for the " + res.zip + " area." : ".");
+      n.hidden = false;
+    }).catch(function () {});
+  }
+
   function hasFixedPrice(s) {
     return !!(s && s.pricing_model !== "quote_only" && typeof s.rate_cents === "number" && s.rate_cents > 0);
   }
@@ -252,6 +270,7 @@
       $("doneTitle").textContent = pending ? t("doneTitlePending") : t("doneTitleOk");
       $("doneBody").textContent = pending ? t("doneBodyPending")(c) : t("doneBodyOk")(c);
       $("bookingRef").textContent = res.booking_ref;
+      if (state.ref) { rpc("hh_public_attach_referral", { p_booking_ref: res.booking_ref, p_email: email, p_ref: state.ref }).catch(function () {}); }
       // Fire and forget: one confirmation email to the address just entered (server checks ref + email match).
       try {
         fetch(CFG.SUPABASE_URL + "/functions/v1/hh-send-lifecycle-email", { method: "POST", referrerPolicy: "no-referrer", credentials: "omit", keepalive: true,
@@ -298,6 +317,7 @@
       $("contractorName").textContent = state.contractor;
       $("app").hidden = false; $("closedCard").hidden = true;
       applyLang();
+      applyReferral();
     }).catch(closed);
   }
 

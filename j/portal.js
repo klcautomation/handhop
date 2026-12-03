@@ -36,7 +36,8 @@
 
   var ORDER = ["requested", "scheduled", "on_the_way", "in_progress", "completed"];
   var STRIPE_RE = /^https:\/\/(buy|checkout|invoice)\.stripe\.com\/[A-Za-z0-9\/_#?=&.%-]+$/;
-  var state = { lang: (navigator.language || "en").slice(0, 2) === "es" ? "es" : "en", data: null, token: "", photosFor: "" };
+  var state = { lang: (navigator.language || "en").slice(0, 2) === "es" ? "es" : "en", data: null, token: "", photosFor: "", neighbor: "", neighborFor: "" };
+  var NEIGHBOR_RE = /^https:\/\/handhop\.klcautomation\.net\/book\/\?c=[a-z0-9-]{3,40}&ref=[A-Za-z0-9_-]{24,64}$/;
   var $ = function (id) { return document.getElementById(id); };
   function t(k) { return T[state.lang][k]; }
   function money(c) { return "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }); }
@@ -113,6 +114,35 @@
     $("reviewBtn").hidden = !review; if (review) { $("reviewBtn").href = review; $("reviewBtn").textContent = t("review"); } else $("reviewBtn").removeAttribute("href");
     $("payNote").hidden = !pay; $("payNote").textContent = t("payNote")(c);
     $("actionsCard").hidden = !(pay || review);
+    var nb = d.status === "completed" && NEIGHBOR_RE.test(state.neighbor) ? state.neighbor : "";
+    $("neighborCard").hidden = !nb;
+    $("neighborShare").hidden = !(nb && navigator.share);
+  }
+
+  // Separate neighbor referral link (never the private /j/ link, never the review link). Completed jobs only.
+  function loadNeighbor() {
+    if (!state.data || state.data.status !== "completed" || state.neighborFor === state.token) return;
+    state.neighborFor = state.token;
+    fetch(SB_URL + "/rest/v1/rpc/hh_get_job_portal_referral", {
+      method: "POST", referrerPolicy: "no-referrer", credentials: "omit", cache: "no-store",
+      headers: { "Content-Type": "application/json", apikey: SB_KEY },
+      body: JSON.stringify({ p_token: state.token })
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
+      state.neighbor = res && res.ok === true && NEIGHBOR_RE.test(String(res.url || "")) ? res.url : "";
+      render();
+    }).catch(function () {});
+  }
+  function copyNeighbor() {
+    var u = state.neighbor, msg = $("neighborMsg");
+    if (!u) return;
+    var done = function (ok) { msg.textContent = ok ? "Link copied. Paste it in a text to your neighbor." : "Press and hold the button to share instead."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(function () { done(true); }, function () { done(false); });
+    else done(false);
+  }
+  function shareNeighbor() {
+    var u = state.neighbor; if (!u || !navigator.share) return;
+    var c = (state.data && state.data.contractor_name) || "this crew";
+    navigator.share({ title: "Book " + c, text: "I used " + c + " and they did great work. Book them here:", url: u }).catch(function () {});
   }
 
   function loadPhotos(force) {
@@ -160,14 +190,16 @@
       body: JSON.stringify({ p_token: state.token })
     }).then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
       if (!res || res.ok !== true) { if (!quiet || !state.data) { state.data = null; renderChrome(); show("invalid"); } return; }
-      state.data = res; render(); show("job"); loadPhotos(false);
+      state.data = res; render(); show("job"); loadPhotos(false); loadNeighbor();
     }).catch(function () { if (!state.data) { renderChrome(); show("invalid"); } })
       .then(function () { clearTimeout(timer); inflight = false; });
   }
 
   function start() {
     document.querySelectorAll("[data-lang]").forEach(function (b) { b.addEventListener("click", function () { state.lang = b.dataset.lang; render(); }); });
-    window.addEventListener("hashchange", function () { load(false); });
+    window.addEventListener("hashchange", function () { state.neighbor = ""; state.neighborFor = ""; load(false); });
+    $("neighborCopy").addEventListener("click", copyNeighbor);
+    $("neighborShare").addEventListener("click", shareNeighbor);
     renderChrome(); show("loading"); load(false);
     // Status refresh every 60s while the page is open (status only, never location).
     setInterval(function () { if (!document.hidden && state.token) load(true); }, 60000);

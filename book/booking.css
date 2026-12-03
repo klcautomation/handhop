@@ -61,3 +61,4 @@ footer.legal a{color:var(--muted)}
 .photo-grid img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .photo-grid figcaption{font-size:.8rem;color:var(--muted);text-align:center}
 .btn:focus-visible,.svc:focus-visible,.day:focus-visible,.slot:focus-visible{outline:3px solid rgba(153,51,31,.45);outline-offset:2px}
+[hidden]{display:none!important}

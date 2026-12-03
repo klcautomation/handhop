@@ -500,7 +500,8 @@
         h("span", { class: "q-label" }, t("Incoming requests")),
         pendingRequests ? h("span", { class: "badge", id: "requests-badge" }, String(pendingRequests)) : null) : null,
       (window.HHPhase1 && can("lead:decide")) ? window.HHPhase1.dashButton(icoWell("inbox", "q-well-sage")) : null,
-      window.HHPhase2 ? window.HHPhase2.dashButtons(icoWell) : null);
+      window.HHPhase2 ? window.HHPhase2.dashButtons(icoWell) : null,
+      window.HHPhase3 ? window.HHPhase3.dashButtons(icoWell) : null);
 
     const section = (id, title, list, empty, extra, unreadN) => h("section", { id },
       h("h2", {}, title, unreadN ? h("span", { class: "badge", id: id + "-unread" }, String(unreadN)) : null),
@@ -2143,6 +2144,10 @@
         if (r === "contacts") return await window.HHPhase2.viewContacts();
         if (r === "payouts" && can("money:all")) return await window.HHPhase2.viewPayouts();
         if (r === "messages" && can("lead:decide")) return await window.HHPhase2.viewMessages();
+      }
+      if (window.HHPhase3 && can("lead:decide")) {
+        if (r === "sell") return await window.HHPhase3.viewSell(a);
+        if (r === "referrals") return await window.HHPhase3.viewReferrals();
       }
       return viewNotFound();
     } catch (e) {
