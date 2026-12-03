@@ -497,7 +497,8 @@
       can("request:read") ? h("button", { id: "q-requests", class: pendingRequests ? "attn" : "", onclick: () => go("#/requests") },
         icoWell("inbox", "q-well-terra"),
         h("span", { class: "q-label" }, t("Incoming requests")),
-        pendingRequests ? h("span", { class: "badge", id: "requests-badge" }, String(pendingRequests)) : null) : null);
+        pendingRequests ? h("span", { class: "badge", id: "requests-badge" }, String(pendingRequests)) : null) : null,
+      (window.HHPhase1 && can("lead:decide")) ? window.HHPhase1.dashButton(icoWell("inbox", "q-well-sage")) : null);
 
     const section = (id, title, list, empty, extra, unreadN) => h("section", { id },
       h("h2", {}, title, unreadN ? h("span", { class: "badge", id: id + "-unread" }, String(unreadN)) : null),
@@ -828,6 +829,7 @@
     if (j.money) parts.push(moneySection(j, owner, err));
     if (can("job:photo", j)) parts.push(photoSection(j, err));
     else if (j.photos.length) parts.push(h("h2", {}, t("Photos")), h("p", { class: "small muted" }, j.photos.length + " photo(s)"));
+    if (window.HHPhase1 && can("lead:decide")) { try { parts.push(window.HHPhase1.jobPanel(j)); } catch (e) {} } // Phase 1: portal link + closeout (owner/admin)
     show(parts);
     loadThumbs(j);
   }
@@ -2003,6 +2005,10 @@
     pollIncomingRequests();
   }
 
+  // Phase 1 add-on surface (js/phase1.js). Same client, session, helpers and rules as the screens above.
+  window.HHAppAPI = { server, client, h, go, route: () => route(), toast, show, back, busy, inlineErr, shrink, settle, expectedVersion, t,
+    statusLabel, wsId: () => wsId, ws: () => ws, me: () => me, can: (a, j) => can(a, j) };
+
   // ---------- router ----------
   async function route() {
     try {
@@ -2040,6 +2046,7 @@
       if (r === "admin") return await viewAdmin();
       if (r === "open-slot") return await viewOpenSlots();
       if (r === "requests") return await viewIncomingRequests();
+      if (r === "bookings" && window.HHPhase1 && can("lead:decide")) return await window.HHPhase1.viewBookings();
       return viewNotFound();
     } catch (e) {
       if (e && e.code === "unauthenticated") { me = null; return viewLogin(t("Please sign in again.")); }

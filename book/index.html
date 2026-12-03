@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#99331f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://qxyhgtzyvwzjdpreszvk.supabase.co; img-src 'self' data: blob:; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Book a time</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="stylesheet" href="/book/booking.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand" id="contractorName">&nbsp;</div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="es" aria-pressed="false">ES</button>
+    </div>
+  </header>
+
+  <p class="notice" id="esNotice" hidden></p>
+
+  <section class="card closed" id="closedCard" hidden aria-live="polite">
+    <h2 id="closedTitle">Online booking is currently closed for this crew</h2>
+    <p id="closedBody">Please contact the crew directly to schedule.</p>
+  </section>
+
+  <main id="app" hidden>
+    <section class="card" aria-labelledby="h-svc">
+      <h2 id="h-svc" data-i18n="step1">1. Pick a service</h2>
+      <div class="services" id="services"></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-time">
+      <h2 id="h-time" data-i18n="step2">2. Pick a day and time</h2>
+      <div class="days" id="days" role="group"></div>
+      <div class="slots" id="slots" role="group"></div>
+      <p class="estimate-label" data-i18n="slotNote">Times shown are open start times. The crew confirms your arrival window.</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-est">
+      <h2 id="h-est" data-i18n="step3">3. Your estimate</h2>
+      <div class="estimate" id="estimate">-</div>
+      <div class="estimate-label" id="estimateLabel"></div>
+      <p class="disclose" data-i18n="reviewNote">Jobs estimated at $600 or more, and jobs priced by quote, are reviewed by the crew before they are confirmed.</p>
+    </section>
+
+    <form class="card" id="bookForm" novalidate aria-labelledby="h-you">
+      <h2 id="h-you" data-i18n="step4">4. Your details</h2>
+      <div class="row">
+        <div><label for="firstName" data-i18n="firstName">First name</label><input id="firstName" name="firstName" maxlength="40" autocomplete="given-name" required></div>
+        <div><label for="lastName" data-i18n="lastName">Last name</label><input id="lastName" name="lastName" maxlength="40" autocomplete="family-name"></div>
+      </div>
+      <div class="row">
+        <div><label for="email" data-i18n="email">Email</label><input id="email" name="email" type="email" maxlength="254" autocomplete="email" required></div>
+        <div><label for="phone" data-i18n="phone">Phone (optional)</label><input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel"></div>
+      </div>
+      <label for="address" data-i18n="address">Service address</label>
+      <input id="address" name="address" maxlength="160" autocomplete="street-address" required>
+      <label for="notes" data-i18n="notes">Anything the crew should know? (optional)</label>
+      <textarea id="notes" name="notes" maxlength="500"></textarea>
+
+      <div class="hp" aria-hidden="true"><label for="company">Company</label><input id="company" name="company" tabindex="-1" autocomplete="off"></div>
+      <div id="captchaMount"></div>
+
+      <div class="consent">
+        <input type="checkbox" id="consent" required>
+        <label for="consent" class="consent-label" id="consentText"></label>
+      </div>
+      <p class="err" id="formErr" role="alert"></p>
+      <button class="btn block" id="submitBtn" type="submit" disabled data-i18n="submit">Request this time</button>
+    </form>
+
+    <section class="card" id="doneCard" hidden aria-live="polite">
+      <h2 class="ok" id="doneTitle"></h2>
+      <p data-i18n="yourRef">Your booking reference</p>
+      <p class="ref" id="bookingRef"></p>
+      <p id="doneBody"></p>
+      <button class="btn secondary" type="button" id="icsBtn" data-i18n="addCal">Add to my calendar</button>
+    </section>
+  </main>
+
+  <footer class="legal">
+    <div id="footerLine"></div>
+    <div><a href="/privacy/" data-i18n="privacy">Privacy</a> · <a href="/terms/" data-i18n="terms">Terms</a></div>
+  </footer>
+</div>
+<script src="/app/config.js"></script>
+<script src="/book/booking.js"></script>
+</body>
+</html>

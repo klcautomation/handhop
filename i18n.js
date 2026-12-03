@@ -330,6 +330,7 @@
     "Terms of Service": "Términos de servicio",
     "Privacy Policy": "Política de privacidad",
     "Last updated December 1, 2026": "Última actualización: 1 de diciembre de 2026",
+    "Last updated December 2, 2026": "Última actualización: 2 de diciembre de 2026",
     "HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.": "HandHop de KLC Automation LLC es solo una plataforma neutral de conexión. Los proveedores de servicios son negocios independientes y son los únicos responsables de sus propias licencias, seguro y trabajo.",
     "Hauling & Junk Removal": "Acarreo y retiro de basura",
     "Local Moving & Delivery": "Mudanzas locales y entregas",

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#99331f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://qxyhgtzyvwzjdpreszvk.supabase.co; img-src 'self' data: blob: https://qxyhgtzyvwzjdpreszvk.supabase.co; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Your job</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="stylesheet" href="/book/booking.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand" id="contractorName">&nbsp;</div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="es" aria-pressed="false">ES</button>
+    </div>
+  </header>
+
+  <main id="portal" aria-live="polite">
+    <section class="card" id="loadingCard"><p id="loadingText">Loading your job…</p></section>
+
+    <section class="card closed" id="invalidCard" hidden>
+      <h2 id="invalidTitle">This link is not active</h2>
+      <p id="invalidBody">It may have expired or been turned off. Please contact your crew for a fresh link.</p>
+    </section>
+
+    <div id="jobView" hidden>
+      <section class="card">
+        <h2 id="hello"></h2>
+        <p id="serviceLine"></p>
+        <ol class="timeline" id="timeline"></ol>
+        <p class="status-note" id="statusNote" hidden></p>
+      </section>
+      <section class="card">
+        <h2 id="arrivalTitle">Arrival window</h2>
+        <p id="arrivalText"></p>
+        <p class="estimate-label" id="arrivalNote">The crew sends updates by status. Live location is never shared.</p>
+      </section>
+      <section class="card">
+        <h2 id="estimateTitle">Estimate</h2>
+        <div class="estimate" id="estimateAmt">-</div>
+        <div class="estimate-label" id="estimateLabel"></div>
+      </section>
+      <section class="card" id="photosCard" hidden>
+        <h2 id="photosTitle">Before and after</h2>
+        <div class="photo-grid" id="photoThumbs"></div>
+        <p class="estimate-label" id="photosNote"></p>
+      </section>
+      <section class="card" id="actionsCard" hidden>
+        <a class="btn block" id="payBtn" hidden target="_blank" rel="noopener noreferrer">Pay securely</a>
+        <a class="btn secondary block" id="reviewBtn" hidden target="_blank" rel="noopener noreferrer">Leave a review</a>
+        <p class="estimate-label" id="payNote" hidden></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="legal">
+    <div id="footerLine">Booking software by HandHop, a product of KLC Automation LLC.</div>
+    <div><a href="/privacy/" id="privacyLink">Privacy</a> · <a href="/terms/" id="termsLink">Terms</a></div>
+  </footer>
+</div>
+<script src="/app/config.js"></script>
+<script src="/j/portal.js"></script>
+</body>
+</html>

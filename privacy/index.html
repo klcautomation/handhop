@@ -50,7 +50,7 @@
     <div class="page-body">
       <aside class="legal-lang-note" data-i18n-show="es" data-i18n="This official legal page stays in English. You can use the rest of HandHop in Spanish with the EN | ES control." hidden></aside>
       <h1 data-i18n="Privacy Policy">Privacy Policy</h1>
-      <p class="updated" data-i18n="Last updated December 1, 2026">Last updated December 1, 2026</p>
+      <p class="updated" data-i18n="Last updated December 2, 2026">Last updated December 2, 2026</p>
       <aside class="quick-summary" aria-label="Quick summary">
         <h2>Quick summary</h2>
         <ul>
@@ -62,18 +62,20 @@
       </aside>
 
       <div class="legal-doc">
-      <p>HandHop is a local job board run by KLC Automation LLC of Charlestown, Indiana. This page explains what we collect when you use HandHop, why, who sees it, and how to opt out. It works together with our <a href="/terms/">Terms of Service</a>.</p>
+      <p>HandHop is a local job board and booking software for contractors, made and run by KLC Automation LLC, 1946 Fisher Ln, Jeffersonville, IN 47130. This page explains what we collect when you use HandHop, why, who sees it, and how to opt out. It works together with our <a href="/terms/">Terms of Service</a>.</p>
 
       <h2>1. What we collect</h2>
       <ul>
         <li><strong>Post a Job requests:</strong> your name, email, phone (optional), street address (optional, kept private), town or ZIP, the type of job (including hauling, junk removal, moving, and delivery), timing, budget note, and your description, such as what items need to be hauled and where. These are stored in our HandHop database (run on Supabase) so we can review the request and show you its status.</li>
-        <li><strong>Pick a Pro requests:</strong> your name, phone or email, town or ZIP, the service you need, and your job description. These go to our Google Form, and a copy is saved as a lead in our HandHop database (run on Supabase).</li>
+        <li><strong>Pick a Pro requests:</strong> your name, phone or email, town or ZIP, the service you need, and your job description. These go to our online form provider, and a copy is saved as a lead in our HandHop database (run on Supabase).</li>
         <li><strong>Pick Up Jobs messages:</strong> your name or crew name, phone or email, town or ZIP, and your trade. These are emailed to us through FormSubmit.</li>
         <li><strong>Contractor login:</strong> when you create a login, we store your email, your password (stored as a secure hash, so we can’t see it), your crew or business name, the services and towns you pick, and that you agreed to the Terms. If you use the crew app, we also store the jobs, leads and other records you keep there.</li>
         <li><strong>Contractor subscription:</strong> Stripe collects your name, email, phone and card at checkout to run your subscription, and links it to your HandHop workspace. We see your name, contact details and billing status. We never see your full card number.</li>
         <li><strong>Your agreement:</strong> when you send a job request or sign up as a contractor, we record the date, time, and version of the Terms you accepted.</li>
         <li><strong>Email:</strong> anything you send to <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a>.</li>
         <li><strong>Open-slot Call and Text tap counts:</strong> When someone taps "Call" or "Text" on an open crew slot, we record a simple count of that tap so crews can see how often a slot is used. We do not log your name, phone number, IP address, or any other personal information with that count.</li>
+        <li><strong>Online booking requests:</strong> when you request a time on a contractor’s HandHop booking page, we collect your first and last name, email, optional phone, service address, the service and time you picked, any notes, the language you used (English or Spanish), and the version and time of the terms you accepted. To stop abuse, we keep a one-way hashed version of your network address for rate limits. We never store the raw address with your booking.</li>
+        <li><strong>Job status link visits:</strong> when you open a private job status link, we check the link and show your job. We do not record who you are from a visit.</li>
         <li><strong>Job-request photos:</strong> If you attach a photo to a job request, we store it privately in our HandHop database (Supabase). It is never published on the public board and is visible only to the single crew that claims your job (and to KLC staff only if needed to review a report or fix a technical issue).</li>
       </ul>
 
@@ -85,34 +87,64 @@
       <h2>3. Texts, calls, and emails</h2>
       <p>If you give us a phone number or email, we and the crews who receive your request may contact you by email, phone call, or text message about your request, your login, and job matching. Texts are limited to job and account updates. Message and data rates may apply. To stop texts, reply STOP to any text or email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a>. To stop emails, use the unsubscribe link in the email or email us. We will honor your request promptly.</p>
 
-      <h2>4. Who helps us run HandHop</h2>
+      <h2>4. Who controls booking information</h2>
+      <p>When you book a contractor through HandHop, that contractor decides how to use your booking details to do the job, and KLC handles that information on the contractor’s behalf to run the software. KLC also keeps a small amount of information for its own purposes, such as account, billing, security, and abuse-prevention records.</p>
+
+      <h2>5. Online booking pages</h2>
+      <p>Contractors can turn on a HandHop booking page at <code>handhop.klcautomation.net/book/</code>. Each page names the contractor as the service provider. Prices shown are estimates and the contractor sets the final price. Requests with an estimate of $600 or more, or priced by quote, are reviewed by the contractor before they are confirmed. We share your request only with the contractor you booked.</p>
+
+      <h2>6. Job photos</h2>
+      <ul>
+        <li><strong>You keep ownership.</strong> You own the photos you upload. Contractors own the photos they take of their own work.</li>
+        <li><strong>Limited use.</strong> Photos are used only to quote, perform, document, and support that job.</li>
+        <li><strong>Marketing only with separate permission.</strong> Neither the contractor nor KLC may use your photos in ads, social posts, or portfolios unless you give separate, clear permission, which you may withdraw at any time.</li>
+        <li><strong>Location data removed.</strong> Photos added in the HandHop crew app are re-saved on the device before upload, which removes location and camera data. Photos are stored privately. On a job status link they are shown only through links that expire within minutes.</li>
+        <li><strong>Takedown and abuse.</strong> To ask that a photo be removed, or to report an inappropriate photo, email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a> with your job or booking reference. We act on valid requests promptly.</li>
+      </ul>
+
+      <h2>7. Job status links</h2>
+      <p>Your contractor may give you a private link to follow your job. The page shows only your first name, the service, the estimate, your arrival window, the job status, photos of the work, and buttons to pay the contractor or leave a review. It never shows your street address, phone, email, or anyone’s live location. Links expire, the contractor can turn them off at any time, and the secret part of the link stays in your browser so it is not sent to web servers or shared through referrer headers. Anyone you forward the link to can see that page, so please keep it private.</p>
+
+      <h2>8. Payments to contractors</h2>
+      <p>When you pay a contractor through a HandHop page, you pay the contractor directly through the contractor’s own Stripe account. KLC never sees your full card number and never receives or holds your payment.</p>
+
+      <h2>9. Records imported from a contractor’s previous software</h2>
+      <p>A contractor may import their own customer and job records from scheduling software they used before HandHop. KLC handles those records only on the contractor’s instructions and only to run HandHop for that contractor. Imported contacts are not added to any marketing list. The contractor is responsible for having the right to import them.</p>
+
+      <h2>10. Security</h2>
+      <p>We use access controls that keep each contractor’s records separate, encrypted connections, hashed link tokens, and encrypted backups. No system is perfectly secure. If we learn of a breach affecting you, we will notify you as the law requires.</p>
+
+      <h2>11. Who helps us run HandHop</h2>
       <ul>
         <li><strong>FormSubmit</strong> (formsubmit.co) delivers the Pick Up Jobs form to our inbox.</li>
-        <li><strong>Google Forms</strong> collects the Post a Job and Pick a Pro forms.</li>
-        <li><strong>Supabase</strong> hosts our HandHop database: contractor logins and workspaces, crew app data, and copies of Pick a Pro requests.</li>
-        <li><strong>Stripe</strong> processes contractor payments and subscriptions.</li>
+        <li><strong>An online form provider</strong> collects the Post a Job and Pick a Pro forms.</li>
+        <li><strong>Supabase</strong> hosts our HandHop database and private photo storage: contractor logins and workspaces, crew app data, online booking requests, job status links, and copies of Pick a Pro requests.</li>
+        <li><strong>Stripe</strong> processes contractor subscriptions. When a customer pays a contractor, Stripe processes that payment through the contractor’s own Stripe account.</li>
         <li><strong>GitHub Pages</strong> hosts this website. Like most hosts, it may log basic technical details such as your IP address when you visit.</li>
       </ul>
       <p>We may also share information when the law requires it, to protect people or property, or if KLC is sold or reorganized. Each of these services handles your information under its own privacy policy.</p>
 
-      <h2>5. On your device</h2>
+      <h2>12. On your device</h2>
       <p>HandHop can work as an app on your phone. To do that, your browser saves a copy of the site so it loads quickly and works offline. When you send a form, your browser also keeps a copy of it on your device. If you sign in to the crew app, your browser keeps you signed in and saves some app data on your device. These copies stay on your device. You can clear it at any time by clearing this site’s data in your browser. We don’t use advertising or tracking cookies.</p>
 
-      <h2>6. How long we keep it</h2>
+      <h2>13. How long we keep it</h2>
       <p>We keep requests and messages for as long as we need them to run the board and follow up, and billing records as long as the law requires. Ask us and we’ll delete your details, unless we have to keep them for billing or legal reasons.</p>
 
-      <h2>7. Your choices</h2>
+      <h2>14. Your choices</h2>
       <p>Email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a> to see, correct or delete the information we have about you, to take a job off the board, or to opt out of texts, calls, or emails. You can also reply STOP to any text. We will respond as soon as we can.</p>
 
-      <h2>8. Children</h2>
+      <h2>15. Children</h2>
       <p>HandHop is for adults. We don’t knowingly collect information from anyone under 18.</p>
 
-      <h2>9. Changes</h2>
+      <h2>16. Language</h2>
+      <p>HandHop screens may be offered in Spanish for convenience. This policy stays in English, and if any translation differs, the English version controls.</p>
+
+      <h2>17. Changes</h2>
       <p>If we change this policy, we’ll update this page and the date at the top.</p>
 
       <h2>Contact</h2>
       <p>HandHop is run by KLC Automation LLC.</p>
-      <address>KLC Automation LLC<br>Charlestown, Indiana<br><a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></address>
+      <address>KLC Automation LLC<br>1946 Fisher Ln<br>Jeffersonville, IN 47130<br><a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></address>
       </div>
     </div>
   </main>

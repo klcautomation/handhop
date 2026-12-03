@@ -1,4 +1,4 @@
-const CACHE = "handhop-shell-v46";
+const CACHE = "handhop-shell-v47";
 const SHELL = [
   "./",
   "./index.html",
@@ -36,6 +36,9 @@ const SLOTS = "./open-slots.json";
 const SLOTS_PATH = new URL(SLOTS, self.location).pathname;
 // The HandHop Crew app under ./app/ has its own service worker and caches; this one never touches it.
 const APP_PATH = new URL("./app/", self.location).pathname;
+// Booking pages and private job status links always go to the network and are never cached.
+const BOOK_PATH = new URL("./book/", self.location).pathname;
+const PORTAL_PATH = new URL("./j/", self.location).pathname;
 
 self.addEventListener("install", (event) => {
   // Bypass the HTTP cache so a new cache version always starts from fresh files.
@@ -91,6 +94,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith(APP_PATH)) return;
+  if (url.pathname.startsWith(BOOK_PATH) || url.pathname.startsWith(PORTAL_PATH)) return;
 
   if (url.pathname === JOBS_PATH || url.pathname === SLOTS_PATH) {
     // Network-first for jobs.json and open-slots.json so updates show up;
