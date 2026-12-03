@@ -27,7 +27,8 @@
       photosNote: "Location data is removed from photos on your device before upload. You keep ownership of your photos.",
       submit: "Request this time", yourRef: "Your booking reference", addCal: "Add to my calendar", privacy: "Privacy", terms: "Terms",
       estimateLabel: function (c) { return "Estimate. Final price set by " + c + "."; },
-      quoteOnly: "Price by quote", perHourPerson: "per hour per person", perHour: "per hour", flat: "flat", minHours: "min hours",
+      quoteLabel: function (c) { return "Custom quote provided by " + c + "."; },
+      quoteOnly: "Custom Quote", perHourPerson: "per hour per person", perHour: "per hour", flat: "flat", minHours: "min hours",
       consent: function (c) { return "I agree to the Terms and Privacy Policy. I understand " + c + " provides the service and HandHop is booking software only."; },
       footer: function (c) { return "Services provided by " + c + ". Booking software by HandHop, a product of KLC Automation LLC."; },
       doneTitleOk: "Request received", doneTitlePending: "Request received, pending review",
@@ -51,7 +52,8 @@
       photosNote: "Los datos de ubicación se eliminan de las fotos en su dispositivo antes de subirlas. Usted sigue siendo dueño de sus fotos.",
       submit: "Solicitar esta hora", yourRef: "Su número de reserva", addCal: "Agregar a mi calendario", privacy: "Privacidad", terms: "Términos",
       estimateLabel: function (c) { return "Estimado. El precio final lo fija " + c + "."; },
-      quoteOnly: "Precio por cotización", perHourPerson: "por hora por persona", perHour: "por hora", flat: "precio fijo", minHours: "horas mín.",
+      quoteLabel: function (c) { return "Cotización personalizada proporcionada por " + c + "."; },
+      quoteOnly: "Cotización personalizada", perHourPerson: "por hora por persona", perHour: "por hora", flat: "precio fijo", minHours: "horas mín.",
       consent: function (c) { return "Acepto los Términos y la Política de Privacidad. Entiendo que " + c + " presta el servicio y HandHop es solo un software de reservas. La versión en inglés es la que rige."; },
       footer: function (c) { return "Servicios prestados por " + c + ". Software de reservas por HandHop, un producto de KLC Automation LLC."; },
       doneTitleOk: "Solicitud recibida", doneTitlePending: "Solicitud recibida, en revisión",
@@ -83,8 +85,11 @@
     return q && /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(q) ? q : "";
   }
 
+  function hasFixedPrice(s) {
+    return !!(s && s.pricing_model !== "quote_only" && typeof s.rate_cents === "number" && s.rate_cents > 0);
+  }
   function estimateCents(s) {
-    if (!s || s.pricing_model === "quote_only" || s.rate_cents == null) return null;
+    if (!hasFixedPrice(s)) return null;
     var hours = Math.max(Number(s.min_hours || 0), s.duration_minutes / 60);
     if (s.pricing_model === "hourly_per_person") return Math.round(s.rate_cents * hours * s.crew_size);
     if (s.pricing_model === "hourly") return Math.round(s.rate_cents * hours);
@@ -111,7 +116,7 @@
       var b = el("button", "svc"); b.type = "button"; b.setAttribute("aria-pressed", String(state.service === s));
       var left = el("div"); left.appendChild(el("strong", null, state.lang === "es" && s.service_name_es ? s.service_name_es : s.service_name));
       left.appendChild(el("small", null, state.lang === "es" && s.service_description_es ? s.service_description_es : s.service_description));
-      var price = s.pricing_model === "quote_only" ? t("quoteOnly")
+      var price = !hasFixedPrice(s) ? t("quoteOnly")
         : money(s.rate_cents) + " " + (s.pricing_model === "hourly_per_person" ? t("perHourPerson") : s.pricing_model === "hourly" ? t("perHour") : t("flat"))
           + (s.min_hours ? " · " + s.min_hours + " " + t("minHours") : "");
       b.appendChild(left); b.appendChild(el("small", null, price));
@@ -189,7 +194,7 @@
     var s = state.service, c = state.contractor || "the contractor";
     var est = estimateCents(s);
     $("estimate").textContent = !s ? "-" : est == null ? t("quoteOnly") : money(est);
-    $("estimateLabel").textContent = t("estimateLabel")(c);
+    $("estimateLabel").textContent = (!s || est == null) ? t("quoteLabel")(c) : t("estimateLabel")(c);
   }
 
   function validate() {
@@ -241,7 +246,7 @@
         err.textContent = code === "SLOT_TAKEN" ? t("errTaken") : code === "RATE_LIMITED" ? t("errRate") : code === "BOOKING_UNAVAILABLE" ? t("errUnavailable") : t("errGeneric");
         validate(); return;
       }
-      state.lastBooking = { ref: res.booking_ref, start: state.slot, minutes: state.service.duration_minutes, service: state.service.service_name };
+      state.lastBooking = { ref: res.booking_ref, start: state.slot, minutes: state.service.duration_minutes, service: state.service.service_name, quote: !hasFixedPrice(state.service) };
       var c = state.contractor || "the contractor", pending = res.status === "pending_review";
       $("bookForm").hidden = true; $("doneCard").hidden = false;
       $("doneTitle").textContent = pending ? t("doneTitlePending") : t("doneTitleOk");
@@ -258,7 +263,7 @@
     var esc = function (s) { return String(s).replace(/([,;\\])/g, "\\$1"); };
     var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HandHop//Booking//EN", "BEGIN:VEVENT",
       "UID:" + b.ref + "@handhop", "DTSTAMP:" + icsDate(new Date()), "DTSTART:" + icsDate(b.start), "DTEND:" + icsDate(end),
-      "SUMMARY:" + esc(t("calTitle")(b.service, c)), "DESCRIPTION:" + esc("Ref " + b.ref + ". Requested time. " + c + " confirms the arrival window."),
+      "SUMMARY:" + esc(t("calTitle")(b.service, c)), "DESCRIPTION:" + esc("Ref " + b.ref + ". Requested time. " + (b.quote ? "Custom quote provided by " + c + ". " : "") + c + " confirms the arrival window."),
       "END:VEVENT", "END:VCALENDAR"].join("\r\n");
     var a = el("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = b.ref + ".ics";
     document.body.appendChild(a); a.click(); a.remove();
