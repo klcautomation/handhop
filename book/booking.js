@@ -274,7 +274,7 @@
   function init() {
     state.slug = slugFromUrl();
     var navLang = (navigator.language || "en").slice(0, 2);
-    state.lang = navLang === "es" ? "es" : "en";
+    state.lang = "en"; // English only until the Spanish text has a human review
     document.querySelectorAll("[data-lang]").forEach(function (b) { b.addEventListener("click", function () { state.lang = b.dataset.lang; if (closedMode) closed(); else applyLang(); }); });
     $("consent").addEventListener("change", validate);
     $("bookForm").addEventListener("submit", submit);
