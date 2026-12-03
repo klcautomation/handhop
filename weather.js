@@ -1,4 +1,4 @@
-/* HandHop Phase 4 — $0 National Weather Service helper for Louisville / SoIN.
+/* HandHop Phase 4 - $0 National Weather Service helper for Louisville / SoIN.
    Keep this file identical to app/js/weather.js. No API keys, no PII. */
 (function (root) {
   "use strict";
@@ -12,10 +12,10 @@
   var HORIZON_MS = 36 * 60 * 60 * 1000;
 
   var COPY = {
-    rain: "Rain in the Louisville forecast — need gutters cleared or storm prep done before it hits?",
-    freeze: "Freezing temps hitting Louisville & SoIN — need driveway salt, snow clearing, or pipes/heat checked?",
-    heat: "High heat this week — need AC checked or yard work knocked out early?",
-    clear: "Clear weather ahead — local crews have open afternoon slots nearby."
+    rain: "Rain in the Louisville forecast. Need gutters cleared or storm prep done before it hits?",
+    freeze: "Freezing temps hitting Louisville & SoIN. Need driveway salt, snow clearing, or pipes/heat checked?",
+    heat: "High heat this week. Need AC checked or yard work knocked out early?",
+    clear: "Clear weather ahead. Local crews have open afternoon slots nearby."
   };
 
   var CHIPS = {
@@ -41,7 +41,7 @@
       id: "rain",
       button: "Rain-day indoor slot",
       window: "Open mid-morning (indoor work)",
-      note: "Rain in the forecast — in the area for indoor handyman work. Already nearby · no trip charge."
+      note: "Rain in the forecast. In the area for indoor handyman work. Already nearby · no trip charge."
     },
     storm: {
       id: "storm",
@@ -53,13 +53,13 @@
       id: "freeze",
       button: "Freeze-prep / snow-clearing slot",
       window: "Open early morning",
-      note: "Freeze in the forecast — in the area for snow & ice clearing or a heat / pipe check. Already nearby · no trip charge."
+      note: "Freeze in the forecast. In the area for snow & ice clearing or a heat / pipe check. Already nearby · no trip charge."
     },
     heat: {
       id: "heat",
       button: "Early-morning open slot",
       window: "Open early morning, before the heat",
-      note: "High heat this week — in the area for early-morning yard work or an AC / cooling check. Already nearby · no trip charge."
+      note: "High heat this week. In the area for early-morning yard work or an AC / cooling check. Already nearby · no trip charge."
     }
   };
 

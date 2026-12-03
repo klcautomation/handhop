@@ -209,9 +209,9 @@
 
   function receiptMessage(status) {
     if (status === "pending_review" || status === "approved") {
-      return t("Request received — waiting on 1 local crew to claim");
+      return t("Request received: waiting on 1 local crew to claim");
     }
-    if (status === "claimed") return t("Claimed by a local crew — expect a message shortly");
+    if (status === "claimed") return t("Claimed by a local crew. Expect a message shortly");
     if (status === "completed") return t("Job completed");
     if (status === "closed") return t("This request is closed.");
     return t("Request received.");

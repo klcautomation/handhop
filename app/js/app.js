@@ -298,7 +298,7 @@
       h("h1", { id: "login-title" }, t("Log In")),
       h("p", { class: "muted" }, t("Sign in to see your jobs, schedule and pay.")),
       tabs, form,
-      h("p", { class: "small muted auth-alt" }, t("New here? Create your login at HandHop."), " ",
+      h("p", { class: "small muted auth-alt" }, t("First time here? Create your login at HandHop."), " ",
         h("a", { href: "https://handhop.klcautomation.net/join/" }, t("Create your login"))),
       h("p", { class: "small muted", id: "login-legal" }, t("By signing in or creating a login you agree to our") + " ", legalLinks(), "."),
       B && B.banner ? h("p", { class: "test-banner" }, B.banner) : null));
@@ -478,7 +478,7 @@
         ws.billing && ws.billing.founder ? h("span", { class: "pill founder", id: "founder-pill" }, t("Founder · no subscription fee")) : null),
       h("div", { class: "top-actions" },
         window.HHPhase2 ? window.HHPhase2.bellButton() : null,
-        me.memberships.length > 1 ? h("button", { class: "link", id: "switch-ws", onclick: () => go("#/ws") }, t("Switch")) : null,
+        me.memberships.length > 1 && !window.HHOwner ? h("button", { class: "link", id: "switch-ws", onclick: () => go("#/ws") }, t("Switch")) : null,
         h("button", { class: "link", id: "signout", onclick: () => signOut() }, t("Sign out"))));
 
     const avail = h("button", { id: "avail", class: "avail " + (myStatus.available ? "on" : "off"), "aria-pressed": String(!!myStatus.available),
@@ -501,7 +501,13 @@
         pendingRequests ? h("span", { class: "badge", id: "requests-badge" }, String(pendingRequests)) : null) : null,
       (window.HHPhase1 && can("lead:decide")) ? window.HHPhase1.dashButton(icoWell("inbox", "q-well-sage")) : null,
       window.HHPhase2 ? window.HHPhase2.dashButtons(icoWell) : null,
-      window.HHPhase3 ? window.HHPhase3.dashButtons(icoWell) : null);
+      window.HHPhase3 ? window.HHPhase3.dashButtons(icoWell) : null,
+      window.HHOwner ? window.HHOwner.dashButtons(icoWell) : null);
+    // Daily drivers first so they sit above the fold on a phone; everything else keeps its place after them.
+    const TILE_ORDER = ["q-new", "q-map", "q-calendar", "q-sell", "q-list", "q-leads", "q-bookings", "q-requests", "q-contacts", "q-messages",
+      "q-referrals", "q-payouts", "q-alerts", "q-near", "q-open-slot", "q-exp", "q-settings"];
+    const tileRank = (el) => { const i = TILE_ORDER.indexOf(el.id); return i < 0 ? 50 : i; };
+    Array.from(quick.children).map((el, i) => ({ el, i })).sort((a, b) => (tileRank(a.el) - tileRank(b.el)) || (a.i - b.i)).forEach((x) => quick.appendChild(x.el));
 
     const section = (id, title, list, empty, extra, unreadN) => h("section", { id },
       h("h2", {}, title, unreadN ? h("span", { class: "badge", id: id + "-unread" }, String(unreadN)) : null),
@@ -535,8 +541,8 @@
       leads.slice(0, 3).map(leadCard), leads.length > 3 ? h("button", { class: "link", onclick: () => go("#/leads") }, t("See all {n} leads", { n: leads.length })) : null) : null;
     const todayTitle = t("Today") + " · " + fmtDay(day);
     const upcomingTitle = t("Upcoming");
-    const command = h("section", { class: "crew-command", id: "crew-command" }, header, avail);
-    show(command, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(), quick, leadBox,
+    const command = h("section", { class: "crew-command", id: "crew-command" }, header, window.HHOwner ? window.HHOwner.switcher() : null, avail);
+    show(command, window.HHOwner ? window.HHOwner.ownerStrip() : null, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(), quick, leadBox,
       section("today", todayTitle, todays, t("No jobs today."), pendingNew, todayUnread),
       section("upcoming", upcomingTitle, upcoming, t("Nothing scheduled yet."), null, upcomingUnread), team, pay, earn, admin, bottomBar());
   }
@@ -2015,7 +2021,9 @@
   window.HHAppAPI = { server, client, h, go, route: () => route(), toast, show, back, busy, inlineErr, shrink, settle, expectedVersion, t,
     statusLabel, wsId: () => wsId, ws: () => ws, me: () => me, can: (a, j) => can(a, j),
     // Phase 2 add-on surface (js/phase2.js)
-    syncBar, bottomBar, viewSwitch, nameOf, fmtTime, guard, viewOffline, chip, svgIcon };
+    syncBar, bottomBar, viewSwitch, nameOf, fmtTime, guard, viewOffline, chip, svgIcon,
+    // Mode switcher (js/owner.js): only workspaces this login is a member of; the server re-checks membership on every call.
+    switchWs: (id) => { if (!me || !me.memberships.some((m) => m.workspaceId === id)) return; kv.set("hh-ws:" + me.id, id); ws = null; go("#/"); } };
 
 
   const PENDING_SIGNUP_KEY = "hh-pending-signup";
@@ -2148,6 +2156,10 @@
       if (window.HHPhase3 && can("lead:decide")) {
         if (r === "sell") return await window.HHPhase3.viewSell(a);
         if (r === "referrals") return await window.HHPhase3.viewReferrals();
+      }
+      if (window.HHOwner) {
+        if (r === "settings") return await window.HHOwner.viewSettings();
+        if (r === "owner") return await window.HHOwner.viewOwner();
       }
       return viewNotFound();
     } catch (e) {

@@ -1224,3 +1224,38 @@ body.hh-wide .hh2-bell-box { right: 12px; }
 .hh3-totals { margin: 12px 0 16px; }
 .hh3-rtable .hh2-tr { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto; }
 @media (max-width: 860px) { .hh3-rtable .hh2-tr { grid-template-columns: 1fr 1fr 1fr; } .hh3-rtable .hh2-tr > div:first-child, .hh3-rtable .hh2-tr > div:last-child { grid-column: 1 / -1; } }
+
+/* Mode switcher, Owner Stats & Issues, Online Booking switch */
+.hh-mode { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.hh-mode-btn { flex: 1 1 140px; min-height: 44px; border-radius: 999px; border: 1.5px solid rgba(245, 215, 127, 0.45); background: transparent; color: #fdf7e7; font-weight: 700; font-size: 0.9rem; padding: 8px 12px; overflow-wrap: anywhere; }
+.hh-mode-btn.on { background: #f5d77f; color: #2a1d14; border-color: #f5d77f; }
+.hh-owner-strip { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; font-weight: 700; text-align: left; }
+.hh-owner-badge { border-radius: 999px; padding: 4px 10px; font-size: 0.85rem; white-space: nowrap; background: #eee; }
+.hh-owner-badge.ok { background: rgba(47, 122, 74, 0.14); color: #1f6b3a; }
+.hh-owner-badge.warn { background: rgba(184, 74, 39, 0.14); color: #9a3412; }
+.hh-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 420px) { .hh-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hh-stat { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px; min-width: 0; }
+.hh-stat b { display: block; font-size: 1.5rem; line-height: 1.1; }
+.hh-stat span { display: block; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+.hh-issues { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.hh-issue { border-radius: 10px; padding: 10px 12px; border-left: 4px solid #b48228; background: #fbf6ea; overflow-wrap: anywhere; }
+.hh-issue.bad { border-left-color: #b84a27; background: #fbefe9; }
+.hh-issue.info { border-left-color: #8a8079; background: #f5f3f1; }
+.hh-ok-line { color: #1f6b3a; font-weight: 700; }
+.hh-setting-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.hh-setting-row > div { min-width: 0; }
+.hh-switch { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 96px; padding: 6px 12px 6px 6px; border-radius: 999px; border: 1.5px solid var(--line); background: #efebe7; font-weight: 800; }
+.hh-switch-knob { width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+.hh-switch.on { background: #1f6b3a; border-color: #1f6b3a; color: #fff; flex-direction: row-reverse; padding: 6px 6px 6px 12px; }
+.hh-switch[disabled] { opacity: 0.6; }
+
+/* iOS Safari: native date/time inputs keep an intrinsic min width and can spill past their card. Contain them. */
+input[type="date"], input[type="time"], input[type="datetime-local"] {
+  box-sizing: border-box; display: block; width: 100%; max-width: 100%; min-width: 0;
+  -webkit-appearance: none; appearance: none; min-height: 44px; background-color: #fff; text-align: left;
+}
+input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.card input, .card select, .card textarea, .hh2-card input, .hh2-card select, .hh2-card textarea { max-width: 100%; min-width: 0; box-sizing: border-box; }
+.row > * { min-width: 0; max-width: 100%; }
+.lang-toggle button { min-height: 44px; min-width: 44px; }

@@ -1399,7 +1399,7 @@ h1 em {
 .review-actions[hidden], #review-copy[hidden], #review-google[hidden], .review-copied[hidden] { display: none; }
 
 
-/* Weather ticker — warm classy neighborhood tape on homeowner pages;
+/* Weather ticker, warm classy neighborhood tape on homeowner pages;
    tool-grade metallic strip on contractor pages (html.hh-crew-ui). Alert pills still pop. */
 .weather-banner {
   max-width: none;
@@ -1872,7 +1872,7 @@ a.btn-login:hover,
   color: #fffdf9;
 }
 
-/* Typical job rate ranges ticker — warm, classy neighborhood tape on homeowner pages;
+/* Typical job rate ranges ticker, warm, classy neighborhood tape on homeowner pages;
    tool-grade metallic strip on contractor pages (html.hh-crew-ui, e.g. /join/). */
 .hh-rates-ticker {
   --rates-bg: rgba(255, 253, 249, 0.96);
@@ -2332,3 +2332,4 @@ html[data-view="contractor"] .crew-map { display: none; }
 }
 .quick-summary .small-print { margin: 0.7rem 0 0; font-size: 0.85rem; color: var(--muted); }
 .site-footer .footer-links a { white-space: nowrap; }
+.lang-toggle button { min-height: 44px; min-width: 44px; }

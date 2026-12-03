@@ -986,7 +986,7 @@
   // empty, offline, or errors, fall back to open-slots.json, then the static
   // HTML / inline JSON already on the page.
   // Rendered fields only: when, area (plus optional route_label), window,
-  // description, cta, href, and — only when the crew opted in — Call/Text
+  // description, cta, href, and - only when the crew opted in - Call/Text
   // buttons using contact_phone. Never name, email, street address, or
   // workspace_id, even if someone adds them.
   const SLOT_HREF = "/post-a-job/";
@@ -1051,7 +1051,7 @@
     const windowLabel = slot.window || "";
     const area = slot.area || "";
     const win = windowLabel ? " (" + windowLabel + ")" : "";
-    const body = "Hi, I saw your open slot on HandHop for " + when + win + " in " + area + " — here's what I need done: ";
+    const body = "Hi, I saw your open slot on HandHop for " + when + win + " in " + area + ". Here's what I need done: ";
     return "sms:" + tel + "?&body=" + encodeURIComponent(body);
   }
 
@@ -1219,7 +1219,7 @@
     list.addEventListener("click", function (e) {
       const a = e.target && e.target.closest && e.target.closest("a[data-slot-tap]");
       if (!a) return;
-      // Do not preventDefault or await — the tel:/sms: link must open immediately.
+      // Do not preventDefault or await - the tel:/sms: link must open immediately.
       recordSlotTap(a.getAttribute("data-slot-id"), a.getAttribute("data-slot-tap"));
     });
   }
