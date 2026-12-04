@@ -1,18 +1,3 @@
 {
-  "slots": [
-    {
-      "id": "2026-12-02-lyndon-40222",
-      "date": "2026-12-02",
-      "when": "Wed, Dec 2",
-      "area": "Lyndon / Louisville 40222",
-      "window": "Open after 2:00 PM",
-      "description": "Already in the neighborhood for a morning handyman job. Ask about a neighbor rate with no extra trip charge for small handyman jobs, gutters, yard cleanup, or odd jobs.",
-      "route_label": "",
-      "allow_call": false,
-      "allow_text": false,
-      "contact_phone": null,
-      "cta": "Grab this afternoon slot",
-      "href": "/post-a-job/"
-    }
-  ]
+  "slots": []
 }

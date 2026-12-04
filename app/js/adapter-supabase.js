@@ -10,7 +10,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   class BackendError extends Error { constructor(m, code, extra) { super(m); this.code = code; if (extra) Object.assign(this, extra); } }
-  const CODES = ["forbidden", "invalid", "conflict", "overpay", "step_up", "unauthenticated", "payment_required", "exists"];
+  const CODES = ["forbidden", "invalid", "conflict", "overpay", "step_up", "unauthenticated", "payment_required", "card_required", "exists"];
   const NET = () => new BackendError("No signal. Saved on this phone and will send when you're back online.", "network");
 
   class SupabaseServer {

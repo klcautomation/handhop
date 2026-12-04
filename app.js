@@ -816,8 +816,10 @@
       section.hidden = true;
       return;
     }
-    // Phase 10: with no slots the section stays visible so the public crew map shows its honest coverage note.
-    section.hidden = false;
+    // No real future slots: hide the whole section (and links to it) so visitors never see empty or stale availability.
+    const none = section.dataset.noSlots === "1";
+    section.hidden = none;
+    document.querySelectorAll('a[href="#open-slots"]').forEach((a) => { a.hidden = none; });
   }
 
   function switchView(viewName, opts) {
@@ -1194,22 +1196,22 @@
     const section = $("#open-slots");
     const list = $("#open-slots-list");
     if (!section || !list) return;
-    // Phase 10: share the real public slots with the public crew map (crew-map.js).
-    try {
-      window.HH_OPEN_SLOTS = slots.slice();
-      window.dispatchEvent(new CustomEvent("hh:openslots", { detail: { slots: window.HH_OPEN_SLOTS } }));
-    } catch (e) { /* the map is optional */ }
     if (!slots.length) {
       section.dataset.noSlots = "1";
       list.innerHTML = "";
-      section.hidden = isContractorView();
-      return;
+    } else {
+      delete section.dataset.noSlots;
+      const html = slots.map(slotArticle).join("");
+      const norm = (s) => s.replace(/\s+/g, " ").trim();
+      if (norm(list.innerHTML) !== norm(html)) list.innerHTML = html;
     }
-    delete section.dataset.noSlots;
-    const html = slots.map(slotArticle).join("");
-    const norm = (s) => s.replace(/\s+/g, " ").trim();
-    if (norm(list.innerHTML) !== norm(html)) list.innerHTML = html;
-    section.hidden = isContractorView();
+    // Show the section only when there are real future slots, then share them with the public crew map (crew-map.js).
+    syncOpenSlotsVisibility();
+    try {
+      window.HH_OPEN_SLOTS = slots.slice();
+      window.dispatchEvent(new CustomEvent("hh:openslots", { detail: { slots: window.HH_OPEN_SLOTS } }));
+      if (slots.length) window.dispatchEvent(new Event("resize"));
+    } catch (e) { /* the map is optional */ }
   }
 
   function bindOpenSlotTaps() {

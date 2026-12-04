@@ -1394,14 +1394,27 @@
   function checkoutUrl(plan, wsId) {
     return "https://handhop.klcautomation.net/checkout/" + (plan === "founding" ? "founding" : "contractor") + "/?ws=" + encodeURIComponent(wsId);
   }
+  // Card step. Sign-up and the job board are free with no card. A card is asked for only when a crew books its first
+  // homeowner request (that is what unlocks the homeowner's contact details), or when the 90 day trial ends.
+  function showCardPrompt(errEl) {
+    if (!errEl) return;
+    const id = wsId;
+    errEl.textContent = "";
+    errEl.hidden = false;
+    errEl.appendChild(document.createTextNode("Add a card to book your first job. Your 90 day free trial stays free and you can cancel anytime. "));
+    const a1 = h("a", { id: "card-prompt-standard", href: checkoutUrl("contractor", id) }, "Add a card ($99/mo after the trial)");
+    const a2 = h("a", { id: "card-prompt-founding", href: checkoutUrl("founding", id) }, "Founding crew rate ($49/mo after the trial)");
+    errEl.appendChild(a1); errEl.appendChild(document.createTextNode(" ")); errEl.appendChild(a2);
+    if (errEl.scrollIntoView) errEl.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
   function viewPaywall(w) {
     const id = (w && w.id) || wsId;
     show(
-      h("h1", { id: "paywall-title" }, t("Start your trial to use HandHop")),
-      h("p", {}, "Your login is ready. Start the 90-day free trial to see jobs and leads."),
-      h("p", {}, h("a", { class: "primary block", id: "paywall-trial", href: checkoutUrl("contractor", id) }, "Start 90-day free trial")),
-      h("p", {}, h("a", { class: "block", id: "paywall-founding", href: checkoutUrl("founding", id) }, "Join as a founding crew, $49/mo")),
-      h("p", { class: "muted" }, "By continuing to checkout you agree to our Terms of Service and Privacy Policy, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance. After the trial, the plan is $99/mo, or $49/mo for founding crews."),
+      h("h1", { id: "paywall-title" }, t("Your free trial has ended")),
+      h("p", {}, "Pick a plan to keep using HandHop. Your jobs and customers are safe and will be here when you come back."),
+      h("p", {}, h("a", { class: "primary block", id: "paywall-trial", href: checkoutUrl("contractor", id) }, "Keep going, $99/mo")),
+      h("p", {}, h("a", { class: "block", id: "paywall-founding", href: checkoutUrl("founding", id) }, "Founding crew rate, $49/mo")),
+      h("p", { class: "muted" }, "By continuing to checkout you agree to our Terms of Service and Privacy Policy, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance. Cancel anytime."),
       me.memberships && me.memberships.length > 1 ? h("p", {}, h("button", { class: "link", onclick: () => go("#/ws") }, "Switch workspace")) : null,
       h("p", {}, h("button", { class: "link", onclick: () => signOut() }, t("Sign out")))
     );
@@ -1664,7 +1677,10 @@
       const btn = e.currentTarget; busy(btn, true, t("Booking…"));
       const mid = window.HHSync.rid("m_");
       const res = await client.write("claimJobRequest", [wsId, r.id], { mid, label: t("Book job request") });
-      if (settle(res, mid, err) === "error") return busy(btn, false, t("Book job"));
+      if (settle(res, mid, err) === "error") {
+        if (res.error && res.error.code === "card_required") showCardPrompt(err);
+        return busy(btn, false, t("Book job"));
+      }
       toast("Job booked"); route();
     } }, t("Book job")) : null;
     const approve = canAct && unclaimed && r.status === "pending_review" ? h("button", { type: "button", id: "req-approve-" + r.id, onclick: async (e) => {

@@ -15,7 +15,7 @@
     rain: "Rain in the Louisville forecast, need gutters cleared or storm prep done before it hits?",
     freeze: "Freezing temps hitting Louisville & SoIN, need driveway salt, snow clearing, or pipes/heat checked?",
     heat: "High heat this week, need AC checked or yard work knocked out early?",
-    clear: "Clear weather ahead, local crews have open afternoon slots nearby."
+    clear: "Clear weather ahead, good day to get that job done."
   };
 
   var CHIPS = {
@@ -247,7 +247,7 @@
 
 
   function displayCta() {
-    var key = "See crews in your area";
+    var key = "Post a job free";
     var i18n = root.HH_I18N;
     if (i18n && typeof i18n.t === "function") return i18n.t(key);
     return key;
@@ -273,11 +273,7 @@
     el.classList.toggle("is-heat", mode === "heat");
     var text = displayBanner(state);
     var ctaLabel = displayCta();
-    var href = "#open-slots";
-    try {
-      var path = (root.location && root.location.pathname) || "";
-      if (!/^\/(?:index\.html)?$/.test(path)) href = "/#open-slots";
-    } catch (e) {}
+    var href = "/post-a-job/";
     var badgeLabel = storm ? "ALERT" : "WEATHER";
     try {
       if (root.HH_I18N && typeof root.HH_I18N.t === "function") badgeLabel = root.HH_I18N.t(storm ? "ALERT" : "WEATHER");
