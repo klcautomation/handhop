@@ -343,17 +343,9 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   font-size: 1.08rem;
 }
 
+/* p13: the old max-width 420px rule shrank header buttons on the smallest phones. Buttons now keep their size. */
 @media (max-width: 420px) {
-  .header-actions {
-    max-width: none;
-  }
-  .header-actions .btn,
-  .header-actions button,
-  .header-actions a.btn {
-    font-size: 0.9rem;
-    padding: 0.4rem 0.45rem;
-    min-height: 44px;
-  }
+  .header-actions { max-width: none; }
 }
 
 @media (max-width: 340px) {
@@ -1396,7 +1388,6 @@ h1 em {
 }
 .review-copied { margin: 0.5rem 0 0; }
 .review-received[hidden], .review-form[hidden],
-.review-actions[hidden], #review-copy[hidden], #review-google[hidden], .review-copied[hidden] { display: none; }
 
 
 /* Weather ticker, warm classy neighborhood tape on homeowner pages;
@@ -2333,3 +2324,103 @@ html[data-view="contractor"] .crew-map { display: none; }
 .quick-summary .small-print { margin: 0.7rem 0 0; font-size: 0.85rem; color: var(--muted); }
 .site-footer .footer-links a { white-space: nowrap; }
 .lang-toggle button { min-height: 44px; min-width: 44px; }
+
+
+/* =====================================================================
+   p13 spacing pass (Dec 6 2026 UX cleanup): public home, Post a Job, Join.
+   Same 8/16/24/32/48 scale as the crew app. Layout only: no field, endpoint
+   or submit changes. Pinch-zoom stays on (viewport untouched).
+   ===================================================================== */
+:root { --space-1: 8px; --space-2: 16px; --space-3: 24px; --space-4: 32px; --space-5: 48px; --tap: 52px; --tap-min: 44px; }
+body { font-size: 1.0625rem; line-height: 1.55; }
+.header-inner { padding: 12px 1.5rem; gap: 12px; }
+.header-tools { gap: 12px; }
+.header-actions { gap: 12px; }
+.header-actions .btn, .header-actions button, .header-actions a.btn { min-height: var(--tap-min); }
+.lang-toggle button { min-height: var(--tap-min); min-width: var(--tap-min); }
+.market-hero, #jobs, .open-slots, .how, .site-footer { padding-left: 1.5rem; padding-right: 1.5rem; }
+h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); margin-bottom: var(--space-2); }
+.intro-copy { margin-bottom: var(--space-3); font-size: 1.125rem; }
+.actions { gap: var(--space-2); margin-bottom: var(--space-2); }
+.btn-primary { min-height: var(--tap); padding: 0.75rem 1.25rem; font-weight: 700; }
+.hero-trust { margin-top: var(--space-3); }
+.service-shortcuts { gap: var(--space-1); margin-top: var(--space-3); }
+.service-shortcuts button { min-height: var(--tap-min); }
+
+/* Homeowner hero: Post your job is the one obvious next step; the rest read as quiet text links */
+#customer-view .actions-secondary { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
+#customer-view .actions-secondary .btn {
+  width: auto; min-height: var(--tap-min); padding: 0; border: 0; background: none; box-shadow: none;
+  color: var(--red); font-weight: 650; font-size: 1rem; text-decoration: underline; text-underline-offset: 0.18em; border-radius: 0;
+}
+#customer-view .actions-secondary .btn .btn-ico { display: none; }
+/* Crew hero: one primary (Create your login) plus text links */
+.actions-links-stack { flex-direction: column; align-items: flex-start; gap: 0; }
+#contractor-view .actions { max-width: none; }
+#contractor-view .actions > .btn-primary { align-self: flex-start; }
+
+@media (max-width: 640px) {
+  .header-inner { padding: 12px var(--space-3); }
+  .market-hero, #jobs, .open-slots, .how, .site-footer { padding-left: var(--space-3); padding-right: var(--space-3); }
+  #customer-view .actions { gap: var(--space-2); }
+  #customer-view .actions > .btn-primary { min-height: var(--tap); }
+  #customer-view .actions-secondary { display: flex; grid-template-columns: none; }
+}
+
+/* Post a Job + Join: more room between fields, 16px+ inputs, 44px+ check rows, one clear primary button */
+.page { padding-left: var(--space-3); padding-right: var(--space-3); }
+.page h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
+.job-form { gap: var(--space-3); }
+.job-form label, .page #join-form label, .quick-picks legend, .page #join-form legend { font-size: 1rem; margin-bottom: var(--space-1); }
+.job-form input, .job-form select, .job-form textarea,
+.page #join-form input[type="text"], .page #join-form input[type="email"], .page #join-form input[type="password"] {
+  font-size: max(16px, 1em); min-height: var(--tap); padding: 12px 14px; border-radius: 12px; max-width: 28rem;
+}
+.job-form textarea { max-width: none; }
+.quick-picks .chips, .chips { gap: var(--space-1); }
+.chip { min-height: var(--tap-min); }
+.page #join-form .grid { gap: var(--space-2); }
+.page #join-form fieldset { padding: var(--space-2) var(--space-3) var(--space-3); margin: 0 0 var(--space-3); border-radius: 14px; }
+.page #join-form fieldset label { min-height: var(--tap-min); margin: 0; gap: 12px; }
+.page #join-form input[type="checkbox"] { width: 1.25rem; height: 1.25rem; }
+#job-form #submit, #join-form #submit { min-height: var(--tap); padding: 0.75rem 1.5rem; font-size: 1.0625rem; }
+
+/* One slim ticker per screen: the typical-rates strip stays; the weather strip shows only for a real alert
+   (storm, freeze, heat), and while it shows, the rates strip steps aside. */
+.weather-banner.weather-ticker:not(.is-storm):not(.is-freeze):not(.is-heat) { display: none !important; }
+body:has(.weather-banner.is-storm:not([hidden])) .hh-rates-ticker,
+body:has(.weather-banner.is-freeze:not([hidden])) .hh-rates-ticker,
+body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none !important; }
+/* p13: last few small taps / small inputs on the public home */
+#town, .location select, .location input { font-size: max(16px, 1em); min-height: var(--tap-min); }
+.category { min-height: var(--tap-min); }
+.hh-ad-langs button { min-height: var(--tap-min); }
+/* p13: phone header. Four controls (logo, EN|ES, Log In, For Crews) must fit 360-430px without
+   shrinking any button below 44px, so the wordmark steps aside (the banner right below says HandHop). */
+@media (max-width: 480px) {
+  .site-header .header-inner { padding: 10px var(--space-2); gap: var(--space-1); }
+  .site-header .brand-text { display: none; }
+  .site-header .header-tools, .site-header .header-actions { gap: var(--space-1); }
+  .site-header .lang-toggle .lang-sep { display: none; }
+  .site-header .lang-toggle button { padding: 0 10px; }
+}
+@media (max-width: 480px) {
+  .site-header .brand { flex: none; }
+  .site-header .header-actions .btn, .site-header .header-actions button { font-size: 0.9375rem; padding: 0 12px; }
+}
+@media (max-width: 379px) {
+  .site-header .header-inner:has(.header-crews) .brand { display: none; }
+  .site-header .header-inner:has(.header-crews) { justify-content: flex-end; }
+}
+@media (max-width: 399px) {
+  html[lang="es"] .site-header .header-inner:has(.header-crews) .brand { display: none; }
+  html[lang="es"] .site-header .header-inner:has(.header-crews) { justify-content: flex-end; }
+}
+@media (max-width: 480px) {
+  .site-header .header-tools { min-width: 0; flex: 0 1 auto; }
+  .site-header .header-actions { min-width: 0; flex: 0 1 auto; }
+  .site-header .header-actions .btn-quiet { white-space: normal; line-height: 1.2; text-align: center; min-width: 0; }
+}
+@media (min-width: 481px) {
+  .site-header .header-actions { flex-wrap: nowrap; max-width: none; }
+}

@@ -580,11 +580,11 @@
     const count = h("p", { class: "count", id: "ct-count", "aria-live": "polite" });
     const search = h("input", { id: "ct-search", type: "search", placeholder: L("Search name, email, phone, address"), autocomplete: "off", "aria-label": L("Search contacts") });
     search.addEventListener("input", () => { q = search.value.trim().toLowerCase(); render(); });
-    const TYPE = { customer: "Customer", lead: "Lead", crew: "Crew" };
+    const TYPE = { customer: "Customer", lead: "Not booked yet", crew: "Crew" };
     const dash = () => h("span", { class: "muted" }, "-");
     function render() {
       const n = { all: all.length, customer: (data.customers || []).length, lead: (data.leads || []).length, crew: (data.crew || []).length };
-      tabs.replaceChildren(...[["all", "All"], ["customer", "Customers"], ["lead", "Leads"], ["crew", "Crew"]].map(([k, lab]) =>
+      tabs.replaceChildren(...[["all", "All"], ["customer", "Customers"], ["lead", "Not booked yet"], ["crew", "Crew"]].map(([k, lab]) =>
         h("button", { type: "button", role: "tab", "aria-selected": String(tab === k), class: tab === k ? "on" : "", "data-tab": k, onclick: () => { tab = k; render(); } }, L(lab) + " (" + n[k] + ")")));
       const rows = all.filter((c) => (tab === "all" || c.type === tab) && (!q || [c.name, c.email, c.phone, String(c.phone || "").replace(/\D/g, ""), c.address].join(" ").toLowerCase().includes(q)));
       count.textContent = rows.length + (rows.length === 1 ? " contact" : " contacts");

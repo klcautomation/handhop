@@ -218,8 +218,17 @@
   async function viewSettings() {
     const { h, show, back, toast } = A();
     const ws = A().ws();
+    const me = A().me();
     const body = h("div", { id: "settings-body" }, h("p", { class: "small muted" }, L("Loading…")));
-    show(back(), h("h1", { id: "settings-title" }, L("Workspace settings")), h("p", { class: "small muted wrap-any" }, ws ? ws.name : ""), body);
+    // p13: alert settings moved here from New jobs (#/requests); account actions moved here from the old dark header.
+    const alerts = A().can("request:read") && A().alertSettingsCard ? A().alertSettingsCard() : null;
+    const account = h("section", { class: "hh2-card", id: "settings-account" }, h("h2", {}, L("Account")),
+      h("div", { class: "hh-more-list" },
+        me && me.memberships && me.memberships.length > 1 ? h("button", { type: "button", class: "hh-more-row", id: "settings-switch", onclick: () => A().go("#/ws") }, L("Switch workspace")) : null,
+        h("button", { type: "button", class: "hh-more-row", id: "settings-rates", onclick: () => A().go("#/rates") }, L("Typical local rates")),
+        h("button", { type: "button", class: "hh-more-row hh-more-quiet", id: "settings-signout", onclick: () => A().signOut() }, L("Sign out"))));
+    show(back(), h("h1", { id: "settings-title" }, L("Settings")), h("p", { class: "small muted wrap-any" }, ws ? ws.name : ""), ownerish() ? body : null, alerts, account, A().bottomBar());
+    if (!ownerish()) return;
     let s;
     try { s = await rpc("hh_get_booking_setting", { ws: A().wsId() }); } catch (e) { body.replaceChildren(h("p", { class: "err" }, errMsg(e))); return; }
     const paint = () => {

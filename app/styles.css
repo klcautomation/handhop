@@ -371,14 +371,12 @@ label.toggle input { width: 1.25rem; height: 1.25rem; min-height: 0; flex: none;
 #crew-alerts #alert-saved { margin: 10px 0 0; }
 .slot-verified { font-weight: 650; }
 
-/* Phase 6: Google review link + website embed */
+/* Phase 6: Verified Crew Reviews screen + website embed */
 #crew-reviews { margin: 0 0 1.15rem; }
 #crew-reviews h2 { margin: 0 0 0.7rem; font-size: 1.15rem; }
 #crew-reviews h3 { margin: 1.05rem 0 0.45rem; font-size: 1.02rem; }
-#crew-reviews #google-review-url,
 #crew-reviews #website-embed-snippet { margin-top: 0.15rem; width: 100%; }
-#crew-reviews .review-settings-actions { margin-top: 12px; display: block; }
-#crew-reviews #google-review-saved,
+
 #crew-reviews #website-embed-copied { margin: 10px 0 0; }
 
 
@@ -1315,3 +1313,130 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .card input, .card select, .card textarea, .hh2-card input, .hh2-card select, .hh2-card textarea { max-width: 100%; min-width: 0; box-sizing: border-box; }
 .row > * { min-width: 0; max-width: 100%; }
 .lang-toggle button { min-height: 44px; min-width: 44px; }
+
+/* =====================================================================
+   p13 calm layout (Dec 6 2026 UX cleanup). One spacing scale, more room,
+   cream page + paper cards, one brand red, 44px+ taps, pinch-zoom stays on.
+   ===================================================================== */
+:root {
+  --space-1: 8px; --space-2: 16px; --space-3: 24px; --space-4: 32px; --space-5: 48px;
+  --tap: 52px; --tap-min: 44px; --measure: 720px; --radius: 18px;
+  --bg: #fbf8f4; --paper: #fffdf9; --soft: #f4efe8;
+}
+body { background: var(--bg); font-size: 1.0625rem; line-height: 1.55; }
+#app { max-width: var(--measure); padding: 20px var(--space-3) 128px; }
+h1 { font-size: 1.5rem; line-height: 1.3; margin: var(--space-2) 0 var(--space-2); letter-spacing: -0.02em; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: var(--space-4) 0 var(--space-2); }
+p { margin: 0 0 var(--space-2); }
+.small, .hint { font-size: 1rem; }
+.card { background: var(--paper); padding: var(--space-3); margin-bottom: var(--space-2); border-radius: var(--radius); }
+.job .cust { font-size: 1.25rem; margin: 4px 0; }
+.job .actions, .row, .status-row, #my-open-slots .actions, #incoming-requests .request-actions { gap: var(--space-2); }
+.job .actions { margin-top: var(--space-2); }
+.job .actions.hh-one-action { display: flex; }
+.job .actions.hh-one-action .primary { min-width: 120px; }
+.money { gap: var(--space-2); }
+.money div { padding: var(--space-2); }
+label { margin: var(--space-3) 0 var(--space-1); }
+input, select, textarea { font-size: max(16px, 1em); min-height: var(--tap); background: #fff; }
+.link { min-height: var(--tap-min); }
+.empty { padding: var(--space-2) 0; }
+.count { margin: var(--space-2) 0; }
+
+/* Language toggle: a real 44px tap target */
+.lang-bar { padding: 0; margin: 0 0 var(--space-1); }
+.lang-toggle { padding: 4px; gap: 0; background: var(--paper); }
+.lang-toggle .lang-sep { display: none; }
+.lang-toggle button { min-height: var(--tap-min); min-width: var(--tap-min); padding: 0 12px; font-size: 0.8125rem; color: var(--muted); }
+.lang-toggle button[aria-pressed="true"], .lang-toggle button.is-active { background: var(--ink); color: #fff; }
+
+/* Retire the dark dispatch-console look anywhere it still renders */
+.crew-command { background: var(--paper); color: var(--ink); border: 1.5px solid var(--line); box-shadow: none; padding: var(--space-3); }
+.crew-command .top .ws, .crew-command .top .name, .crew-command .top-actions .link { color: inherit; }
+
+/* Owner home */
+.hh-home-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.hh-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.hh-brand-mark { width: 44px; height: 44px; border-radius: 10px; flex: none; }
+.hh-brand-text { min-width: 0; }
+.hh-hello { margin: 0; font-size: 1.5rem; line-height: 1.25; font-weight: 750; }
+.hh-where { margin: 4px 0 0; color: var(--muted); font-size: 1rem; }
+.hh-brand-text .pill { margin-top: var(--space-1); }
+.hh-home-top .top-actions button { min-height: var(--tap-min); min-width: var(--tap-min); }
+
+.hh-next { background: var(--paper); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 20px 20px 18px;
+  box-shadow: 0 10px 28px rgba(22, 18, 15, 0.06); margin: 0 0 var(--space-3); }
+.hh-next-kicker { margin: 0 0 var(--space-1); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand); }
+.hh-next-title { margin: 0 0 var(--space-1); font-size: 1.375rem; line-height: 1.3; letter-spacing: -0.02em; }
+.hh-next-body { margin: 0 0 var(--space-2); color: var(--muted); }
+.hh-next-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.hh-next-cta { min-height: var(--tap); padding: 12px 22px; border-radius: 14px; font-size: 1.0625rem; font-weight: 700; }
+
+.hh-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: 0 0 var(--space-3); }
+.hh-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; gap: 4px;
+  min-height: 80px; padding: 18px 16px; background: var(--paper); border: 1.5px solid var(--line); border-radius: 16px; color: var(--ink); white-space: normal; }
+.hh-tile strong { font-size: 1.125rem; line-height: 1.25; }
+.hh-tile span { font-size: 0.9375rem; font-weight: 500; color: var(--muted); line-height: 1.35; }
+.hh-tile.is-primary { background: var(--brand-tint); border-color: #e4cfc8; }
+
+.hh-trust { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-1); }
+.hh-trust li { display: flex; align-items: flex-start; gap: 10px; color: var(--muted); font-size: 1rem; line-height: 1.4; }
+.hh-trust li::before { content: "\2713"; color: var(--ok); font-weight: 800; flex: none; }
+
+.hh-more { margin: 0 0 var(--space-3); }
+.hh-more > summary { list-style: none; cursor: pointer; min-height: var(--tap); display: inline-flex; align-items: center; gap: var(--space-1);
+  font-weight: 700; color: var(--brand); padding: 4px 0; }
+.hh-more > summary::-webkit-details-marker { display: none; }
+.hh-more > summary::after { content: "\25BE"; }
+.hh-more[open] > summary::after { content: "\25B4"; }
+.hh-more-list { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-1) 0 0; }
+.hh-more-list .hh-more-row { justify-content: flex-start; text-align: left; width: 100%; min-height: var(--tap); padding: 12px 16px;
+  background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; font-weight: 600; color: var(--ink); white-space: normal; flex-direction: row; gap: var(--space-1); }
+.hh-more-list .hh-more-row .q-label { font: inherit; color: inherit; }
+.hh-more-list .hh-more-row .badge { margin-left: auto; }
+.hh-more-list .hh-more-quiet { color: var(--muted); background: transparent; }
+
+.hh-avail { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: 16px 18px; border-radius: 16px;
+  margin: 0 0 var(--space-4); min-height: 64px; background: var(--soft); }
+.hh-avail.on { background: var(--ok-tint); }
+.hh-avail p { margin: 0; font-weight: 700; color: var(--muted); }
+.hh-avail.on p { color: var(--ok); }
+.hh-avail button { min-height: var(--tap-min); padding: 8px 16px; border-radius: 999px; background: #fff; font-weight: 700; flex: none; }
+.hh-avail.on button { border-color: #b7d4c1; }
+.hh-today h2 { margin-top: 0; }
+.hh-home-job .when { font-size: 1rem; }
+
+/* Crews, Reviews, Rates, link rows */
+.hh-crew-list { list-style: none; margin: 0; padding: 0; }
+.hh-crew-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+.hh-crew-row:last-child { border-bottom: 0; }
+.hh-crew-row div { display: flex; flex-direction: column; min-width: 0; }
+.hh-pill-on, .hh-pill-off { font-size: 0.9375rem; font-weight: 700; padding: 6px 12px; border-radius: 999px; flex: none; }
+.hh-pill-on { background: var(--ok-tint); color: var(--ok); }
+.hh-pill-off { background: var(--soft); color: var(--muted); }
+.hh-link-row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-1) 0 var(--space-2); }
+.hh-link-row .link { padding-left: 0; }
+.hh-moved-note { margin-top: var(--space-4); }
+.hh-rates-list { list-style: none; margin: 0; padding: 0; }
+.hh-rates-list li { display: flex; justify-content: space-between; gap: var(--space-2); padding: 12px 0; border-bottom: 1px solid var(--line); }
+.hh-rates-list li:last-child { border-bottom: 0; }
+
+/* Phone bar: Jobs / Crews / Reviews / More. Light, roomy, hidden on desktop. */
+.bar { background: rgba(251, 248, 244, 0.97); padding: 8px var(--space-2) calc(8px + env(safe-area-inset-bottom)); gap: var(--space-1); justify-content: center; }
+.bar button { flex: 1 1 0; max-width: 180px; min-height: var(--tap); padding: 6px 4px; font-size: 0.9375rem; letter-spacing: 0; border: 0; background: transparent; color: var(--muted); border-radius: 12px; }
+.bar button.on { background: var(--brand-tint); color: var(--brand); border: 0; }
+@media (min-width: 900px) {
+  #app { padding: var(--space-5) var(--space-4) 64px; }
+  .bar { display: none !important; }
+  html.hh-rates-ticker-on #app { padding-bottom: calc(var(--rates-ticker-h, 2.75rem) + 32px); }
+}
+@media (max-width: 340px) { #app { padding-left: var(--space-2); padding-right: var(--space-2); } .hh-tiles { grid-template-columns: 1fr; } }
+
+/* One slim ticker per screen: the typical-rates strip stays; the weather strip shows only for a real alert
+   (storm, freeze, heat), and while it shows, the rates strip steps aside. */
+.hh-rates-ticker { min-height: 2.25rem; }
+.weather-banner.weather-ticker:not(.is-storm):not(.is-freeze):not(.is-heat) { display: none !important; }
+body:has(.weather-banner.is-storm:not([hidden])) .hh-rates-ticker,
+body:has(.weather-banner.is-freeze:not([hidden])) .hh-rates-ticker,
+body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none !important; }
+.hh-today h2 .badge { margin-left: var(--space-1); }
