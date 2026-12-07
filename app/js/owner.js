@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const SITE = "https://handhop.klcautomation.net";
-  const APP_VERSION = "20261206e";   // keep equal to the ?v= cache-bust and the app/sw.js VERSION prefix
+  const APP_VERSION = "20261206f";   // keep equal to the ?v= cache-bust and the app/sw.js VERSION prefix
   const A = () => window.HHAppAPI;
   const L = (s, v) => { try { return A().t(s, v); } catch (e) { return s; } };
   const rpc = (fn, args) => A().server._rpc(A().client.token, fn, args || {});

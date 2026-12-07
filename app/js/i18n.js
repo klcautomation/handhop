@@ -1716,6 +1716,14 @@
     Object.keys(PLAIN[lng]).forEach(function (k) { dst[k] = PLAIN[lng][k]; });
   });
 
+  // p18: the English source strings in app.js now say the final wording themselves (leads, not jobs), so a missing or
+  // late dictionary can never show the old wording. Spanish for each new key is copied from the old key.
+  var P18_SOURCE = [["You have 1 new job nearby. Tap to see it.", "You have 1 new lead nearby. Tap to see it."], ["You have {n} new jobs nearby. Tap to see them.", "You have {n} new leads nearby. Tap to see them."], ["See the jobs", "See the leads"], ["No jobs waiting. Post an afternoon opening, or add a job.", "No leads waiting. Post an afternoon opening, or add a job."], ["New jobs", "New leads"], ["No new jobs right now.", "No new leads right now."], ["Pick a day (and time) to put this job on the schedule, or pass on it. Crew can't see it until you do.", "Pick a day (and time) to put this lead on the schedule, or pass on it. Crew can't see it until you do."], ["You passed on this job. You can still accept it.", "You passed on this lead. You can still accept it."], ["Incoming requests", "New leads"], ["Post open slot", "Post an afternoon opening"], ["Open slots", "Afternoon openings"], ["Lead declined", "Passed on this lead"], ["Pass on lead", "Pass on this lead"], ["Declined lead", "Passed on"], ["New partner import", "New lead"], ["Live Local Leads (Public Feed)", "Leads posted around town"], ["Refresh Leads", "Refresh leads"], ["Incoming job request nearby: {title}{place}, claim first", "New lead nearby: {title}{place}. First crew to claim it gets it."], ["Free local job leads & demand alerts pulled automatically every 30 minutes around Louisville & Southern Indiana. Tap any card to see the post and reply, or tap \"Post an Open Slot\" when weather spikes demand.", "Leads neighbors posted around Louisville & Southern Indiana, checked every 30 minutes. Tap any card to see the post and reply, or post an afternoon opening when weather brings more work."], ["No live local leads in this trade right now. Tap Refresh Leads or check back in a bit.", "No leads in this trade right now. Tap Refresh leads or check back in a bit."], ["New job request alerts", "New lead alerts"], ["Email me when a new job request comes in", "Email me when a new lead comes in"], ["Saved. Alerts include a job summary only until you claim the request. Text (SMS) alerts will unlock once carrier approval completes.", "Saved. Alerts include a lead summary only until you claim it. Text (SMS) alerts will unlock once carrier approval completes."], ["Claim lead request", "Claim lead"]];
+  P18_SOURCE.forEach(function (p) {
+    if (STRINGS.en && !Object.prototype.hasOwnProperty.call(STRINGS.en, p[1])) STRINGS.en[p[1]] = p[1];
+    if (STRINGS.es && Object.prototype.hasOwnProperty.call(STRINGS.es, p[0])) STRINGS.es[p[1]] = STRINGS.es[p[0]];
+  });
+
   var STORAGE_KEY = "hh_lang";
   var listeners = [];
   var lang = "en";
@@ -1727,8 +1735,10 @@
     try { window.localStorage.setItem(key, val); } catch (e) {}
   }
   function normalize(v) {
-    v = String(v || "").toLowerCase();
-    return (v === "es" || v === "en") ? v : null;
+    // p18: accept "en-US", "es_MX", " ES " etc. Anything else (null, "", "fr") is not a language choice.
+    v = String(v == null ? "" : v).toLowerCase().replace(/^\s+|\s+$/g, "").replace(/_/g, "-");
+    var base = v.split("-")[0];
+    return (base === "es" || base === "en") ? base : null;
   }
   function detect() {
     try {

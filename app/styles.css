@@ -1260,8 +1260,8 @@ body.hh-wide .hh2-bell-box { right: 12px; }
 
 /* Mode switcher, Owner Stats & Issues, Online Booking switch */
 .hh-mode { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
-.hh-mode-btn { flex: 1 1 140px; min-height: 44px; border-radius: 999px; border: 1.5px solid rgba(245, 215, 127, 0.45); background: transparent; color: #fdf7e7; font-weight: 700; font-size: 0.9rem; padding: 8px 12px; overflow-wrap: anywhere; }
-.hh-mode-btn.on { background: #f5d77f; color: #2a1d14; border-color: #f5d77f; }
+.hh-mode-btn { flex: 1 1 140px; min-height: 44px; border-radius: 999px; border: 1.5px solid #cfc7bf; background: #fff; color: #111; font-weight: 700; font-size: 0.9rem; padding: 8px 12px; overflow-wrap: anywhere; }
+.hh-mode-btn.on { background: #f5d77f; color: #111; border-color: #d9b64a; }
 .hh-owner-strip { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; font-weight: 700; text-align: left; }
 .hh-owner-badge { border-radius: 999px; padding: 4px 10px; font-size: 0.85rem; white-space: nowrap; background: #eee; }
 .hh-owner-badge.ok { background: rgba(47, 122, 74, 0.14); color: #1f6b3a; }
@@ -1468,3 +1468,17 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 .hh-mode-btn.on { background: #f5d77f; color: #111; border-color: #d9b64a; }
 .lang-toggle button { color: #111; }
 .lang-toggle button[aria-pressed="true"], .lang-toggle button.is-active { background: var(--ink); color: #fff; }
+
+/* p18: the owner/crew switch pills ("HandHop Owner + Stats", "G's Home Service") are ALWAYS dark text on a light pill, in every
+   state and every colour scheme. High specificity + text-fill so nothing earlier or later (iOS dark mode, focus, tap, disabled,
+   an old stylesheet) can turn the words cream. */
+:root { color-scheme: light; }
+#mode-switch .hh-mode-btn, .hh-mode .hh-mode-btn, button.hh-mode-btn,
+#mode-switch .hh-mode-btn:hover, #mode-switch .hh-mode-btn:focus, #mode-switch .hh-mode-btn:active, #mode-switch .hh-mode-btn:disabled {
+  color: #111 !important; -webkit-text-fill-color: #111 !important; background: #fff; border-color: #cfc7bf; opacity: 1;
+}
+#mode-switch .hh-mode-btn.on, .hh-mode .hh-mode-btn.on, button.hh-mode-btn.on { color: #111 !important; -webkit-text-fill-color: #111 !important; background: #f5d77f; border-color: #d9b64a; }
+@media (prefers-color-scheme: dark) {
+  #mode-switch .hh-mode-btn, .hh-mode .hh-mode-btn, button.hh-mode-btn { color: #111 !important; -webkit-text-fill-color: #111 !important; background: #fff; }
+  #mode-switch .hh-mode-btn.on, .hh-mode .hh-mode-btn.on, button.hh-mode-btn.on { color: #111 !important; -webkit-text-fill-color: #111 !important; background: #f5d77f; }
+}

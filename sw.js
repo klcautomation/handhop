@@ -1,4 +1,4 @@
-const CACHE = "handhop-shell-v57";
+const CACHE = "handhop-shell-v58";
 const SHELL = [
   "./",
   "./index.html",
@@ -120,7 +120,7 @@ self.addEventListener("fetch", (event) => {
   if (isHtmlRequest(request)) {
     // Network-first for pages, always past the HTTP cache (cache "reload", p17); the cache is only the offline fallback.
     event.respondWith(
-      fetch(request.url, { cache: "reload", credentials: "same-origin" })
+      fetch(request.url, { cache: "no-store", credentials: "same-origin" })
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
@@ -139,7 +139,7 @@ self.addEventListener("fetch", (event) => {
   // app.js/styles.css can never outlive a release.
   if (/\.(js|css)$/.test(url.pathname)) {
     event.respondWith(
-      fetch(request.url, { cache: "reload", credentials: "same-origin" })
+      fetch(request.url, { cache: "no-store", credentials: "same-origin" })
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();

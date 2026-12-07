@@ -507,9 +507,9 @@
   function nextStepCard(s) {
     let title, body, cta, hash, alt = null;
     if (s.newN > 0) {
-      title = s.newN === 1 ? t("You have 1 new job nearby. Tap to see it.") : t("You have {n} new jobs nearby. Tap to see them.", { n: s.newN });
+      title = s.newN === 1 ? t("You have 1 new lead nearby. Tap to see it.") : t("You have {n} new leads nearby. Tap to see them.", { n: s.newN });
       body = t("Neighbors posted these nearby. Each number goes to one crew only.");
-      cta = t("See the jobs"); hash = s.newHash;
+      cta = t("See the leads"); hash = s.newHash;
     } else if (s.toScheduleN > 0) {
       title = s.toScheduleN === 1 ? t("You have 1 lead to schedule. Open it.") : t("You have {n} leads to schedule. Open them.", { n: s.toScheduleN });
       body = t("Call or text them, then pick a date and time.");
@@ -530,7 +530,7 @@
       body = t("Tap to open the job and record the payment.");
       cta = t("Record payment"); hash = "#/job/" + encodeURIComponent(s.owed.id);
     } else {
-      title = t("No jobs waiting. Post an afternoon opening, or add a job.");
+      title = t("No leads waiting. Post an afternoon opening, or add a job.");
       body = t("Neighbors see your opening on HandHop and can book you for that time.");
       if (can("slot:write")) { cta = t("Post an afternoon opening"); hash = "#/open-slot"; alt = h("button", { type: "button", class: "link hh-next-alt", id: "next-alt", onclick: () => go("#/new") }, t("Add a job")); }
       else { cta = t("Add a job"); hash = "#/new"; }
@@ -603,9 +603,9 @@
     const members = ws.members || [];
     const availN = members.filter((m) => (status[m.id] || {}).available).length;
     const tiles = h("nav", { class: "hh-tiles", id: "home-tiles", "aria-label": t("Main") },
-      newN > 0 ? homeTile("tile-new", t("New jobs"), t("{n} waiting nearby", { n: newN }), newHash, true)
+      newN > 0 ? homeTile("tile-new", t("New leads"), t("{n} waiting nearby", { n: newN }), newHash, true)
         : followN > 0 ? homeTile("tile-new", t("Leads to follow up"), t("{n} waiting", { n: followN }), "#/leads", true)
-          : homeTile("tile-new", t("New jobs"), t("Nothing waiting right now"), newHash, false),
+          : homeTile("tile-new", t("New leads"), t("Nothing waiting right now"), newHash, false),
       homeTile("tile-crews", t("Crews"), members.length > 1 ? t("{a} of {n} available", { a: availN, n: members.length }) : (myStatus.available ? t("You're available") : t("You're off")), "#/crews"),
       homeTile("tile-reviews", t("Reviews"), t("Verified Crew Reviews"), "#/reviews"),
       homeTile("tile-settings", t("Settings"), t("Alerts, login, more"), "#/settings"));
@@ -782,17 +782,17 @@
         h("li", {}, t('Tap "Open & Reply" on any lead to jump straight to the customer\'s post.')),
         h("li", {}, t("Watch Weather Alerts to post an Open Slot when demand spikes."))));
     const head = h("div", { class: "pub-leads-head" },
-      h("h2", { id: "pub-leads-title" }, t("Live Local Leads (Public Feed)")),
+      h("h2", { id: "pub-leads-title" }, t("Leads posted around town")),
       h("button", {
         type: "button", class: "how-btn", id: "pub-leads-how-btn",
         "aria-expanded": String(!!publicHowOpen), "aria-controls": "pub-leads-how",
         onclick: () => { publicHowOpen = !publicHowOpen; route(); }
       }, publicHowOpen ? t("Hide how this works") : t("How this works")));
     const help = h("p", { class: "help-box", id: "pub-leads-help" },
-      t("Free local job leads & demand alerts pulled automatically every 30 minutes around Louisville & Southern Indiana. Tap any card to see the post and reply, or tap \"Post an Open Slot\" when weather spikes demand."));
+      t("Leads neighbors posted around Louisville & Southern Indiana, checked every 30 minutes. Tap any card to see the post and reply, or post an afternoon opening when weather brings more work."));
     const refresh = h("button", { type: "button", class: "block", id: "pub-leads-refresh",
-      onclick: async (e) => { busy(e.currentTarget, true, t("Refreshing…")); await viewLeads(); } }, t("Refresh Leads"));
-    const body = list.length ? list.map(publicLeadCard) : h("p", { class: "empty", id: "pub-leads-empty" }, t("No live local leads in this trade right now. Tap Refresh Leads or check back in a bit."));
+      onclick: async (e) => { busy(e.currentTarget, true, t("Refreshing…")); await viewLeads(); } }, t("Refresh leads"));
+    const body = list.length ? list.map(publicLeadCard) : h("p", { class: "empty", id: "pub-leads-empty" }, t("No leads in this trade right now. Tap Refresh leads or check back in a bit."));
     return h("section", { class: "pub-leads", id: "pub-leads" }, head, help, how, chips, refresh, body);
   }
   async function viewLeads() {
@@ -809,7 +809,7 @@
     const board = can("lead:decide") ? [
       h("section", { id: "leads-open" },
         h("h2", {}, t("Leads to follow up"), boardUnread ? h("span", { class: "badge", id: "leads-unread-badge" }, String(boardUnread)) : null),
-        openShown.length ? openShown.map(leadCard) : h("p", { class: "empty" }, unreadOnlyLeads ? t("No unread leads.") : t("No new jobs right now."))),
+        openShown.length ? openShown.map(leadCard) : h("p", { class: "empty" }, unreadOnlyLeads ? t("No unread leads.") : t("No new leads right now."))),
       declinedShown.length ? h("section", { id: "leads-declined" }, h("h2", {}, t("Recently declined")), declinedShown.map(leadCard)) : null
     ] : [];
     show(back(), syncBar(), h("h1", { id: "leads-title" }, t("Leads")),
@@ -838,10 +838,10 @@
       const r = await client.write("updateJob", [j.id, { status: "declined", expectedVersion: expectedVersion(j) }], { mid, label: "Pass on lead · " + j.customerName, jobId: j.id });
       if (r.error && r.error.code === "conflict") return showConflict(r, mid, err, { status: "declined" });
       if (settle(r, mid, err) === "error") return busy(e.currentTarget, false);
-      toast(t("Lead declined")); go("#/");
-    } }, t("Pass on lead"));
-    const kids = [h("h2", {}, j.status === "new" ? t("New lead") : t("Declined lead")),
-      h("p", { class: "small muted" }, j.status === "new" ? t("Pick a day (and time) to put this job on the schedule, or pass on it. Crew can't see it until you do.") : t("You passed on this job. You can still accept it.")),
+      toast(t("Passed on this lead")); go("#/");
+    } }, t("Pass on this lead"));
+    const kids = [h("h2", {}, j.status === "new" ? t("New lead") : t("Passed on")),
+      h("p", { class: "small muted" }, j.status === "new" ? t("Pick a day (and time) to put this lead on the schedule, or pass on it. Crew can't see it until you do.") : t("You passed on this lead. You can still accept it.")),
       h("label", { for: "lead-date" }, "Day"), d, h("label", { for: "lead-time" }, t("Time (optional)")), tm,
       h("label", { for: "lead-assign" }, t("Assign to")), who, h("div", { class: "gap" }), accept];
     if (j.status === "new") kids.push(decline);
@@ -1404,7 +1404,7 @@
       const r = await client.write("updateJob", [j.id, { status: "declined", expectedVersion: expectedVersion(j) }], { mid, label: "Pass on job · " + j.customerName, jobId: j.id });
       if (r.error && r.error.code === "conflict") return showConflict(r, mid, err, { status: "declined" });
       if (settle(r, mid, err) === "error") return busy(b, false);
-      toast(t("Lead declined")); route();
+      toast(t("Passed on this lead")); route();
     } }, t("Pass")) : null;
     return [h("div", { class: "actions lead-actions" }, acc, dec), err];
   }
@@ -1477,7 +1477,7 @@
   // ---------- alerts ----------
   async function viewAlerts() {
     const ns = await guard(() => client.call("notifications")); if (!ns) return viewOffline();
-    const txt = { assigned: t("New job assigned to you"), done: t("Job marked done"), new_lead: t("New partner import") };
+    const txt = { assigned: t("New job assigned to you"), done: t("Job marked done"), new_lead: t("New lead") };
     show(back(), h("h1", {}, t("Alerts")), ns.length ? h("ul", { class: "team", id: "alerts" }, ns.slice().reverse().map((n) => h("li", { class: n.seen ? "" : "unseen" },
       h("button", { class: "link", onclick: () => go("#/job/" + encodeURIComponent(n.jobId)) }, txt[n.event] || n.event), h("span", { class: "small muted" }, n.seen ? "" : "New")))) : h("p", { class: "empty" }, "No alerts."),
       h("p", { class: "small muted" }, "Phone push alerts come in a later step."));
@@ -1653,7 +1653,7 @@
     const syncPhone = () => { const on = callBox.checked || textBox.checked; phoneWrap.hidden = !on; phone.required = on; };
     callBox.addEventListener("change", syncPhone);
     textBox.addEventListener("change", syncPhone);
-    const save = h("button", { class: "primary block", type: "submit", id: "os-save" }, t("Post open slot"));
+    const save = h("button", { class: "primary block", type: "submit", id: "os-save" }, t("Post an afternoon opening"));
     const form = canWrite ? h("form", { id: "open-slot-form", onsubmit: async (e) => {
       e.preventDefault(); if (save.disabled) return; err.textContent = "";
       const f = Object.fromEntries(new FormData(form));
@@ -1741,7 +1741,7 @@
     });
 
     const weatherRescue = canWrite ? h("div", { id: "os-weather-rescue", hidden: true }) : null;
-    show(back(), syncBar(), h("h1", { id: "open-slots-heading" }, canWrite ? t("Post open slot") : t("Open slots")),
+    show(back(), syncBar(), h("h1", { id: "open-slots-heading" }, canWrite ? t("Post an afternoon opening") : t("Afternoon openings")),
       canWrite ? h("p", { class: "muted" }, t("This posts to the HandHop homepage under “Crews in your area.” Neighborhood and ZIP only, never a customer name or street address.")) : null,
       weatherRescue,
       form,
@@ -1881,7 +1881,7 @@
       markItemRead("request", r.id);
       const btn = e.currentTarget; busy(btn, true, t("Claiming…"));
       const mid = window.HHSync.rid("m_");
-      const res = await client.write("claimJobRequest", [wsId, r.id], { mid, label: t("Claim lead request") });
+      const res = await client.write("claimJobRequest", [wsId, r.id], { mid, label: t("Claim lead") });
       if (settle(res, mid, err) === "error") {
         if (res.error && res.error.code === "card_required") showCardPrompt(err);
         return busy(btn, false, t("Claim lead"));
@@ -1980,7 +1980,7 @@
     const open = list.filter((r) => r.status !== "pending_review" && !isMine(r));
     const mine = list.filter((r) => isMine(r));
     const err = inlineErr("requests-err");
-    const headingKids = [t("Incoming requests")];
+    const headingKids = [t("New leads")];
     const reqUnread = unreadCount("request", pending.concat(open));
     if (reqUnread) headingKids.push(h("span", { class: "badge", id: "requests-unread-badge" }, String(reqUnread)));
     else if (pending.length) headingKids.push(h("span", { class: "badge", id: "requests-badge" }, String(pending.length)));
@@ -1991,7 +1991,7 @@
       err,
       h("section", { id: "incoming-requests" },
         ordered.length ? ordered.map((r) => requestCard(r, err))
-          : h("p", { class: "empty", id: "requests-empty" }, t("No new jobs right now."))),
+          : h("p", { class: "empty", id: "requests-empty" }, t("No new leads right now."))),
       h("p", { class: "hh-moved-note small muted", id: "requests-settings-moved" }, t("Alert settings are in Settings. Review settings are in Reviews.")),
       h("div", { class: "hh-link-row" },
         window.HHOwner ? h("button", { type: "button", class: "link", id: "requests-to-settings", onclick: () => go("#/settings") }, t("Alert settings")) : null,
@@ -2010,11 +2010,11 @@
     const alertErr = inlineErr("alert-err");
     const enabled = h("input", { type: "checkbox", id: "alert-email-enabled", name: "emailAlerts" });
     const emailInput = h("input", { id: "alert-email", name: "alertEmail", type: "email", maxlength: 120, autocomplete: "email", placeholder: client.email() || "you@example.com" });
-    const savedNote = h("p", { class: "small muted", id: "alert-saved", hidden: true }, t("Saved. Alerts include a job summary only until you claim the request. Text (SMS) alerts will unlock once carrier approval completes."));
+    const savedNote = h("p", { class: "small muted", id: "alert-saved", hidden: true }, t("Saved. Alerts include a lead summary only until you claim it. Text (SMS) alerts will unlock once carrier approval completes."));
     const saveAlerts = h("button", { type: "button", class: "primary", id: "alert-save" }, t("Save alerts"));
     const alertsCard = h("article", { class: "card", id: "crew-alerts" },
-      h("h2", { id: "crew-alerts-title" }, t("New job request alerts")),
-      h("label", { class: "toggle", for: "alert-email-enabled" }, enabled, h("span", {}, t("Email me when a new job request comes in"))),
+      h("h2", { id: "crew-alerts-title" }, t("New lead alerts")),
+      h("label", { class: "toggle", for: "alert-email-enabled" }, enabled, h("span", {}, t("Email me when a new lead comes in"))),
       h("label", { for: "alert-email" }, t("Alert email")),
       emailInput,
       h("div", { class: "actions alert-actions" }, saveAlerts),
@@ -2211,7 +2211,7 @@
     const el = ensureIncomingBanner();
     const title = (r && (r.title || r.category)) || t("Job request");
     const place = (r && r.townOrZip) || "";
-    const line = t("Incoming job request nearby: {title}{place}, claim first", { title: title, place: place ? " · " + place : "" });
+    const line = t("New lead nearby: {title}{place}. First crew to claim it gets it.", { title: title, place: place ? " · " + place : "" });
     const text = document.getElementById("incoming-alert-text");
     if (text) text.textContent = line;
     const chimeBtn = document.getElementById("incoming-alert-chime");
