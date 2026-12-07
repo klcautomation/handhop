@@ -521,6 +521,10 @@
           : t("You have a job today: {service}. Open it.", { service: j.service || t("Job") });
       body = [j.service, j.assignedTo ? t("{name} is on this one.", { name: short(nameOf(j.assignedTo)) }) : t("No one is on this one yet.")].filter(Boolean).join(" · ");
       cta = t("Open"); hash = "#/job/" + encodeURIComponent(j.id);
+    } else if (s.followN > 0) {
+      title = s.followN === 1 ? t("You have 1 lead to follow up.") : t("You have {n} leads to follow up.", { n: s.followN });
+      body = t("Call or text them, then pick a date and time to turn each one into a job.");
+      cta = t("See the leads"); hash = "#/leads";
     } else if (s.owed) {
       title = t("{name} still owes {amount}. Record it.", { name: s.owed.customerName, amount: C.fmtMoney(s.owed.money.owed) });
       body = t("Tap to open the job and record the payment.");
@@ -575,8 +579,13 @@
     // Jobs = scheduled work only. Claimed-but-unscheduled requests are leads to schedule, counted separately.
     const toScheduleN = incoming.filter((r) => isMine(r) && C.requestStage(r) === "claimed").length;
     const myJobN = C.filterMyJobs(live, me.id, "active").length + incoming.filter((r) => isMine(r) && C.requestStage(r) === "scheduled").length;
-    const newN = pendingRequests + leads.length;
-    const newHash = pendingRequests || !leads.length ? (can("request:read") ? "#/requests" : "#/list") : "#/leads";
+    // Two different things, counted separately (p16):
+    //  poolN   = real open requests in the neighbor pool (hh_job_requests, unclaimed). "New leads nearby" + the neighbor line.
+    //  followN = the owner's own imported leads (jobs with status "new"). "Leads to follow up", linked to #/leads. Nothing here was posted by a neighbor.
+    const poolN = can("request:read") ? incoming.filter((r) => isUnclaimedIncoming(r) && !isMine(r)).length : 0;
+    const followN = leads.length;
+    const newN = poolN;
+    const newHash = "#/requests";
     const nowHM = new Intl.DateTimeFormat("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
     const nextJob = todays.find((j) => j.status !== "done" && (!j.start || j.start >= nowHM)) || todays.find((j) => j.status !== "done") || null;
     const owed = can("money:all") ? live.find((j) => j.money && j.money.owed > 0 && j.date <= day) || null : null;
@@ -594,7 +603,9 @@
     const members = ws.members || [];
     const availN = members.filter((m) => (status[m.id] || {}).available).length;
     const tiles = h("nav", { class: "hh-tiles", id: "home-tiles", "aria-label": t("Main") },
-      homeTile("tile-new", t("New jobs"), newN ? t("{n} waiting nearby", { n: newN }) : t("Nothing waiting right now"), newHash, newN > 0),
+      newN > 0 ? homeTile("tile-new", t("New jobs"), t("{n} waiting nearby", { n: newN }), newHash, true)
+        : followN > 0 ? homeTile("tile-new", t("Leads to follow up"), t("{n} waiting", { n: followN }), "#/leads", true)
+          : homeTile("tile-new", t("New jobs"), t("Nothing waiting right now"), newHash, false),
       homeTile("tile-crews", t("Crews"), members.length > 1 ? t("{a} of {n} available", { a: availN, n: members.length }) : (myStatus.available ? t("You're available") : t("You're off")), "#/crews"),
       homeTile("tile-reviews", t("Reviews"), t("Verified Crew Reviews"), "#/reviews"),
       homeTile("tile-settings", t("Settings"), t("Alerts, login, more"), "#/settings"));
@@ -625,7 +636,7 @@
       h("button", { type: "button", class: "link", id: "see-all-jobs", onclick: () => go(can("lead:decide") ? "#/list" : "#/my-jobs") }, t("See all jobs")));
 
     show(header, window.HHOwner ? window.HHOwner.switcher() : null, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(),
-      nextStepCard({ newN, newHash, nextJob, owed, toScheduleN }), tiles, trust, more, avail, todayBox, bottomBar());
+      nextStepCard({ newN, newHash, nextJob, owed, toScheduleN, followN }), tiles, trust, more, avail, todayBox, bottomBar());
   }
   // ---------- More (#/more), Crews (#/crews), Reviews (#/reviews), typical rates (#/rates) ----------
   async function viewMore() {
@@ -797,11 +808,11 @@
     const boardUnread = unreadCount("job", open);
     const board = can("lead:decide") ? [
       h("section", { id: "leads-open" },
-        h("h2", {}, t("Leads"), boardUnread ? h("span", { class: "badge", id: "leads-unread-badge" }, String(boardUnread)) : null),
+        h("h2", {}, t("Leads to follow up"), boardUnread ? h("span", { class: "badge", id: "leads-unread-badge" }, String(boardUnread)) : null),
         openShown.length ? openShown.map(leadCard) : h("p", { class: "empty" }, unreadOnlyLeads ? t("No unread leads.") : t("No new jobs right now."))),
       declinedShown.length ? h("section", { id: "leads-declined" }, h("h2", {}, t("Recently declined")), declinedShown.map(leadCard)) : null
     ] : [];
-    show(back(), syncBar(), h("h1", { id: "leads-title" }, t("New jobs")),
+    show(back(), syncBar(), h("h1", { id: "leads-title" }, t("Leads")),
       publicLeadsPanel(publicRows), ...board, bottomBar());
   }
   function leadSection(j, err) {

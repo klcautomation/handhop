@@ -15,8 +15,9 @@
 
   function modeLabel(m, me) {
     if (me && me.platformAdmin && m.workspaceId === KLC_DEMO) return L("HandHop Owner + Stats");
-    const name = String(m.workspaceName || L("Workspace")).replace(/^TEST - /, "").replace(/ \(synthetic\)$/, "");
-    return name + " · " + L(ROLE[m.role] || m.role || "");
+    const name = String(m.workspaceName || "").replace(/^TEST - /, "").replace(/ \(synthetic\)$/, "").trim() || L("Workspace");
+    const role = L(ROLE[m.role] || m.role || "");
+    return role ? name + " · " + role : name;
   }
 
   // Segmented mode switcher for people who belong to more than one workspace. Hidden for everyone else.
