@@ -45,7 +45,7 @@
       chipJob: "Post a job (20 sec)",
       chipMarkup: "Why no $50 markup?",
       chipCrew: "I'm a local contractor",
-      chipCall: "Call our 24/7 AI line",
+      chipCall: "Call our 24/7 front desk line",
       pickTrade: "What do you need help with?",
       pickTown: "Which town should the crew come to?",
       openForm: "Open 20-Second Form →",
@@ -55,10 +55,10 @@
       crew: "Own a local crew? Keep 100% of every job. HandHop charges zero per-lead fees, and only one crew locks each job, so no bidding wars. Try it free for 90 days, then $99/mo. Founding crews lock in $49/mo for as long as they stay subscribed. Cancel anytime.",
       crewCta: "See contractor sign-up →",
       appCta: "Open the crew app →",
-      call: "Our 24/7 AI line can help you post a job or answer questions any time, day or night.",
+      call: "Our 24/7 front desk line can help you post a job or answer questions any time, day or night.",
       callCta: "Call (812) 940-3556",
       emailCta: "Email handhop@klcautomation.net",
-      fallback: "I've got you. You can post a job in 20 seconds, ask why there's no $50 markup, sign up as a local contractor, or call our 24/7 AI line at (812) 940-3556.",
+      fallback: "I've got you. You can post a job in 20 seconds, ask why there's no $50 markup, sign up as a local contractor, or call our 24/7 front desk line at (812) 940-3556.",
       gutters: "Need gutters cleared or repaired? Local crews on HandHop handle gutter cleaning and fixes in Louisville and Southern Indiana. Post the job in 20 seconds. It's free for homeowners, and one local crew claims it.",
       yard: "Need yard work, cleanup, or mowing? Post it on HandHop in 20 seconds. A local crew in Louisville or Southern Indiana can claim the job, and homeowners stay 100% free.",
       wash: "Need pressure washing? Choose Property maintenance (or Other) on the 20-second form and describe the driveway, siding, or patio. One local crew claims the job, and nobody else gets your number.",
@@ -75,8 +75,8 @@
       reviews: "HandHop Verified Crew Reviews come only from completed HandHop jobs, so you're seeing how local crews actually did for neighbors like you.",
       area: "HandHop is for Louisville and Southern Indiana, including Jeffersonville, New Albany, Clarksville, Sellersburg, and nearby towns. Post a job in 20 seconds and a local crew can claim it.",
       spanish: "Sí! The whole HandHop site is in English and Spanish. Tap ES at the top, or keep chatting with me in Spanish anytime.",
-      phone: "Call our 24/7 AI line at (812) 940-3556 any time, or email handhop@klcautomation.net. You can also post a job in 20 seconds right here.",
-      email: "Email us anytime at handhop@klcautomation.net, or call the 24/7 AI line at (812) 940-3556.",
+      phone: "Call our 24/7 front desk line at (812) 940-3556 any time, or email handhop@klcautomation.net. You can also post a job in 20 seconds right here.",
+      email: "Email us anytime at handhop@klcautomation.net, or call the 24/7 front desk line at (812) 940-3556.",
       cost: "HandHop is 100% free for homeowners. Crews pay zero lead fees, so you don't get a hidden $20–$50 markup baked into your quote. One local crew claims the job and you get honest local pricing.",
       how: "Tell us what you need and your town. It takes about 20 seconds. We review the request, it appears on the local board, and one nearby crew claims the job. You'll hear from that crew shortly. Homeowners stay free."
     },
@@ -577,7 +577,7 @@
     if (has(q, ["contractor", "contratista", "founding", "fundador", "crew app", "sign up", "signup", "registr", "trial", "prueba", "$49", "$99", "49/mo", "99/mo"])) {
       return { text: t("crew"), after: "crew" };
     }
-    if (has(q, ["24/7", "24-7", "ai line", "phone", "call", "llamar", "llama", "telefono", "teléfono", "812", "940-3556", "9403556"])) {
+    if (has(q, ["24/7", "24-7", "front desk", "phone", "call", "llamar", "llama", "telefono", "teléfono", "812", "940-3556", "9403556"])) {
       return { text: t("phone"), after: "call" };
     }
     if (has(q, ["email", "correo", "@", "handhop@"])) {

@@ -1649,7 +1649,7 @@
       h("label", { for: "os-phone" }, t("Public contact phone")),
       h("p", { class: "small muted", id: "os-phone-hint" }, "Shown only if you allow Call now or Text now. Use the KLC desk if you don't want your personal cell on the site."),
       phone,
-      h("button", { type: "button", id: "os-front-desk", class: "block", onclick: () => { phone.value = FRONT_DESK; } }, t("Use KLC AI Front Desk ") + FRONT_DESK));
+      h("button", { type: "button", id: "os-front-desk", class: "block", onclick: () => { phone.value = FRONT_DESK; } }, t("Use KLC 24/7 Front Desk ") + FRONT_DESK));
     const syncPhone = () => { const on = callBox.checked || textBox.checked; phoneWrap.hidden = !on; phone.required = on; };
     callBox.addEventListener("change", syncPhone);
     textBox.addEventListener("change", syncPhone);
@@ -1667,7 +1667,7 @@
       if (windowLabel.length < 2) return (err.textContent = t("Open time window is required"));
       const allowCall = !!callBox.checked, allowText = !!textBox.checked;
       const contactPhone = C.cleanText(f.contactPhone, 24);
-      if ((allowCall || allowText) && contactPhone.length < 7) return (err.textContent = t("Add a public contact phone, or use the KLC AI Front Desk."));
+      if ((allowCall || allowText) && contactPhone.length < 7) return (err.textContent = t("Add a public contact phone, or use the KLC 24/7 Front Desk."));
       const input = { date: f.date, area, window: windowLabel, note, routeLabel: route, allowCall, allowText };
       if (trade) input.trade = trade;
       if (allowCall || allowText) input.contactPhone = contactPhone;
