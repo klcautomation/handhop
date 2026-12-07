@@ -2424,3 +2424,8 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 @media (min-width: 481px) {
   .site-header .header-actions { flex-wrap: nowrap; max-width: none; }
 }
+
+/* p15: EN|ES toggle, unselected side is always dark text (Jacob, Dec 6 8:22 PM ET) */
+.lang-toggle button { color: #111; }
+.lang-toggle button[aria-pressed="true"], .lang-toggle button.is-active { color: #fff; }
+.hh-ad-langs button { color: #111; }

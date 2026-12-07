@@ -270,7 +270,7 @@
   // ---------- Claimed request -> scheduled (p14) ----------
   // Stage order: claimed -> scheduled -> completed. "Scheduled" = the request is claimed AND a date + time were saved.
   // (No new status value is needed: hh_job_requests.status stays 'claimed' until completion; see supabase-migrations/20261206_hh_schedule_job_request.sql.)
-  const FEATURES = { homeownerConfirm: false };  // OFF by default. Jacob has not approved the wording yet (Dec 6 2026).
+  const FEATURES = { homeownerConfirm: true };  // ON (Jacob approved the booked text, Dec 6 2026 8:18 PM ET). It never sends: it only opens the crew member's own text/email app, prefilled.
   function requestStage(r) {
     if (!r) return "";
     if (r.status === "completed") return "completed";
@@ -294,9 +294,8 @@
     const H = +m[1];
     return ((H + 11) % 12 + 1) + ":" + m[2] + (H < 12 ? " AM" : " PM");
   }
-  // Homeowner confirmation text (flag-off template). Same wording as CONFIRMATION-DRAFT.md. Never sent by the app:
-  // when the flag is on it only opens the crew member's own text/email app, prefilled. KLC-domain link only.
-  const CONFIRM_LINK = "https://handhop.klcautomation.net";
+  // Homeowner booked text. Same wording as CONFIRMATION-DRAFT.md (p15: no website link). Never sent by the app:
+  // it only opens the crew member's own text/email app, prefilled. The language follows the app's current language.
   function confirmationMessage(lang, o) {
     const es = lang === "es";
     const d = new Date(String(o.date) + "T12:00:00");
@@ -306,9 +305,9 @@
     const crew = String(o.crewFirst || "").trim() || (es ? "tu equipo local" : "your local crew");
     const quote = String(o.quote || "").trim();
     if (es) return (first ? "Hola " + first + ", soy " : "Hola, soy ") + crew + " de HandHop. Quedamos para el " + when + "." +
-      (quote ? " Mi cotización: " + quote + "." : "") + " Escríbeme por aquí si necesitas cambiar algo. Más información: " + CONFIRM_LINK;
+      (quote ? " Mi cotización: " + quote + "." : "") + " Escríbeme por aquí si necesitas cambiar algo.";
     return (first ? "Hi " + first + ", it's " : "Hi, it's ") + crew + " with HandHop. We're set for " + when + "." +
-      (quote ? " My estimate: " + quote + "." : "") + " Reply here if you need to change anything. More info: " + CONFIRM_LINK;
+      (quote ? " My estimate: " + quote + "." : "") + " Reply here if you need to change anything.";
   }
 
   function mapUrl(address) { return "https://maps.google.com/?q=" + encodeURIComponent(String(address || "")); }
@@ -317,5 +316,5 @@
     validLatLng, distanceMiles, navUrl,
     LIST_STATUS, LIST_PRESETS, zipOf, weekStart, listRange, listStatusOk, listSearchOk, filterJobsList, mapUrl,
     MY_JOB_FILTERS, isAssignedJob, filterMyJobs,
-    FEATURES, requestStage, checkSchedule, clock12, confirmationMessage, CONFIRM_LINK };
+    FEATURES, requestStage, checkSchedule, clock12, confirmationMessage };
 });

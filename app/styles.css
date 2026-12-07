@@ -1462,3 +1462,9 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 .sched-form .sched-actions button { width: 100%; min-height: var(--tap); }
 .sched-confirm { margin-top: var(--space-2); display: flex; flex-wrap: wrap; gap: var(--space-1); }
 @media (max-width: 480px) { .sched-form .sched-row { grid-template-columns: 1fr; } }
+
+/* p15: toggle words are always dark so they can be read (Jacob, Dec 6 8:22 PM ET). Selected pill keeps its yellow fill. */
+.hh-mode-btn { color: #111; background: #fff; border: 1.5px solid #cfc7bf; font-size: 1rem; }
+.hh-mode-btn.on { background: #f5d77f; color: #111; border-color: #d9b64a; }
+.lang-toggle button { color: #111; }
+.lang-toggle button[aria-pressed="true"], .lang-toggle button.is-active { background: var(--ink); color: #fff; }

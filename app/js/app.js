@@ -510,6 +510,10 @@
       title = s.newN === 1 ? t("You have 1 new job nearby. Tap to see it.") : t("You have {n} new jobs nearby. Tap to see them.", { n: s.newN });
       body = t("Neighbors posted these nearby. Each number goes to one crew only.");
       cta = t("See the jobs"); hash = s.newHash;
+    } else if (s.toScheduleN > 0) {
+      title = s.toScheduleN === 1 ? t("You have 1 lead to schedule. Open it.") : t("You have {n} leads to schedule. Open them.", { n: s.toScheduleN });
+      body = t("Call or text them, then pick a date and time.");
+      cta = t("Schedule it"); hash = "#/my-jobs";
     } else if (s.nextJob) {
       const j = s.nextJob, town = townOf(j.address), when = j.start ? fmtTime(j.start) : "";
       title = when && town ? t("Your next job is at {time} in {town}. Open it.", { time: when, town })
@@ -568,7 +572,9 @@
     const myStatus = status[me.id] || { available: false };
     const unseen = notes.filter((n) => !n.seen).length;
     const newJobs = client.outbox.filter((o) => o.method === "createJob" && o.args[0] === wsId);
-    const myJobN = C.filterMyJobs(live, me.id, "active").length + incoming.filter((r) => isMine(r) && r.status !== "completed").length;
+    // Jobs = scheduled work only. Claimed-but-unscheduled requests are leads to schedule, counted separately.
+    const toScheduleN = incoming.filter((r) => isMine(r) && C.requestStage(r) === "claimed").length;
+    const myJobN = C.filterMyJobs(live, me.id, "active").length + incoming.filter((r) => isMine(r) && C.requestStage(r) === "scheduled").length;
     const newN = pendingRequests + leads.length;
     const newHash = pendingRequests || !leads.length ? (can("request:read") ? "#/requests" : "#/list") : "#/leads";
     const nowHM = new Intl.DateTimeFormat("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
@@ -619,7 +625,7 @@
       h("button", { type: "button", class: "link", id: "see-all-jobs", onclick: () => go(can("lead:decide") ? "#/list" : "#/my-jobs") }, t("See all jobs")));
 
     show(header, window.HHOwner ? window.HHOwner.switcher() : null, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(),
-      nextStepCard({ newN, newHash, nextJob, owed }), tiles, trust, more, avail, todayBox, bottomBar());
+      nextStepCard({ newN, newHash, nextJob, owed, toScheduleN }), tiles, trust, more, avail, todayBox, bottomBar());
   }
   // ---------- More (#/more), Crews (#/crews), Reviews (#/reviews), typical rates (#/rates) ----------
   async function viewMore() {
@@ -699,7 +705,7 @@
     const open = h("button", { class: "primary", onclick: () => { markItemRead("job", j.id); go("#/job/" + encodeURIComponent(j.id)); } }, t("Open lead"));
     const call = onUseMarkRead("job", j.id, callBtn(j.customerPhone));
     return withReadState(h("article", { class: "card job lead", "data-lead": j.id },
-      h("div", { class: "when" }, t("New job") + " · " + fmtDay(j.date)),
+      h("div", { class: "when" }, t("New lead") + " · " + fmtDay(j.date)),
       titleRow(j.customerName, "cust"),
       h("div", { class: "meta wrap-any" }, (j.service || t("No job description")) + (j.address ? " · " + j.address : "")),
       phoneLine(j.customerPhone),
@@ -809,7 +815,7 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d.value)) { err.textContent = t("Pick a date."); return; }
       busy(e.currentTarget, true);
       const mid = window.HHSync.rid("m_");
-      const r = await client.write("updateJob", [j.id, { status: "scheduled", date: d.value, start: tm.value || "", expectedVersion: expectedVersion(j) }], { mid, label: "Accept job · " + j.customerName, jobId: j.id });
+      const r = await client.write("updateJob", [j.id, { status: "scheduled", date: d.value, start: tm.value || "", expectedVersion: expectedVersion(j) }], { mid, label: "Accept lead · " + j.customerName, jobId: j.id });
       if (r.error && r.error.code === "conflict") return showConflict(r, mid, err, { status: "scheduled" });
       if (settle(r, mid, err) === "error") return busy(e.currentTarget, false);
       if (who.value) { const m2 = window.HHSync.rid("m_"); settle(await client.write("assignJob", [j.id, who.value], { mid: m2, label: "Assign " + j.customerName, jobId: j.id }), m2, err); }
@@ -818,7 +824,7 @@
     const decline = h("button", { class: "block", id: "lead-decline", onclick: async (e) => {
       err.textContent = ""; busy(e.currentTarget, true);
       const mid = window.HHSync.rid("m_");
-      const r = await client.write("updateJob", [j.id, { status: "declined", expectedVersion: expectedVersion(j) }], { mid, label: "Pass on job · " + j.customerName, jobId: j.id });
+      const r = await client.write("updateJob", [j.id, { status: "declined", expectedVersion: expectedVersion(j) }], { mid, label: "Pass on lead · " + j.customerName, jobId: j.id });
       if (r.error && r.error.code === "conflict") return showConflict(r, mid, err, { status: "declined" });
       if (settle(r, mid, err) === "error") return busy(e.currentTarget, false);
       toast(t("Lead declined")); go("#/");
@@ -1256,17 +1262,24 @@
       const f = C.MY_JOB_FILTERS.includes(myJobsFilter) ? myJobsFilter : "active";
       myJobsFilter = f;
       const rows = C.filterMyJobs(jobs, me.id, f);
-      const reqs = claimed.filter((r) => f === "all" || (f === "done" ? r.status === "completed" : r.status !== "completed"))
-        .sort((a, b) => (C.requestStage(a) === "claimed" ? 0 : 1) - (C.requestStage(b) === "claimed" ? 0 : 1) || reqWhen(a).localeCompare(reqWhen(b)));
+      // Jobs are scheduled work. A claimed request with no date yet is still a lead, so it sits in "Leads to schedule".
+      const leadsToSchedule = f === "done" ? [] : claimed.filter((r) => C.requestStage(r) === "claimed");
+      const reqJobs = claimed.filter((r) => { const st = C.requestStage(r); return f === "all" ? (st === "scheduled" || st === "completed") : f === "done" ? st === "completed" : st === "scheduled"; })
+        .sort((a, b) => reqWhen(a).localeCompare(reqWhen(b)));
       chips.replaceChildren(
         chip(t("Active"), f === "active", { id: "my-jobs-active", onclick: () => { myJobsFilter = "active"; render(); } }),
         chip(t("Done"), f === "done", { id: "my-jobs-done", onclick: () => { myJobsFilter = "done"; render(); } }),
         chip(t("All"), f === "all", { id: "my-jobs-all", onclick: () => { myJobsFilter = "all"; render(); } })
       );
-      const total = rows.length + reqs.length;
+      const total = rows.length + reqJobs.length;   // scheduled work only
       count.textContent = total ? String(total) : "";
-      const cards = reqs.map((r) => requestCard(r, err)).concat(rows.map(jobCard));
-      results.replaceChildren(...(cards.length ? cards : [h("p", { class: "empty", id: "my-jobs-empty" }, emptyFor(f))]));
+      const jobCards = reqJobs.map((r) => requestCard(r, err)).concat(rows.map(jobCard));
+      const kids = [];
+      if (leadsToSchedule.length) kids.push(h("section", { id: "my-leads-to-schedule" },
+        h("h2", { id: "my-leads-title" }, t("Leads to schedule"), h("span", { class: "badge", id: "my-leads-count" }, String(leadsToSchedule.length))),
+        leadsToSchedule.map((r) => requestCard(r, err))));
+      if (jobCards.length) kids.push(h("section", { id: "my-scheduled-jobs" }, leadsToSchedule.length ? h("h2", {}, t("Scheduled jobs")) : null, jobCards));
+      results.replaceChildren(...(kids.length ? kids : [h("p", { class: "empty", id: "my-jobs-empty" }, emptyFor(f))]));
     }
     render();
     show(back(), syncBar(), h("h1", { id: "my-jobs-title" }, t("My Jobs")), chips, count, err, h("div", { id: "incoming-requests-mine" }, results), bottomBar());
@@ -1332,7 +1345,8 @@
       const shown = unreadOnlyList ? res.rows.filter((j) => !isItemRead("job", j.id)) : res.rows;
       const zipTxt = P.zips.length ? P.zips.map((z) => z === "none" ? t("No ZIP") : z).join(", ") : t("All ZIPs");
       const dateTxt = range.from === range.to ? fmtShort(range.from) : fmtShort(range.from) + " – " + fmtShort(range.to);
-      count.textContent = shown.length + (shown.length === 1 ? " job" : " jobs") + " · " + zipTxt + " · " + dateTxt + (unreadOnlyList ? " · " + t("Unread") : "");
+      const leadsShown = shown.filter((j) => C.isLead(j)).length, jobsShown = shown.length - leadsShown;
+      count.textContent = [t(jobsShown === 1 ? "{n} job" : "{n} jobs", { n: jobsShown }), leadsShown ? t(leadsShown === 1 ? "{n} lead" : "{n} leads", { n: leadsShown }) : null].filter(Boolean).join(" · ") + " · " + zipTxt + " · " + dateTxt + (unreadOnlyList ? " · " + t("Unread") : "");
       if (!jobs.length) return results.replaceChildren(h("p", { class: "empty", id: "list-empty" }, t("No jobs yet.")));
       if (!P.statuses.length) return results.replaceChildren(h("p", { class: "empty", id: "list-empty" }, "Pick at least one status above."));
       if (!shown.length) return results.replaceChildren(h("p", { class: "empty", id: "list-empty" }, unreadOnlyList ? t("No unread jobs in this filter.") : "Nothing matches. Try another date range, ZIP or status."),
@@ -1756,11 +1770,10 @@
     const stage = C.requestStage(r);
     return ({ pending_review: t("Needs review"), approved: t("On the board"), claimed: t("Claimed"), scheduled: t("Scheduled"), completed: t("Completed"), closed: t("Passed") })[stage] || stage;
   }
-  // Flag for the homeowner confirmation text. OFF in the shipped build (C.FEATURES.homeownerConfirm === false).
-  // The localStorage switch exists only so the wording can be reviewed on a test phone; nothing is ever sent by the app.
+  // Homeowner booked text is ON (C.FEATURES.homeownerConfirm === true). Kill switch: localStorage hh_flag_homeowner_confirm = "0".
   function confirmFlagOn() {
-    if (C.FEATURES.homeownerConfirm === true) return true;
-    try { return kv.get("hh_flag_homeowner_confirm") === "1" || localStorage.getItem("hh_flag_homeowner_confirm") === "1"; } catch (e) { return false; }
+    if (C.FEATURES.homeownerConfirm !== true) return false;
+    try { return localStorage.getItem("hh_flag_homeowner_confirm") !== "0"; } catch (e) { return true; }
   }
   function whenLine(r) {
     return fmtDay(r.scheduledDate) + " · " + fmtTime(r.scheduledTime);
@@ -1800,18 +1813,17 @@
     const form = h("div", { class: "sched-form", id: "sch-form-" + id, "data-sched": isResched ? "resched" : "new", hidden: isResched ? true : null }, kids);
     return form;
   }
+  // Booked text for the homeowner. The app sends nothing: these are plain sms:/mailto: links that open the crew member's
+  // own text or email app with the message filled in. They press Send themselves. Language follows the app language.
   function confirmLinks(r) {
     if (!confirmFlagOn() || C.requestStage(r) !== "scheduled") return null;
-    const first = firstNameOf(me && me.name) || "";
-    const pick = (lang) => C.confirmationMessage(lang, { homeownerFirst: firstNameOf(r.customerName), crewFirst: first, date: r.scheduledDate, time: r.scheduledTime, quote: r.crewQuote });
+    const lang = (window.HH_I18N && HH_I18N.getLang && HH_I18N.getLang()) === "es" ? "es" : "en";
+    const msg = C.confirmationMessage(lang, { homeownerFirst: firstNameOf(r.customerName), crewFirst: firstNameOf(me && me.name) || "", date: r.scheduledDate, time: r.scheduledTime, quote: r.crewQuote });
     const tel = e164(r.customerPhone), mail = r.customerEmail;
-    const mk = (lang, label) => {
-      const msg = pick(lang);
-      if (tel) return h("a", { class: "btn", href: "sms:" + tel + "?&body=" + encodeURIComponent(msg), "data-confirm": lang }, label);
-      if (mail) return h("a", { class: "btn", href: "mailto:" + mail + "?subject=" + encodeURIComponent("HandHop") + "&body=" + encodeURIComponent(msg), "data-confirm": lang }, label);
-      return null;
-    };
-    return h("div", { class: "row sched-confirm", id: "sch-confirm-" + r.id }, mk("en", t("Text confirmation in English")), mk("es", t("Text confirmation in Spanish")));
+    const kids = [];
+    if (tel) kids.push(h("a", { class: "btn", id: "sch-confirm-sms-" + r.id, href: "sms:" + tel + "?&body=" + encodeURIComponent(msg), "data-confirm": "sms" }, t("Text booking confirmation")));
+    if (mail) kids.push(h("a", { class: "btn", id: "sch-confirm-mail-" + r.id, href: "mailto:" + mail + "?subject=" + encodeURIComponent(lang === "es" ? "Tu cita con HandHop" : "Your booking with HandHop") + "&body=" + encodeURIComponent(msg), "data-confirm": "mail" }, t("Email booking confirmation")));
+    return kids.length ? h("div", { class: "row sched-confirm", id: "sch-confirm-" + r.id }, kids) : null;
   }
   function telHref(phone) {
     const d = String(phone || "").replace(/\D/g, "");
@@ -1858,13 +1870,13 @@
       markItemRead("request", r.id);
       const btn = e.currentTarget; busy(btn, true, t("Claiming…"));
       const mid = window.HHSync.rid("m_");
-      const res = await client.write("claimJobRequest", [wsId, r.id], { mid, label: t("Claim job request") });
+      const res = await client.write("claimJobRequest", [wsId, r.id], { mid, label: t("Claim lead request") });
       if (settle(res, mid, err) === "error") {
         if (res.error && res.error.code === "card_required") showCardPrompt(err);
-        return busy(btn, false, t("Claim job"));
+        return busy(btn, false, t("Claim lead"));
       }
-      toast(t("Job claimed")); route();
-    } }, t("Claim job")) : null;
+      toast(t("Lead claimed")); route();
+    } }, t("Claim lead")) : null;
     const approve = canAct && unclaimed && r.status === "pending_review" ? h("button", { type: "button", id: "req-approve-" + r.id, onclick: async (e) => {
       markItemRead("request", r.id);
       const btn = e.currentTarget; busy(btn, true, t("Approving…"));
@@ -1899,7 +1911,7 @@
     const slotLine = slot ? [fmtStamp(slot.date), slot.area, slot.window].filter(Boolean).join(" · ") : "";
     const lines = [
       h("div", { class: "when" }, (fmtStamp(r.createdAt) || "New request") + (r.category ? " · " + r.category : "")),
-      titleRow(r.title || t("Job request"), "cust"),
+      titleRow(r.title || t("Lead"), "cust"),
       h("p", { class: "meta wrap-any" }, [r.townOrZip, r.timing, r.budgetNote].filter(Boolean).join(" · ")),
       r.description ? h("p", { class: "meta wrap-any", "data-desc": "1" }, r.description) : null,
       slotLine ? h("span", { class: "tag slot-badge" }, "Open slot · " + slotLine) : null,
