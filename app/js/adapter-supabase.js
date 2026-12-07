@@ -73,6 +73,7 @@
         throw new BackendError(msg, hint, extra);
       }
       if (j && j.code === "42501") throw new BackendError("Not allowed", "forbidden");
+      if (r.status === 404 && j && /could not find the function|PGRST202/i.test(String(j.message || "") + String(j.code || ""))) throw new BackendError("That isn't available yet. Try again in a little while.", "unavailable");
       if (r.status === 429) throw new BackendError("Busy. Try again in a minute.", "rate_limited");
       if (r.status >= 500) throw new BackendError("The server had a problem. Kept on this phone; try again.", "server");
       throw new BackendError(msg, "invalid");
@@ -268,6 +269,11 @@
     claimJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_claim_job_request", { p_workspace_id: ws, p_request_id: id }); }
     dismissJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_dismiss_job_request", { p_workspace_id: ws, p_request_id: id }); }
     releaseJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_release_job_request", { p_workspace_id: ws, p_request_id: id }); }
+    // p14: save date, time, quote and note on a claimed request (also used to reschedule). Needs 20261206_hh_schedule_job_request.sql.
+    scheduleJobRequest(token, ws, id, input, mid) {
+      const i = input || {};
+      return this._rpc(token, "hh_schedule_job_request", { p_workspace_id: ws, p_request_id: id, p_date: i.date, p_time: i.time, p_quote: i.quote || "", p_note: i.note || "" });
+    }
     completeJobRequest(token, ws, id, mid) { return this._rpc(token, "hh_complete_job_request", { ws, p_id: id }); }
     getCrewAlertPrefs(token, ws) { return this._rpc(token, "hh_get_crew_alert_prefs", { ws }); }
     saveCrewAlertPrefs(token, ws, emailEnabled, alertEmail, categories) {

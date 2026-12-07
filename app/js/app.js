@@ -568,7 +568,7 @@
     const myStatus = status[me.id] || { available: false };
     const unseen = notes.filter((n) => !n.seen).length;
     const newJobs = client.outbox.filter((o) => o.method === "createJob" && o.args[0] === wsId);
-    const myJobN = C.filterMyJobs(live, me.id, "active").length;
+    const myJobN = C.filterMyJobs(live, me.id, "active").length + incoming.filter((r) => isMine(r) && r.status !== "completed").length;
     const newN = pendingRequests + leads.length;
     const newHash = pendingRequests || !leads.length ? (can("request:read") ? "#/requests" : "#/list") : "#/leads";
     const nowHM = new Intl.DateTimeFormat("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
@@ -1241,24 +1241,35 @@
   let myJobsFilter = "active";
   async function viewMyJobs() {
     const jobs = await guard(() => client.call("listJobs", wsId)); if (!jobs) return viewOffline();
+    // Requests this crew claimed (claimed -> scheduled -> completed) live here too, so a scheduled job shows its date and time.
+    let claimed = [];
+    if (can("request:read")) {
+      try { const listed = await client.call("listJobRequests", wsId); claimed = (Array.isArray(listed) ? listed : []).filter(isMine); } catch (e) { claimed = []; }
+    }
     const chips = h("div", { class: "chips", id: "my-jobs-filters", role: "group", "aria-label": t("My Jobs") });
     const count = h("p", { class: "count", id: "my-jobs-count", "aria-live": "polite" });
+    const err = inlineErr("my-jobs-err");
     const results = h("div", { id: "my-jobs-results" });
     const emptyFor = (f) => f === "done" ? t("No completed jobs yet.") : f === "all" ? t("No assigned jobs.") : t("No assigned jobs right now.");
+    const reqWhen = (r) => (r.scheduledDate || "9999-12-31") + " " + (r.scheduledTime || "");
     function render() {
       const f = C.MY_JOB_FILTERS.includes(myJobsFilter) ? myJobsFilter : "active";
       myJobsFilter = f;
       const rows = C.filterMyJobs(jobs, me.id, f);
+      const reqs = claimed.filter((r) => f === "all" || (f === "done" ? r.status === "completed" : r.status !== "completed"))
+        .sort((a, b) => (C.requestStage(a) === "claimed" ? 0 : 1) - (C.requestStage(b) === "claimed" ? 0 : 1) || reqWhen(a).localeCompare(reqWhen(b)));
       chips.replaceChildren(
         chip(t("Active"), f === "active", { id: "my-jobs-active", onclick: () => { myJobsFilter = "active"; render(); } }),
         chip(t("Done"), f === "done", { id: "my-jobs-done", onclick: () => { myJobsFilter = "done"; render(); } }),
         chip(t("All"), f === "all", { id: "my-jobs-all", onclick: () => { myJobsFilter = "all"; render(); } })
       );
-      count.textContent = rows.length ? String(rows.length) : "";
-      results.replaceChildren(...(rows.length ? rows.map(jobCard) : [h("p", { class: "empty", id: "my-jobs-empty" }, emptyFor(f))]));
+      const total = rows.length + reqs.length;
+      count.textContent = total ? String(total) : "";
+      const cards = reqs.map((r) => requestCard(r, err)).concat(rows.map(jobCard));
+      results.replaceChildren(...(cards.length ? cards : [h("p", { class: "empty", id: "my-jobs-empty" }, emptyFor(f))]));
     }
     render();
-    show(back(), syncBar(), h("h1", { id: "my-jobs-title" }, t("My Jobs")), chips, count, results, bottomBar());
+    show(back(), syncBar(), h("h1", { id: "my-jobs-title" }, t("My Jobs")), chips, count, err, h("div", { id: "incoming-requests-mine" }, results), bottomBar());
   }
 
   // ---------- Jobs & Leads (#/list): date + ZIP + status + search, filtered on the phone from the cached list ----------
@@ -1741,8 +1752,66 @@
     const day = String(ts || "").slice(0, 10);
     return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? fmtDay(day) : "";
   }
-  function requestStatusLabel(status) {
-    return ({ pending_review: t("Needs review"), approved: t("On the board"), claimed: "Booked", completed: "Completed", closed: "Passed" })[status] || status;
+  function requestStatusLabel(r) {
+    const stage = C.requestStage(r);
+    return ({ pending_review: t("Needs review"), approved: t("On the board"), claimed: t("Claimed"), scheduled: t("Scheduled"), completed: t("Completed"), closed: t("Passed") })[stage] || stage;
+  }
+  // Flag for the homeowner confirmation text. OFF in the shipped build (C.FEATURES.homeownerConfirm === false).
+  // The localStorage switch exists only so the wording can be reviewed on a test phone; nothing is ever sent by the app.
+  function confirmFlagOn() {
+    if (C.FEATURES.homeownerConfirm === true) return true;
+    try { return kv.get("hh_flag_homeowner_confirm") === "1" || localStorage.getItem("hh_flag_homeowner_confirm") === "1"; } catch (e) { return false; }
+  }
+  function whenLine(r) {
+    return fmtDay(r.scheduledDate) + " · " + fmtTime(r.scheduledTime);
+  }
+  // Inline "Schedule it" step on the claimed card. Also used (hidden until tapped) to reschedule.
+  function scheduleForm(r, err, isResched) {
+    const id = r.id;
+    const dateIn = h("input", { type: "date", id: "sch-date-" + id, min: today(), value: r.scheduledDate || "", "aria-label": t("Date") });
+    const timeIn = h("input", { type: "time", id: "sch-time-" + id, value: r.scheduledTime ? String(r.scheduledTime).slice(0, 5) : "", "aria-label": t("Time") });
+    const quoteIn = h("input", { type: "text", id: "sch-quote-" + id, maxlength: "120", autocomplete: "off", value: r.crewQuote || "", placeholder: t("Example: $180, or $60 an hour"), "aria-label": t("Your quote or estimate (optional)") });
+    const noteIn = h("textarea", { id: "sch-note-" + id, maxlength: "500", rows: "2", "aria-label": t("Note (optional)") });
+    noteIn.value = r.crewNote || "";
+    const ferr = h("p", { class: "err", id: "sch-err-" + id, role: "alert" });
+    const msgFor = { date_missing: t("Pick a date."), date_past: t("Pick today or a later date."), time_missing: t("Pick a time."), quote_long: t("Keep the quote under 120 characters."), note_long: t("Keep the note under 500 characters.") };
+    const save = h("button", { type: "button", class: "primary", id: "sch-save-" + id, onclick: async (e) => {
+      ferr.textContent = ""; err.textContent = "";
+      const chk = C.checkSchedule({ date: dateIn.value, time: timeIn.value, quote: quoteIn.value, note: noteIn.value }, today());
+      if (!chk.ok) { ferr.textContent = msgFor[chk.code] || t("Check the date and time."); (chk.field === "date" ? dateIn : chk.field === "time" ? timeIn : chk.field === "quote" ? quoteIn : noteIn).focus(); return; }
+      markItemRead("request", id);
+      const btn = e.currentTarget; busy(btn, true, t("Saving…"));
+      const mid = window.HHSync.rid("m_");
+      const res = await client.write("scheduleJobRequest", [wsId, id, chk.value], { mid, label: t("Schedule it") });
+      if (settle(res, mid, ferr) === "error") return busy(btn, false, isResched ? t("Save new time") : t("Save schedule"));
+      if (res.queued) { busy(btn, false, isResched ? t("Save new time") : t("Save schedule")); return; }
+      toast(isResched ? t("Rescheduled") : t("Scheduled")); route();
+    } }, isResched ? t("Save new time") : t("Save schedule"));
+    const kids = [
+      h("h3", { class: "sched-title" }, isResched ? t("Reschedule") : t("Schedule it")),
+      h("div", { class: "sched-row" },
+        h("div", {}, h("label", { for: "sch-date-" + id }, t("Date")), dateIn),
+        h("div", {}, h("label", { for: "sch-time-" + id }, t("Time")), timeIn)),
+      h("label", { for: "sch-quote-" + id }, t("Your quote or estimate (optional)")), quoteIn,
+      h("label", { for: "sch-note-" + id }, t("Note (optional)")), noteIn,
+      ferr,
+      h("div", { class: "actions sched-actions" }, save)
+    ];
+    const form = h("div", { class: "sched-form", id: "sch-form-" + id, "data-sched": isResched ? "resched" : "new", hidden: isResched ? true : null }, kids);
+    return form;
+  }
+  function confirmLinks(r) {
+    if (!confirmFlagOn() || C.requestStage(r) !== "scheduled") return null;
+    const first = firstNameOf(me && me.name) || "";
+    const pick = (lang) => C.confirmationMessage(lang, { homeownerFirst: firstNameOf(r.customerName), crewFirst: first, date: r.scheduledDate, time: r.scheduledTime, quote: r.crewQuote });
+    const tel = e164(r.customerPhone), mail = r.customerEmail;
+    const mk = (lang, label) => {
+      const msg = pick(lang);
+      if (tel) return h("a", { class: "btn", href: "sms:" + tel + "?&body=" + encodeURIComponent(msg), "data-confirm": lang }, label);
+      if (mail) return h("a", { class: "btn", href: "mailto:" + mail + "?subject=" + encodeURIComponent("HandHop") + "&body=" + encodeURIComponent(msg), "data-confirm": lang }, label);
+      return null;
+    };
+    return h("div", { class: "row sched-confirm", id: "sch-confirm-" + r.id }, mk("en", t("Text confirmation in English")), mk("es", t("Text confirmation in Spanish")));
   }
   function telHref(phone) {
     const d = String(phone || "").replace(/\D/g, "");
@@ -1783,18 +1852,19 @@
   function requestCard(r, err) {
     const canAct = can("request:act");
     const mine = isMine(r);
+    const stage = C.requestStage(r);
     const unclaimed = !r.claimedByWorkspaceId && (r.status === "pending_review" || r.status === "approved");
     const book = canAct && unclaimed ? h("button", { class: "primary", type: "button", id: "req-book-" + r.id, onclick: async (e) => {
       markItemRead("request", r.id);
-      const btn = e.currentTarget; busy(btn, true, t("Booking…"));
+      const btn = e.currentTarget; busy(btn, true, t("Claiming…"));
       const mid = window.HHSync.rid("m_");
-      const res = await client.write("claimJobRequest", [wsId, r.id], { mid, label: t("Book job request") });
+      const res = await client.write("claimJobRequest", [wsId, r.id], { mid, label: t("Claim job request") });
       if (settle(res, mid, err) === "error") {
         if (res.error && res.error.code === "card_required") showCardPrompt(err);
-        return busy(btn, false, t("Book job"));
+        return busy(btn, false, t("Claim job"));
       }
-      toast("Job booked"); route();
-    } }, t("Book job")) : null;
+      toast(t("Job claimed")); route();
+    } }, t("Claim job")) : null;
     const approve = canAct && unclaimed && r.status === "pending_review" ? h("button", { type: "button", id: "req-approve-" + r.id, onclick: async (e) => {
       markItemRead("request", r.id);
       const btn = e.currentTarget; busy(btn, true, t("Approving…"));
@@ -1811,14 +1881,14 @@
       if (settle(res, mid, err) === "error") return busy(btn, false, t("Pass"));
       toast("Passed"); route();
     } }, t("Pass")) : null;
-    const release = can("request:release") && mine && r.status === "claimed" ? h("button", { type: "button", id: "req-release-" + r.id, onclick: async (e) => {
+    const release = can("request:release") && mine && (stage === "claimed" || stage === "scheduled") ? h("button", { type: "button", id: "req-release-" + r.id, onclick: async (e) => {
       const btn = e.currentTarget; busy(btn, true, t("Releasing…"));
       const mid = window.HHSync.rid("m_");
       const res = await client.write("releaseJobRequest", [wsId, r.id], { mid, label: t("Release back to pool") });
       if (settle(res, mid, err) === "error") return busy(btn, false, t("Release back to the pool"));
       toast("Released back to the pool"); route();
     } }, t("Release back to pool")) : null;
-    const complete = canAct && mine && r.status === "claimed" ? h("button", { class: "primary", type: "button", id: "req-complete-" + r.id, onclick: async (e) => {
+    const complete = canAct && mine && stage === "scheduled" ? h("button", { class: "primary", type: "button", id: "req-complete-" + r.id, onclick: async (e) => {
       const btn = e.currentTarget; busy(btn, true, t("Saving…"));
       const mid = window.HHSync.rid("m_");
       const res = await client.write("completeJobRequest", [wsId, r.id], { mid, label: t("Mark completed") });
@@ -1833,7 +1903,7 @@
       h("p", { class: "meta wrap-any" }, [r.townOrZip, r.timing, r.budgetNote].filter(Boolean).join(" · ")),
       r.description ? h("p", { class: "meta wrap-any", "data-desc": "1" }, r.description) : null,
       slotLine ? h("span", { class: "tag slot-badge" }, "Open slot · " + slotLine) : null,
-      h("span", { class: "tag" + (r.status === "completed" ? " completed" : "") }, requestStatusLabel(r.status)),
+      h("span", { class: "tag" + (stage === "completed" ? " completed" : "") + (stage === "scheduled" ? " scheduled" : ""), "data-stage": stage }, requestStatusLabel(r)),
     ];
     if (mine) {
       if (r.customerName) lines.push(h("p", { class: "meta wrap-any", "data-contact": "name" }, r.customerName));
@@ -1846,13 +1916,30 @@
         const callLabel = shownPhone ? t("Call") + " " + shownPhone : t("Call");
         lines.push(h("div", { class: "row request-contact-actions" },
           telHref(r.customerPhone) ? onUseMarkRead("request", r.id, h("a", { class: "btn btn-call", id: "req-call-" + r.id, href: telHref(r.customerPhone), "aria-label": callLabel }, callLabel)) : null,
-          textHomeownerHref(r) ? onUseMarkRead("request", r.id, h("a", { class: "btn", id: "req-text-" + r.id, href: textHomeownerHref(r) }, "Text homeowner")) : null
+          textHomeownerHref(r) ? onUseMarkRead("request", r.id, h("a", { class: "btn", id: "req-text-" + r.id, href: textHomeownerHref(r) }, t("Text homeowner"))) : null
         ));
       }
-      lines.push(h("div", { class: "actions request-actions" }, complete, release));
+      const reschedBtn = canAct && stage === "scheduled" ? h("button", { type: "button", id: "req-resched-" + r.id, onclick: () => {
+        const f = document.getElementById("sch-form-" + r.id); if (f) { f.hidden = !f.hidden; if (!f.hidden) { const d = f.querySelector("input"); if (d) d.focus(); } }
+      } }, t("Reschedule")) : null;
+      if (stage === "scheduled") {
+        lines.splice(lines.findIndex((x) => x && x.className && String(x.className).indexOf("tag") === 0 && x.getAttribute("data-stage")) + 1, 0,
+          h("p", { class: "sched-when", id: "req-when-" + r.id, "data-scheduled": "1" }, whenLine(r)),
+          r.crewQuote ? h("p", { class: "meta wrap-any", "data-quote": "1" }, t("Your quote") + ": " + r.crewQuote) : null,
+          r.crewNote ? h("p", { class: "meta wrap-any", "data-note": "1" }, r.crewNote) : null);
+      }
+      if (stage === "claimed" && canAct) {
+        lines.push(h("p", { class: "small muted sched-next", id: "req-next-" + r.id }, t("Next: call or text them, then schedule it.")));
+        lines.push(scheduleForm(r, err, false));
+      }
+      if (stage === "scheduled" && canAct) {
+        lines.push(scheduleForm(r, err, true));
+        lines.push(confirmLinks(r));
+      }
+      lines.push(h("div", { class: "actions request-actions" }, complete, reschedBtn, release));
     } else {
       if (r.hasPhoto) {
-        lines.push(h("p", { class: "meta", "data-photo-note": "1" }, "Photo attached, unlocks when you book"));
+        lines.push(h("p", { class: "meta", "data-photo-note": "1" }, t("Photo attached, unlocks when you claim it")));
       }
       lines.push(h("div", { class: "actions request-actions" }, book, approve, pass));
     }

@@ -1440,3 +1440,25 @@ body:has(.weather-banner.is-storm:not([hidden])) .hh-rates-ticker,
 body:has(.weather-banner.is-freeze:not([hidden])) .hh-rates-ticker,
 body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none !important; }
 .hh-today h2 .badge { margin-left: var(--space-1); }
+
+/* p14: claimed -> Schedule it -> scheduled card (works in #/requests and #/my-jobs) */
+.request-card .request-actions { margin-top: var(--space-2); display: grid; grid-template-columns: 1fr; gap: var(--space-1); }
+.request-card .request-contact-actions { margin-top: var(--space-2); display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.request-card .request-contact-actions .btn { margin: 0; }
+.request-card .request-photo { display: block; max-width: 12rem; max-height: 12rem; width: auto; height: auto; margin: var(--space-1) 0; border-radius: 8px; object-fit: cover; border: 1px solid var(--line); }
+.request-card .tag.scheduled { background: var(--brand-tint); color: var(--brand-dark); }
+.request-card .sched-when { margin: var(--space-1) 0 0; font-size: 1.1875rem; font-weight: 700; }
+.request-card .sched-next { margin: var(--space-2) 0 0; }
+.sched-form { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--line); }
+.sched-form[hidden] { display: none; }
+.sched-form .sched-title { margin: 0 0 var(--space-1); font-size: 1.125rem; }
+.sched-form label { display: block; margin: var(--space-2) 0 6px; font-weight: 600; }
+.sched-form .sched-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2); }
+.sched-form .sched-row > div { min-width: 0; }
+.sched-form .sched-row label { margin-top: 0; }
+.sched-form input, .sched-form textarea { font-size: max(16px, 1em); min-height: var(--tap); width: 100%; }
+.sched-form input[type="date"], .sched-form input[type="time"] { min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
+.sched-form .sched-actions { margin-top: var(--space-2); display: block; }
+.sched-form .sched-actions button { width: 100%; min-height: var(--tap); }
+.sched-confirm { margin-top: var(--space-2); display: flex; flex-wrap: wrap; gap: var(--space-1); }
+@media (max-width: 480px) { .sched-form .sched-row { grid-template-columns: 1fr; } }
