@@ -5,6 +5,7 @@
 (function () {
   "use strict";
   const SITE = "https://handhop.klcautomation.net";
+  const APP_VERSION = "20261206e";   // keep equal to the ?v= cache-bust and the app/sw.js VERSION prefix
   const A = () => window.HHAppAPI;
   const L = (s, v) => { try { return A().t(s, v); } catch (e) { return s; } };
   const rpc = (fn, args) => A().server._rpc(A().client.token, fn, args || {});
@@ -228,7 +229,8 @@
         me && me.memberships && me.memberships.length > 1 ? h("button", { type: "button", class: "hh-more-row", id: "settings-switch", onclick: () => A().go("#/ws") }, L("Switch workspace")) : null,
         h("button", { type: "button", class: "hh-more-row", id: "settings-rates", onclick: () => A().go("#/rates") }, L("Typical local rates")),
         h("button", { type: "button", class: "hh-more-row hh-more-quiet", id: "settings-signout", onclick: () => A().signOut() }, L("Sign out"))));
-    show(back(), h("h1", { id: "settings-title" }, L("Settings")), h("p", { class: "small muted wrap-any" }, ws ? ws.name : ""), ownerish() ? body : null, alerts, account, A().bottomBar());
+    show(back(), h("h1", { id: "settings-title" }, L("Settings")), h("p", { class: "small muted wrap-any" }, ws ? ws.name : ""), ownerish() ? body : null, alerts, account,
+      h("p", { class: "small muted hh-version", id: "app-version" }, L("Version {v}", { v: APP_VERSION })), A().bottomBar());
     if (!ownerish()) return;
     let s;
     try { s = await rpc("hh_get_booking_setting", { ws: A().wsId() }); } catch (e) { body.replaceChildren(h("p", { class: "err" }, errMsg(e))); return; }

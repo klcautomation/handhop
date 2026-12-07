@@ -1,4 +1,4 @@
-const CACHE = "handhop-shell-v56";
+const CACHE = "handhop-shell-v57";
 const SHELL = [
   "./",
   "./index.html",
@@ -118,9 +118,9 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (isHtmlRequest(request)) {
-    // Network-first for pages (revalidated, not from HTTP cache); cache is only the offline fallback.
+    // Network-first for pages, always past the HTTP cache (cache "reload", p17); the cache is only the offline fallback.
     event.respondWith(
-      fetch(request, { cache: "no-cache" })
+      fetch(request.url, { cache: "reload", credentials: "same-origin" })
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
@@ -135,7 +135,24 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets: serve from cache, refresh in the background.
+  // Scripts and styles are the shell too: network-first past the HTTP cache, cache only when offline (p17), so an old
+  // app.js/styles.css can never outlive a release.
+  if (/\.(js|css)$/.test(url.pathname)) {
+    event.respondWith(
+      fetch(request.url, { cache: "reload", credentials: "same-origin" })
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || Response.error()))
+    );
+    return;
+  }
+
+  // Other static assets (images, icons): serve from cache, refresh in the background.
   event.respondWith(
     caches.open(CACHE).then((cache) =>
       cache.match(request).then((cached) => {

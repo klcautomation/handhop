@@ -2438,7 +2438,31 @@
   document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible") { await syncNow(); pollIncomingRequests(); route(); } });
   window.addEventListener("focus", () => { pollIncomingRequests(); });
   setInterval(async () => { const changed = await syncNow(); if (changed || today() !== lastRouteDay) { if (!/^#\/map/.test(location.hash) && (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) route(); } }, 30000);
-  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  // Self-applying updates (p17). A home-screen app can stay open in memory for days, so it must check for a new version by itself:
+  // register with updateViaCache "none", ask for an update on open and every time the app comes back to the front, and reload
+  // exactly once when a new service worker takes over (never on the very first install, and never twice within 30 seconds).
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    let settledOnWorker = !!navigator.serviceWorker.controller;   // false on a first install: its first controllerchange is just the new worker claiming this page
+    let reloading = false, swReg = null;
+    const RELOAD_KEY = "hh-sw-reload-at";
+    const editing = () => { const a = document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && (a.value || "").length > 0); };
+    const reloadOnce = () => {
+      if (reloading) return;
+      let last = 0; try { last = Number(sessionStorage.getItem(RELOAD_KEY)) || 0; } catch (e) {}
+      if (Date.now() - last < 30000) return;   // loop guard
+      reloading = true;
+      try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch (e) {}
+      location.reload();
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!settledOnWorker) { settledOnWorker = true; return; }   // first install: the page is already current
+      if (editing()) { const wait = () => { if (document.visibilityState === "hidden") { document.removeEventListener("visibilitychange", wait); reloadOnce(); } }; document.addEventListener("visibilitychange", wait); return; }   // do not wipe a half-typed form
+      reloadOnce();
+    });
+    const checkForUpdate = () => { try { if (swReg) swReg.update().catch(() => {}); } catch (e) {} };
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => { swReg = reg; checkForUpdate(); }).catch(() => {});
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
+  }
   (async () => { if (B && B.ready) await B.ready; await syncNow(); route(); })();
 
   if (window.HH_I18N && typeof window.HH_I18N.onChange === "function") {
