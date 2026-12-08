@@ -1,4 +1,4 @@
-const CACHE = "handhop-shell-v59";
+const CACHE = "handhop-shell-v61";
 const SHELL = [
   "./",
   "./index.html",
@@ -26,6 +26,8 @@ const SHELL = [
   "./checkout/founding/",
   "./post-a-job/",
   "./post-a-job/post.js",
+  "./post-a-job/release1.js",
+  "./post-a-job/release1.css",
   "./join/",
   "./404.html"
 ];
@@ -39,7 +41,10 @@ const APP_PATH = new URL("./app/", self.location).pathname;
 // Booking pages and private job status links always go to the network and are never cached.
 const BOOK_PATH = new URL("./book/", self.location).pathname;
 const PORTAL_PATH = new URL("./j/", self.location).pathname;
+const REQUEST_PATH = new URL("./post-a-job/", self.location).pathname;
 const SLOT_PATH = new URL("./slot/", self.location).pathname;
+// Homeowner account pages and any same-origin API path always go to the network and are never cached.
+const ACCOUNT_PATH = new URL("./account/", self.location).pathname;
 
 self.addEventListener("install", (event) => {
   // Bypass the HTTP cache so a new cache version always starts from fresh files.
@@ -95,7 +100,13 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith(APP_PATH)) return;
+  if ([REQUEST_PATH, REQUEST_PATH.slice(0,-1), REQUEST_PATH+"index.html"].includes(url.pathname)
+      && (url.searchParams.has("status") || url.searchParams.has("ref"))) {
+    event.respondWith(fetch(request, {cache:"no-store"}));
+    return;
+  }
   if (url.pathname.startsWith(BOOK_PATH) || url.pathname.startsWith(PORTAL_PATH) || url.pathname.startsWith(SLOT_PATH)) return;
+  if (url.pathname.startsWith(ACCOUNT_PATH) || url.pathname.startsWith("/auth/v1/") || url.pathname.startsWith("/rest/v1/")) return;
 
   if (url.pathname === JOBS_PATH || url.pathname === SLOTS_PATH) {
     // Network-first for jobs.json and open-slots.json so updates show up;

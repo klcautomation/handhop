@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Post a job on the HandHop board. Always free for homeowners.">
+  <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#99331F">
   <title>Post a Job · HandHop by KLC</title>
@@ -25,6 +26,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/app/release1.css">
+  <link rel="stylesheet" href="release1.css">
   <script>
     try { if (sessionStorage.getItem("hh-rates-ticker-dismissed") === "1") document.documentElement.classList.add("hh-rates-ticker-dismissed"); } catch (e) {}
   </script>
@@ -177,6 +180,7 @@
         <p class="lead" id="status-message"></p>
         <dl class="status-summary" id="status-summary" hidden></dl>
         <p class="trust-line" id="status-trust" data-i18n="Only one local crew can claim your job. We never sell your number.">Only one local crew can claim your job. We never sell your number.</p>
+        <section class="r1-home" id="hh-r1-home-finance" aria-live="polite" hidden></section>
         <div class="review-box" id="review-box" hidden>
           <form class="review-form" id="review-form">
             <p class="review-prompt" id="review-prompt" data-i18n="How did your local crew do?">How did your local crew do?</p>
@@ -271,6 +275,7 @@
 
   <script src="/i18n.js" defer></script>
   <script src="/weather.js" defer></script>
+  <script src="release1.js" defer></script>
   <script src="post.js" defer></script>
   <script src="/rates-ticker.js" defer></script>
   <script src="/handhoppie.js" defer></script>

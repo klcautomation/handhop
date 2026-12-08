@@ -2362,11 +2362,55 @@
     );
   }
 
+  // Release 1 is opt-in per workspace and defaults to the unchanged crew app.
+  // The flag lookup never writes data and is not stored on the device.
+  let r1Flag = null, r1Epoch = 0;
+  const r1Routes = new Set(["today", "leads", "jobs", "me", "schedule", "job", "estimate", "share", "parts"]);
+  const r1LegacyRoutes = {requests:"leads", leads:"leads"};
+  async function r1Config() {
+    const key = me.id + ":" + wsId;
+    // Flag-off crews (most crews) re-check every 10 minutes; flag-on crews every 30 seconds.
+    if (r1Flag?.key === key && Date.now() - r1Flag.at < (r1Flag.value?.enabled === true ? 30000 : 600000)) return r1Flag.value;
+    let val = null;
+    try { val = await client.call("r1_config", wsId); }
+    catch (e) { if (e?.code === "unauthenticated") throw e; }
+    if (me && key === me.id + ":" + wsId) r1Flag = {key,at:Date.now(),value:val};
+    return val;
+  }
+  function showRelease1(screen, id, config) {
+    const currentWs = wsId, currentUser = me.id;
+    const el = h("main", {class:"r1-shell", id:"hh-release1"});
+    const alive = () => el.isConnected && currentWs === wsId && me?.id === currentUser;
+    const lang = loc() === "es-US" ? "es" : "en";
+    stopIncomingAlerts();
+    $app.replaceChildren(el, legalFooter());
+    document.body.classList.add("hh-release1-active");
+    window.scrollTo(0,0);
+    const copy = {...config};
+    return window.HHRelease1.mount(el, {
+      h,lang,ws:currentWs,go,screen,id,config:copy,perm:can,stage:C.requestStage,trad:t,
+      day:fmtDay,clock:fmtTime,today,workspaceName:ws?.name || ws?.label,
+      refresh:route,signOut:() => { r1Flag=null; return signOut(); },
+      cardUrl:checkoutUrl(ws?.billing?.founder ? "founding" : "contractor", currentWs),
+      read:(method,...args)=>client.call(method,...args),
+      change:async(method,...args)=>{
+        if (!alive() || !client.online) throw new Error("offline");
+        try { return await client.call(method,...args); }
+        catch(e) { if (e?.code==="unauthenticated" && alive()) { me=null; r1Flag=null; route(); } throw e; }
+      },
+      configChanged:link=>{
+        if (r1Flag?.key === currentUser+":"+currentWs && r1Flag.value) r1Flag.value.paymentLink=link;
+        copy.paymentLink=link;
+      }
+    });
+  }
+
   // ---------- router ----------
   async function route() {
+    const run = ++r1Epoch;
     try {
       if (window.HHMap) window.HHMap.destroy();
-      document.body.classList.remove("hh-wide");
+      document.body.classList.remove("hh-wide","hh-release1-active");
       lastRouteDay = today();
       const link = bootLink || takeLink(); bootLink = null; if (link) return await handleLink(link);
       if (!me) me = await client.me().catch((e) => { if (e && e.code === "network") return null; throw e; });
@@ -2384,6 +2428,16 @@
       if (r === "login") { try { history.replaceState(null, "", location.pathname + location.search + "#/"); } catch (e) {} return await viewDashboard(); }
       if (r === "ws") return viewWorkspaces();
       if (!workspaceAccessAllowed(ws, pick)) return viewPaywall(ws);
+      if (window.HHRelease1 && (!r || r === "r1" || Object.hasOwn(r1LegacyRoutes,r))) {
+        const cfg = await r1Config();
+        if (run !== r1Epoch) return;
+        if (cfg?.enabled === true) {
+          const screen = r === "r1" ? a || "today" : r1LegacyRoutes[r] || "today";
+          if (r1Routes.has(screen)) return showRelease1(screen,b,cfg);
+          return viewNotFound();
+        }
+        if (r === "r1") return viewNotFound();
+      }
       startIncomingAlerts();
       if (!r) return await viewDashboard();
       if (r === "job" && a) return await viewJob(a, b === "accept");
