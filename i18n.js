@@ -359,6 +359,24 @@
     "Pick Up Jobs (crew pop-up)": "Pick Up Jobs",
     "Rather talk first?": "Rather talk first?",
     "Send your details and we’ll get back to you.": "Send your details and we’ll get back to you.",
+
+    /* Pick Up Jobs pop-up crew consent + /thanks/ body, EN/ES (Jacob's "Fix it", Dec 8, 2026) */
+    "I am solely responsible for my licenses, permits, insurance (including auto and cargo for hauling or moving), taxes, pricing, and work. I will hold KLC Automation LLC harmless as the Terms describe.": "I am solely responsible for my licenses, permits, insurance (including auto and cargo for hauling or moving), taxes, pricing, and work. I will hold KLC Automation LLC harmless as the Terms describe.",
+    "Ask us to get in touch": "Ask us to get in touch",
+    "Finish signing up": "Finish signing up",
+    "Finish signing up · HandHop by KLC": "Finish signing up · HandHop by KLC",
+    "Create your HandHop login to get started.": "Create your HandHop login to get started.",
+    "You’re signed up.": "You’re signed up.",
+    "You’re signed up · HandHop by KLC": "You’re signed up · HandHop by KLC",
+    "Thanks for joining HandHop.": "Thanks for joining HandHop.",
+    "What happens next": "What happens next",
+    "Sign in": "Sign in",
+    "Open the <a href=\"/app/\">HandHop crew app</a> and sign in with the email and password you used to create your login.": "Open the <a href=\"/app/\">HandHop crew app</a> and sign in with the email and password you used to create your login.",
+    "Pick up jobs": "Pick up jobs",
+    "As homeowners post work in your area, you’ll see it on the board.": "As homeowners post work in your area, you’ll see it on the board.",
+    "To cancel, email <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>. See our <a href=\"/terms/\">Terms</a> for details.": "To cancel, email <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>. See our <a href=\"/terms/\">Terms</a> for details.",
+    "Questions about your sign-up or billing? Email <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>.": "Questions about your sign-up or billing? Email <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>.",
+    "Sign in to the crew app": "Sign in to the crew app",
     },
     es: {
     "HandHop only connects you with independent pros. KLC Automation LLC is not responsible for their work, pricing, or damages. I will check their license and insurance, and it is OK to contact me by email, call, or text about this request.": "HandHop solo te conecta con profesionales independientes. KLC Automation LLC no es responsable de su trabajo, precios ni daños. Revisaré su licencia y seguro, y pueden contactarme por correo, llamada o texto sobre esta solicitud.",
@@ -728,6 +746,24 @@
     "Pick Up Jobs (crew pop-up)": "Tomar trabajos",
     "Rather talk first?": "¿Prefieres hablar primero?",
     "Send your details and we’ll get back to you.": "Envía tus datos y te contactamos.",
+
+    /* Pick Up Jobs pop-up crew consent + /thanks/ body, EN/ES (Jacob's "Fix it", Dec 8, 2026) */
+    "I am solely responsible for my licenses, permits, insurance (including auto and cargo for hauling or moving), taxes, pricing, and work. I will hold KLC Automation LLC harmless as the Terms describe.": "Soy responsable únicamente de mis licencias, permisos y seguro (incluidos el de auto y el de carga para acarreo o mudanzas), impuestos, precios y trabajo. Mantendré indemne a KLC Automation LLC según lo describen los Términos.",
+    "Ask us to get in touch": "Pídenos que te contactemos",
+    "Finish signing up": "Termina de registrarte",
+    "Finish signing up · HandHop by KLC": "Termina de registrarte · HandHop by KLC",
+    "Create your HandHop login to get started.": "Crea tu acceso de HandHop para empezar.",
+    "You’re signed up.": "Ya estás registrado.",
+    "You’re signed up · HandHop by KLC": "Ya estás registrado · HandHop by KLC",
+    "Thanks for joining HandHop.": "Gracias por unirte a HandHop.",
+    "What happens next": "Qué sigue",
+    "Sign in": "Inicia sesión",
+    "Open the <a href=\"/app/\">HandHop crew app</a> and sign in with the email and password you used to create your login.": "Abre la <a href=\"/app/\">app de cuadrillas de HandHop</a> e inicia sesión con el correo y la contraseña que usaste para crear tu acceso.",
+    "Pick up jobs": "Toma trabajos",
+    "As homeowners post work in your area, you’ll see it on the board.": "Cuando los dueños de casa publiquen trabajos en tu zona, los verás en el tablón.",
+    "To cancel, email <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>. See our <a href=\"/terms/\">Terms</a> for details.": "Para cancelar, escribe a <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>. Consulta nuestros <a href=\"/terms/\">Términos</a> para más detalles.",
+    "Questions about your sign-up or billing? Email <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>.": "¿Tienes preguntas sobre tu registro o tu facturación? Escribe a <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>.",
+    "Sign in to the crew app": "Inicia sesión en la app de cuadrillas",
     }
   };
 

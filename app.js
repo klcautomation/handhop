@@ -93,9 +93,10 @@
   const consentCard = (strong, small) =>
     `<label class="wide consent-card"><input type="checkbox" name="Agreed to Terms" value="Yes" required><span class="consent-text"><strong>${strong}</strong><small>${small}</small></span></label>`;
   const TERMS_LINKS = `<a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>`;
-  const PRIVACY_NOTE =
-    consentCard(`I agree to the ${TERMS_LINKS}. I am 18 or older and an independent business, not an employee of KLC Automation LLC.`,
-      `I am solely responsible for my licenses, permits, insurance (including auto and cargo for hauling or moving), taxes, pricing, and work. I will hold KLC Automation LLC harmless as the Terms describe.`);
+  // Built when the pop-up opens so the consent follows the current EN/ES choice.
+  const privacyNote = () =>
+    consentCard(t(`I agree to the ${TERMS_LINKS}. I am 18 or older and an independent business, not an employee of KLC Automation LLC.`),
+      t(`I am solely responsible for my licenses, permits, insurance (including auto and cargo for hauling or moving), taxes, pricing, and work. I will hold KLC Automation LLC harmless as the Terms describe.`));
   const PICK_A_PRO_NOTE =
     `<p class="form-legal wide">If it goes on the board, it shows the work, town and timing, never your phone, email or street address.</p>` +
     consentCard(`I agree to the ${TERMS_LINKS}.`,
@@ -716,9 +717,9 @@
         input("Town or ZIP", "Town or ZIP", "", "text", true, 40) +
         select("Trade", "What kind of work do you do?", state.services, state.services[0]) +
         honeyField() +
-        PRIVACY_NOTE +
+        privacyNote() +
         `</div><p class="error" role="alert"></p>` +
-        `<button class="primary" type="submit">Ask us to get in touch</button></form>`,
+        `<button class="primary" type="submit">${esc(t("Ask us to get in touch"))}</button></form>`,
       "For crews"
     );
     bindCaptureForm($("#join-form"), {

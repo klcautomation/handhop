@@ -2440,3 +2440,8 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 /* Crew section: primary and outlined secondary buttons share one width on phones */
 #contractor-view .actions > .btn { align-self: stretch; }
 #contractor-view .actions > .actions-links { align-self: flex-start; }
+
+/* /thanks/: keep the header links on one line at phone widths (ES "Ver trabajos" was wrapping at 390px). */
+@media (max-width: 480px) {
+  .hh-thanks-page .site-header .header-actions .btn { white-space: nowrap; }
+}
