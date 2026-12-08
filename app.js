@@ -702,15 +702,15 @@
 
   function joinPro() {
     show(
-      "Pick Up Jobs",
+      "Pick Up Jobs (crew pop-up)",
       `<div class="panel-body join-start">` +
         `<p>${esc(t("Always free for homeowners. Crews pay zero lead fees."))}</p>` +
         `<p class="join-links"><a class="button primary" href="/join/?next=contractor">${esc(t("Join as a crew"))}</a></p>` +
         `<p class="checkout-note">By continuing to checkout you agree to our <a href="/terms/">Terms of Service</a> and <a href="/privacy/">Privacy Policy</a>, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance.</p>` +
         `</div>` +
-        `<h3>Rather talk first?</h3>` +
+        `<h3>${esc(t("Rather talk first?"))}</h3>` +
         `<form id="join-form" method="dialog" novalidate><div class="grid">` +
-        `<p class="notice wide">Send your details and we’ll get back to you.</p>` +
+        `<p class="notice wide">${esc(t("Send your details and we’ll get back to you."))}</p>` +
         input("Name", "Your name or crew name", "", "text", true, 90) +
         input("Phone or email", "Phone or email", "", "text", true, 120) +
         input("Town or ZIP", "Town or ZIP", "", "text", true, 40) +

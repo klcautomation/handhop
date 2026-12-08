@@ -22,15 +22,15 @@
       tbd: "Your crew will confirm the time.", noEstimate: "Price by quote", before: "Before", after: "After",
       steps: { requested: "Requested", scheduled: "Scheduled", on_the_way: "Crew on the way", in_progress: "Work in progress", completed: "Completed", cancelled: "Cancelled" },
       footer: function (c) { return "Services provided by " + c + ". Booking software by HandHop, a product of KLC Automation LLC."; }, privacy: "Privacy", terms: "Terms", crew: "your crew" },
-    es: { loading: "Cargando su trabajo…", invalidTitle: "Este enlace no está activo", invalidBody: "Puede haber vencido o estar desactivado. Pida otro enlace a su equipo.",
-      hello: function (n) { return n ? "Hola " + n + ", este es su trabajo" : "Este es su trabajo"; }, arrivalTitle: "Ventana de llegada", arrivalNote: "El equipo envía novedades por estado. Nunca se comparte la ubicación en vivo.",
+    es: { loading: "Cargando su trabajo…", invalidTitle: "Este enlace no está activo", invalidBody: "Puede haber vencido o estar desactivado. Pida otro enlace a su cuadrilla.",
+      hello: function (n) { return n ? "Hola " + n + ", este es su trabajo" : "Este es su trabajo"; }, arrivalTitle: "Ventana de llegada", arrivalNote: "La cuadrilla envía novedades por estado. Nunca se comparte la ubicación en vivo.",
       estimateTitle: "Estimado", estimateLabel: function (c) { return "El precio final lo fija " + c + "."; }, photosTitle: "Antes y después",
       photosNote: "Los enlaces de fotos vencen en unos minutos. Actualice para verlas de nuevo.", photosCount: function (b, a) { return b + " antes, " + a + " después"; },
       pay: "Pagar de forma segura", review: "Dejar una reseña",
       payNote: function (c) { return "El pago va directamente a " + c + " por medio de Stripe. HandHop nunca guarda su dinero. Preguntas sobre cargos o reembolsos van a " + c + "."; },
-      tbd: "Su equipo confirmará la hora.", noEstimate: "Precio por cotización", before: "Antes", after: "Después",
-      steps: { requested: "Solicitado", scheduled: "Programado", on_the_way: "Equipo en camino", in_progress: "Trabajo en curso", completed: "Terminado", cancelled: "Cancelado" },
-      footer: function (c) { return "Servicios prestados por " + c + ". Software de reservas por HandHop, un producto de KLC Automation LLC."; }, privacy: "Privacidad", terms: "Términos", crew: "su equipo" }
+      tbd: "Su cuadrilla confirmará la hora.", noEstimate: "Precio por cotización", before: "Antes", after: "Después",
+      steps: { requested: "Solicitado", scheduled: "Programado", on_the_way: "Cuadrilla en camino", in_progress: "Trabajo en curso", completed: "Terminado", cancelled: "Cancelado" },
+      footer: function (c) { return "Servicios prestados por " + c + ". Software de reservas por HandHop, un producto de KLC Automation LLC."; }, privacy: "Privacidad", terms: "Términos", crew: "su cuadrilla" }
   };
   // English controls if the two versions differ.
 
