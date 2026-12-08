@@ -46,7 +46,7 @@
     <div class="page-body" id="thanks-finish">
       <h1>Finish signing up</h1>
       <p class="lead">Create your HandHop login to get started.</p>
-      <p class="actions"><a class="btn btn-primary" href="/join/">Create your login</a> <a class="btn" href="/">Back to HandHop</a></p>
+      <p class="actions"><a class="btn btn-primary" href="/join/" data-i18n="Join as a crew">Join as a crew</a> <a class="btn" href="/">Back to HandHop</a></p>
     </div>
 
     <div class="page-body" id="thanks-ok" hidden>
@@ -72,6 +72,7 @@
     <p class="footer-links"><a href="/privacy/">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms of Service</a></p>
     <p class="footer-legal">© 2026 KLC Automation LLC. All rights reserved. HandHop™ is a product of KLC Automation LLC.</p>
   </footer>
+  <script src="/i18n.js" defer></script>
   <script>
     (function () {
       var sid = new URLSearchParams(location.search).get("session_id") || "";

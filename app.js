@@ -719,7 +719,7 @@
         PRIVACY_NOTE +
         `</div><p class="error" role="alert"></p>` +
         `<button class="primary" type="submit">Ask us to get in touch</button></form>`,
-      "For contractors"
+      "For crews"
     );
     bindCaptureForm($("#join-form"), {
       kind: "contractor-contact",
