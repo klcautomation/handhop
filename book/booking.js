@@ -45,10 +45,10 @@
     },
     es: {
       pageTitle: "Reservar una hora", step1: "1. Elija un servicio", step2: "2. Elija día y hora", step3: "3. Su estimado",
-      step4: "4. Sus datos", loading: "Cargando…", slotNote: "Las horas mostradas son horas de inicio disponibles. El equipo confirma su ventana de llegada.",
-      reviewNote: "Los trabajos estimados en $600 o más, y los que se cotizan, los revisa el equipo antes de confirmarlos.",
+      step4: "4. Sus datos", loading: "Cargando…", slotNote: "Las horas mostradas son horas de inicio disponibles. La cuadrilla confirma su ventana de llegada.",
+      reviewNote: "Los trabajos estimados en $600 o más, y los que se cotizan, los revisa la cuadrilla antes de confirmarlos.",
       firstName: "Nombre", lastName: "Apellido", email: "Correo electrónico", phone: "Teléfono (opcional)", address: "Dirección del servicio",
-      notes: "¿Algo que el equipo deba saber? (opcional)", photos: "Fotos del trabajo (opcional, hasta 3)",
+      notes: "¿Algo que la cuadrilla deba saber? (opcional)", photos: "Fotos del trabajo (opcional, hasta 3)",
       photosNote: "Los datos de ubicación se eliminan de las fotos en su dispositivo antes de subirlas. Usted sigue siendo dueño de sus fotos.",
       submit: "Solicitar esta hora", yourRef: "Su número de reserva", addCal: "Agregar a mi calendario", privacy: "Privacidad", terms: "Términos",
       estimateLabel: function (c) { return "Estimado. El precio final lo fija " + c + "."; },
@@ -63,7 +63,7 @@
       errConsent: "Acepte los Términos para continuar.", errGeneric: "Algo salió mal. Inténtelo de nuevo.",
       errTaken: "Esa hora se acaba de ocupar. Elija otra.", errRate: "Demasiados intentos. Espere un poco e inténtelo de nuevo.",
       errUnavailable: "Las reservas en línea no están disponibles para este contratista en este momento.",
-      closedTitle: "La reserva en línea está cerrada por ahora para este equipo", closedBody: "Comuníquese directamente con el equipo para programar.",
+      closedTitle: "La reserva en línea está cerrada por ahora para esta cuadrilla", closedBody: "Comuníquese directamente con la cuadrilla para programar.",
       esNotice: "La versión en español se ofrece por conveniencia. Si hay alguna diferencia, la versión en inglés de los Términos y la Política de Privacidad es la que rige.",
       errPhotoType: "Las fotos deben ser JPG, PNG o WEBP.", errPhotoSize: "Cada foto debe pesar menos de 8 MB.", errPhotoCount: "Hasta 3 fotos.",
       noSlots: "No hay horas disponibles este día.", calTitle: function (s, c) { return s + " con " + c; }
