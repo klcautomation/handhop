@@ -18,6 +18,9 @@
   let chipSetTitle = "";
   let activeJobChip = "";
   let statusPoll = 0;
+  let statusRequest = null;
+  let receiptFinance = null;
+  let receiptState = "loading";
   const TOKEN_RE = /^[0-9a-f]{32}$/i;
   const SITE = "https://handhop.klcautomation.net";
 
@@ -81,8 +84,8 @@
     }
   }
 
-  function readPublicSupabase() {
-    return fetch("/app/config.js", { cache: "no-cache" })
+  function readPublicSupabase(signal) {
+    return fetch("/app/config.js", { cache: "no-cache", signal })
       .then((res) => (res && res.ok ? res.text() : Promise.reject()))
       .then((txt) => {
         const url = (txt.match(/supabaseUrl:\s*"([^"]+)"/) || [])[1];
@@ -227,6 +230,7 @@
   let lastReceiptRow = undefined;
   function paintReceipt(row) {
     lastReceiptRow = row;
+    receiptState = "ready";
     const badge = document.getElementById("status-badge");
     const heading = document.getElementById("status-heading");
     const msg = document.getElementById("status-message");
@@ -263,6 +267,8 @@
 
   function paintReceiptUnknown() {
     lastReceiptRow = null;
+    receiptState = "missing";
+    if (receiptFinance) receiptFinance.reset();
     const badge = document.getElementById("status-badge");
     const heading = document.getElementById("status-heading");
     const msg = document.getElementById("status-message");
@@ -275,6 +281,8 @@
     if (summary) { summary.hidden = true; summary.innerHTML = ""; }
     if (trust) trust.hidden = true;
     if (refresh) refresh.hidden = true;
+    const errEl = document.getElementById("status-error");
+    if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
     paintReview(null);
   }
 
@@ -290,16 +298,46 @@
     if (receipt) receipt.hidden = false;
   }
 
-  function loadReceipt(token, cfg) {
+  function paintReceiptLoading() {
+    receiptState = "loading";
+    const badge = document.getElementById("status-badge");
+    const heading = document.getElementById("status-heading");
+    const msg = document.getElementById("status-message");
+    const trust = document.getElementById("status-trust");
+    if (badge) badge.hidden = true;
+    if (heading) heading.textContent = t("Request status");
+    if (msg) {
+      msg.setAttribute("role", "status");
+      msg.textContent = window.HandHopHomeRelease1?.t("receiptLoading") || t("Refreshing…");
+    }
+    if (trust) trust.hidden = true;
+  }
+
+  function paintReceiptError() {
+    receiptState = "error";
+    const errEl = document.getElementById("status-error");
+    const msg = document.getElementById("status-message");
+    const refresh = document.getElementById("status-refresh");
+    if (!lastReceiptRow && msg) msg.textContent = "";
+    if (errEl) {
+      errEl.hidden = false;
+      errEl.textContent = window.HandHopHomeRelease1?.t("receiptError") || t("Refresh status");
+    }
+    if (refresh) refresh.hidden = false;
+  }
+
+  function loadReceipt(token, cfg, quiet, signal) {
     return fetch(cfg.url + "/rest/v1/rpc/hh_get_job_request_status", {
       method: "POST",
-      cache: "no-cache",
+      cache: "no-store",
+      referrerPolicy: "no-referrer",
+      signal,
       headers: rpcHeaders(cfg.key),
       body: JSON.stringify({ p_token: token })
     }).then(function (res) {
       if (!res || !res.ok) return Promise.reject();
       return res.json();
-    }).then(function (data) {
+    }).then(async function (data) {
       const row = Array.isArray(data) ? data[0] : data;
       if (!row || !row.status) {
         paintReceiptUnknown();
@@ -307,7 +345,11 @@
         return null;
       }
       paintReceipt(row);
-      if (row.status === "pending_review" || row.status === "approved" || row.status === "claimed") startStatusPoll(token);
+      if (receiptFinance) {
+        if (row.status === "claimed" || row.status === "completed") await receiptFinance.refresh(cfg, { quiet });
+        else receiptFinance.reset();
+      }
+      if (["pending_review", "approved", "claimed"].includes(row.status) || receiptFinance?.needsUpdate()) startStatusPoll(token);
       else stopStatusPoll();
       return row;
     });
@@ -317,11 +359,24 @@
     if (statusPoll) { window.clearInterval(statusPoll); statusPoll = 0; }
   }
 
+  function refreshReceipt(token, quiet) {
+    if (statusRequest) return statusRequest;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 12000);
+    statusRequest = readPublicSupabase(controller.signal)
+      .then(function (cfg) {
+        bindReviewForm(token, cfg);
+        return loadReceipt(token, cfg, quiet, controller.signal);
+      })
+      .catch(function () { if (!quiet) paintReceiptError(); })
+      .finally(function () { window.clearTimeout(timeout); statusRequest = null; });
+    return statusRequest;
+  }
+
   function startStatusPoll(token) {
-    stopStatusPoll();
+    if (statusPoll) return;
     statusPoll = window.setInterval(function () {
-      if (document.hidden) return;
-      readPublicSupabase().then(function (cfg) { return loadReceipt(token, cfg); }).catch(function () {});
+      if (!document.hidden) refreshReceipt(token, true);
     }, 30000);
   }
 
@@ -402,7 +457,8 @@
       if (submit) { submit.disabled = true; submit.textContent = t("Sending…"); }
       fetch(cfg.url + "/rest/v1/rpc/hh_submit_job_review", {
         method: "POST",
-        cache: "no-cache",
+        cache: "no-store",
+        referrerPolicy: "no-referrer",
         headers: rpcHeaders(cfg.key),
         body: JSON.stringify({ p_token: token, p_rating: chosen, p_comment: comment || null })
       }).then(function (res) {
@@ -440,10 +496,11 @@
     const rec = document.getElementById("review-received");
     if (!box) return;
     if (canReview(row)) {
+      const opening = box.hidden || form?.hidden;
       box.hidden = false;
       if (form) form.hidden = false;
       if (rec) rec.hidden = true;
-      setStarSelection(0);
+      if (opening) setStarSelection(0);
       return;
     }
     const rating = reviewRatingOf(row);
@@ -458,24 +515,30 @@
 
   function openStatusView(token) {
     showReceiptView();
+    const finance = document.getElementById("hh-r1-home-finance");
+    if (finance && window.HandHopHomeRelease1) receiptFinance = window.HandHopHomeRelease1.create(finance, token);
     const refresh = document.getElementById("status-refresh");
     if (refresh && !refresh.dataset.bound) {
       refresh.dataset.bound = "1";
       refresh.addEventListener("click", function () {
         refresh.disabled = true;
         refresh.textContent = t("Refreshing…");
-        readPublicSupabase()
-          .then(function (cfg) { return loadReceipt(token, cfg); })
-          .catch(function () { paintReceiptUnknown(); })
+        refreshReceipt(token, false)
           .finally(function () { refresh.disabled = false; refresh.textContent = t("Refresh status"); });
       });
     }
-    readPublicSupabase()
-      .then(function (cfg) {
-        bindReviewForm(token, cfg);
-        return loadReceipt(token, cfg);
-      })
-      .catch(function () { paintReceiptUnknown(); });
+    document.addEventListener("hh:langchange", function () {
+      if (receiptState === "ready") paintReceipt(lastReceiptRow);
+      else if (receiptState === "missing") paintReceiptUnknown();
+      else if (receiptState === "error") {
+        if (lastReceiptRow) paintReceipt(lastReceiptRow);
+        paintReceiptError();
+      } else paintReceiptLoading();
+      if (refresh) refresh.textContent = t(refresh.disabled ? "Refreshing…" : "Refresh status");
+      if (receiptFinance) receiptFinance.render();
+    });
+    paintReceiptLoading();
+    refreshReceipt(token, false);
   }
 
   function jobChipKey(btn) {

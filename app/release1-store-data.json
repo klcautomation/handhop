@@ -1,0 +1,394 @@
+{
+  "source": "OpenStreetMap contributors, ODbL 1.0",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "retrieved": "2026-12-08",
+  "coverage": {
+    "south": 37.97,
+    "west": -86.1,
+    "north": 38.62,
+    "east": -85.3
+  },
+  "method": "One-time bounded Nominatim name search and targeted OSM map extract for Rural King (the map name is misspelled). Public store pages supplement the hours and rental fields only where individually checked. Null means unknown.",
+  "stores": [
+    {
+      "brand": "Ace Hardware",
+      "lat": 38.2376465,
+      "lon": -85.4893969,
+      "osm": "node/12238330422",
+      "address": "14004 Shelbyville Road, Louisville, KY",
+      "hours": "Mo-Fr 07:00-20:00; Sa 08:00-20:00; Su 10:00-18:00",
+      "rental": null
+    },
+    {
+      "brand": "Ace Hardware",
+      "lat": 38.3240515,
+      "lon": -85.4712491,
+      "osm": "way/1058002629",
+      "address": "6536 Lagrange Road, Crestwood, KY",
+      "hours": "Mo-Sa 08:00-18:00",
+      "rental": null
+    },
+    {
+      "brand": "Ace Hardware",
+      "lat": 38.3037994,
+      "lon": -85.81369,
+      "osm": "way/1469184080",
+      "address": "1905 Charlestown Road, New Albany, IN",
+      "hours": "Mo-Sa 08:00-19:00; Su 10:00-17:00",
+      "rental": null
+    },
+    {
+      "brand": "Ace Hardware",
+      "lat": 38.2000597,
+      "lon": -85.7831741,
+      "osm": "way/337494362",
+      "address": "3348 Taylor Boulevard, Louisville, KY",
+      "hours": "Mo-Sa 08:00-18:30; Su 10:00-17:00",
+      "rental": null
+    },
+    {
+      "brand": "Home Depot",
+      "lat": 38.3146197,
+      "lon": -85.7575257,
+      "osm": "way/1253774322",
+      "address": "1000 East Lewis and Clark Parkway, Clarksville, IN",
+      "hours": "Mo-Sa 06:00-22:00; Su 08:00-20:00",
+      "rental": true,
+      "rentalSource": "https://www.homedepot.com/l/Clarksville/IN/Clarksville/47129/2002/rentals"
+    },
+    {
+      "brand": "Home Depot",
+      "lat": 38.2941989,
+      "lon": -85.5617772,
+      "osm": "way/336681657",
+      "address": "10301 Westport Road, Louisville, KY",
+      "hours": "Mo-Sa 06:00-22:00; Su 08:00-20:00",
+      "rental": true,
+      "rentalSource": "https://www.homedepot.com/l/Westport/KY/Louisville/40241/2305/rentals"
+    },
+    {
+      "brand": "Home Depot",
+      "lat": 38.2140785,
+      "lon": -85.5957792,
+      "osm": "way/337607200",
+      "address": "2600 South Hurstbourne Parkway, Jeffersontown, KY",
+      "hours": "Mo-Sa 06:00-22:00; Su 08:00-20:00",
+      "rental": true,
+      "rentalSource": "https://www.homedepot.com/l/Hurstbourne-Road/KY/Louisville/40220/2301/rentals"
+    },
+    {
+      "brand": "Home Depot",
+      "lat": 38.233126,
+      "lon": -85.643424,
+      "osm": "way/337711925",
+      "address": "964 Breckenridge Lane, St. Matthews, KY",
+      "hours": "Mo-Sa 06:00-22:00; Su 08:00-20:00",
+      "rental": true,
+      "rentalSource": "https://www.homedepot.com/l/St-Matthews/KY/Louisville/40207/2313/rentals"
+    },
+    {
+      "brand": "Home Depot",
+      "lat": 38.1311461,
+      "lon": -85.6854428,
+      "osm": "way/338229201",
+      "address": "8232 Preston Highway, Louisville, KY",
+      "hours": "Mo-Sa 06:00-22:00; Su 08:00-20:00",
+      "rental": true,
+      "rentalSource": "https://www.homedepot.com/l/Preston-Hwy/KY/Louisville/40219/2307/rentals"
+    },
+    {
+      "brand": "Home Depot",
+      "lat": 38.1514756,
+      "lon": -85.839158,
+      "osm": "way/339266530",
+      "address": "6840 Dixie Highway, Louisville, KY",
+      "hours": "Mo-Sa 06:00-22:00; Su 08:00-20:00",
+      "rental": true,
+      "rentalSource": "https://www.homedepot.com/l/Dixie-Highway/KY/Louisville/40258/2302/rentals"
+    },
+    {
+      "brand": "Home Depot",
+      "lat": 38.3048861,
+      "lon": -85.8439907,
+      "osm": "way/674843466",
+      "address": "2239 State Street, New Albany, IN",
+      "hours": "Mo-Sa 06:00-22:00; Su 08:00-20:00",
+      "rental": true,
+      "rentalSource": "https://www.homedepot.com/l/New-Albany/IN/New-Albany/47150/2016/rentals"
+    },
+    {
+      "brand": "Lowe's",
+      "lat": 38.3125948,
+      "lon": -85.5756485,
+      "osm": "way/321766876",
+      "address": "4930 Norton Healthcare Boulevard, Louisville, KY",
+      "hours": "Mo-Sa 06:00-22:00; Su 08:00-20:00",
+      "rental": null
+    },
+    {
+      "brand": "Lowe's",
+      "lat": 38.200765,
+      "lon": -85.6651439,
+      "osm": "way/336501648",
+      "address": "2100 Bashford Manor Lane, West Buechel, KY",
+      "hours": "Mo-Sa 06:00-22:00; Su 08:00-20:00",
+      "rental": null
+    },
+    {
+      "brand": "Lowe's",
+      "lat": 38.2401772,
+      "lon": -85.5742533,
+      "osm": "way/337693920",
+      "address": "501 South Hurstbourne Parkway, Jeffersontown, KY",
+      "hours": "Mo-Sa 06:00-22:00; Su 08:00-20:00",
+      "rental": null
+    },
+    {
+      "brand": "Lowe's",
+      "lat": 38.106411,
+      "lon": -85.6721115,
+      "osm": "way/337863060",
+      "address": "9800 Preston Crossing Boulevard, Louisville, KY",
+      "hours": "Mo-Sa 06:00-22:00; Su 08:00-20:00",
+      "rental": null
+    },
+    {
+      "brand": "Lowe's",
+      "lat": 38.1538054,
+      "lon": -85.8326091,
+      "osm": "way/339259011",
+      "address": "6651 Dixie Highway, Louisville, KY",
+      "hours": "Mo-Sa 06:00-22:00; Su 08:00-20:00",
+      "rental": null
+    },
+    {
+      "brand": "Lowe's",
+      "lat": 38.0028821,
+      "lon": -85.7040399,
+      "osm": "way/658195113",
+      "address": "800 Conestoga Parkway, Shepherdsville, KY",
+      "hours": "Mo-Sa 07:00-21:00; Su 08:00-19:00",
+      "rental": null
+    },
+    {
+      "brand": "Lowe's",
+      "lat": 38.3272281,
+      "lon": -85.7574388,
+      "osm": "way/821983710",
+      "address": "1350 Veterans Parkway, Clarksville, IN",
+      "hours": "Mo-Sa 06:00-22:00; Su 08:00-20:00",
+      "rental": null
+    },
+    {
+      "brand": "Meijer",
+      "lat": 38.299094,
+      "lon": -85.553818,
+      "osm": "way/336682475",
+      "address": "4100 Towne Center Drive, Louisville, KY",
+      "hours": null,
+      "rental": null
+    },
+    {
+      "brand": "Meijer",
+      "lat": 38.1878385,
+      "lon": -85.6079512,
+      "osm": "way/337833755",
+      "address": "4500 South Hurstbourne Parkway, Louisville, KY",
+      "hours": null,
+      "rental": null
+    },
+    {
+      "brand": "Meijer",
+      "lat": 38.1126544,
+      "lon": -85.6797064,
+      "osm": "way/337874135",
+      "address": "9500 Preston Highway, Louisville, KY",
+      "hours": null,
+      "rental": null
+    },
+    {
+      "brand": "Meijer",
+      "lat": 38.1115131,
+      "lon": -85.861028,
+      "osm": "way/339249805",
+      "address": "9905 Dixie Highway, Louisville, KY",
+      "hours": null,
+      "rental": null
+    },
+    {
+      "brand": "Meijer",
+      "lat": 38.3494259,
+      "lon": -85.7929689,
+      "osm": "way/469254717",
+      "address": "4222 Charlestown Road, New Albany, IN",
+      "hours": null,
+      "rental": null
+    },
+    {
+      "brand": "Meijer",
+      "lat": 38.323297,
+      "lon": -85.7091058,
+      "osm": "way/544701073",
+      "address": "2750 Allison Lane, Jeffersonville, IN",
+      "hours": "Mo-Su 06:00-24:00",
+      "rental": null,
+      "hoursSource": "https://www.meijer.com/shopping/store-locator/167"
+    },
+    {
+      "brand": "Menards",
+      "lat": 38.3318048,
+      "lon": -85.745595,
+      "osm": "way/1487065349",
+      "address": "4400 Town Center Boulevard, Jeffersonville, IN",
+      "hours": null,
+      "rental": true,
+      "rentalSource": "https://www2.menards.com/store-details/store.html?store=3329"
+    },
+    {
+      "brand": "Menards",
+      "lat": 38.1016,
+      "lon": -85.6696088,
+      "osm": "way/828574979",
+      "address": "9625 Preston Crossing Boulevard, Louisville, KY",
+      "hours": null,
+      "rental": true,
+      "rentalSource": "https://www.menards.com/store-details/store.html?store=3373"
+    },
+    {
+      "brand": "Rural King",
+      "lat": 38.320168,
+      "lon": -85.711928,
+      "osm": "way/1093670241",
+      "address": "2960 East 10th Street, Jeffersonville, IN",
+      "hours": "Mo-Su 07:00-21:00",
+      "hoursSource": "https://www.ruralking.com/locations/rural-king/2960-e-10th-st-jeffersonville-in-48/",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 38.1354962,
+      "lon": -85.6719167,
+      "osm": "way/1000357334",
+      "address": "4840 Outer Loop, Louisville, KY",
+      "hours": "06:00-23:00",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 38.2470017,
+      "lon": -85.512807,
+      "osm": "way/329551402",
+      "address": "12981 Shelbyville Road, Middletown, KY",
+      "hours": "Mo-Su 06:00-23:00",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 38.1990648,
+      "lon": -85.6677055,
+      "osm": "way/336501124",
+      "address": "2020 Bashford Manor Lane, Louisville, KY",
+      "hours": "Mo-Su 06:00-24:00",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 38.3001886,
+      "lon": -85.5457019,
+      "osm": "way/336676515",
+      "address": "3706 Diann Marie Road, Louisville, KY",
+      "hours": "24/7",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 38.0886678,
+      "lon": -85.6638615,
+      "osm": "way/337445572",
+      "address": "11901 Standiford Plaza Drive, Louisville, KY",
+      "hours": "24/7",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 38.1424772,
+      "lon": -85.5868335,
+      "osm": "way/338400784",
+      "address": "7101 Cedar Springs Boulevard, Louisville, KY",
+      "hours": "24/7",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 38.1288996,
+      "lon": -85.7799224,
+      "osm": "way/339239437",
+      "address": "175 Outer Loop, Louisville, KY",
+      "hours": "06:00-23:00",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 38.3945374,
+      "lon": -85.3725934,
+      "osm": "way/464171959",
+      "address": "1015 New Moody Lane, La Grange, KY",
+      "hours": "24/7",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 38.3319688,
+      "lon": -85.7591437,
+      "osm": "way/587776968",
+      "address": "1351 Veterans Parkway, Clarksville, IN",
+      "hours": "24/7",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 38.6129214,
+      "lon": -86.0838624,
+      "osm": "way/657875076",
+      "address": "1309 East Hackberry Street, Salem, IN",
+      "hours": "24/7",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 37.9997509,
+      "lon": -85.7091728,
+      "osm": "way/658195142",
+      "address": "545 Conestoga Parkway, Shepherdsville, KY",
+      "hours": "24/7",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 38.1025312,
+      "lon": -85.8661271,
+      "osm": "way/658206333",
+      "address": "10445 Dixie Highway, Louisville, KY",
+      "hours": "24/7",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 38.3195649,
+      "lon": -85.8183999,
+      "osm": "way/658739541",
+      "address": "2910 Grant Line Road, New Albany, IN",
+      "hours": "24/7",
+      "rental": null
+    },
+    {
+      "brand": "Walmart",
+      "lat": 38.3377899,
+      "lon": -85.472128,
+      "osm": "way/658850545",
+      "address": "6501 Concord Avenue, Crestwood, KY",
+      "hours": "06:00-23:00",
+      "rental": null
+    }
+  ]
+}
