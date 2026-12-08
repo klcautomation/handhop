@@ -320,6 +320,13 @@
     "Direct to local pros": "Direct to local pros",
     "Local Kentuckiana crews": "Local Kentuckiana crews",
 
+    /* Crew section on the homepage, updated wording (Jacob approved Dec 7, 2026) */
+    "For crews": "For crews",
+    "Your work. Your customers. Zero lead fees.": "Your work. Your customers. Zero lead fees.",
+    "Homeowners across Southern Indiana post the work they need done. One crew nearby claims each job, and nobody else gets the homeowner's number.": "Homeowners across Southern Indiana post the work they need done. One crew nearby claims each job, and nobody else gets the homeowner's number.",
+    "See open jobs": "See open jobs",
+    "Already a crew? Log in": "Already a crew? Log in",
+    "By joining, you agree to our <a href=\"/terms/\">Terms</a>.": "By joining, you agree to our <a href=\"/terms/\">Terms</a>.",
     },
     es: {
     "HandHop only connects you with independent pros. KLC Automation LLC is not responsible for their work, pricing, or damages. I will check their license and insurance, and it is OK to contact me by email, call, or text about this request.": "HandHop solo te conecta con profesionales independientes. KLC Automation LLC no es responsable de su trabajo, precios ni daños. Revisaré su licencia y seguro, y pueden contactarme por correo, llamada o texto sobre esta solicitud.",
@@ -650,6 +657,13 @@
     "Direct to local pros": "Directo con profesionales locales",
     "Local Kentuckiana crews": "Equipos locales de Kentuckiana",
 
+    /* Crew section on the homepage, updated wording (Jacob approved Dec 7, 2026) */
+    "For crews": "Para cuadrillas",
+    "Your work. Your customers. Zero lead fees.": "Tu trabajo. Tus clientes. Cero cargos por contacto.",
+    "Homeowners across Southern Indiana post the work they need done. One crew nearby claims each job, and nobody else gets the homeowner's number.": "Los dueños de casa en el sur de Indiana publican los trabajos que necesitan. Una sola cuadrilla cercana toma cada trabajo, y nadie más recibe el número del cliente.",
+    "See open jobs": "Ver trabajos abiertos",
+    "Already a crew? Log in": "¿Ya tienes cuenta? Inicia sesión",
+    "By joining, you agree to our <a href=\"/terms/\">Terms</a>.": "Al unirte, aceptas nuestros <a href=\"/terms/\">Términos</a>.",
     }
   };
 
