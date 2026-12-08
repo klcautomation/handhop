@@ -71,9 +71,6 @@
   // Destination for Pick Up Jobs and Pick a Pro forms (sent through FormSubmit).
   const CAPTURE_EMAIL = "handhop@klcautomation.net";
   const CAPTURE_ENDPOINT = "https://formsubmit.co/ajax/" + encodeURIComponent(CAPTURE_EMAIL);
-  // Contractor checkouts (Stripe payment links, same as the buttons on the page).
-  const TRIAL_URL = "https://handhop.klcautomation.net/checkout/contractor/";
-  const FOUNDING_URL = "https://handhop.klcautomation.net/checkout/founding/";
   // Post a Job Google Form (same form as the Post a Job button). Pick a Pro
   // writes here so requests land on the Jobs tab. Do not also FormSubmit:
   // that would notify twice.
@@ -149,7 +146,7 @@
   const SEND_TIMEOUT_MS = 30000;
   const DUPLICATE_WINDOW_MS = 2 * 60 * 1000;
   const REQUEST_SENT = "Thanks, your request was sent. If you don’t hear back within a day, email handhop@klcautomation.net.";
-  const CONTACT_SENT = "Thanks, we got your details. We’ll be in touch. This doesn’t start your free trial. Use Start 90-day free trial for that.";
+  const CONTACT_SENT = "Thanks, we got your details. We’ll be in touch.";
   const sentMessage = (kind) => (kind === "contractor-contact" ? CONTACT_SENT : REQUEST_SENT);
   const SENDING_LABEL = "Sending…";
   const OFFLINE_ERROR = "You’re offline. Check your connection and try again.";
@@ -455,7 +452,7 @@
     $("#list").innerHTML =
       `<div class="empty"><h3>${nonePosted ? t("No jobs on the board yet") : t("No jobs match this view")}</h3>` +
       `<p>${nonePosted
-        ? t("Nothing is listed right now. Contractors: try it free for 90 days, so you can be ready when work opens up.")
+        ? t("Nothing is listed right now. Always free for homeowners. Crews pay zero lead fees.")
         : t("Try another town or service, or pick a pro.")}</p>` +
       button("Pick a Pro", "post", "", "primary") +
       " " +
@@ -707,13 +704,13 @@
     show(
       "Pick Up Jobs",
       `<div class="panel-body join-start">` +
-        `<p>Contractors: try it free for 90 days, then $99/mo. Founding crews lock in $49/mo for as long as they stay subscribed. No per-lead fees, cancel anytime.</p>` +
-        `<p class="join-links"><a class="button primary" href="${TRIAL_URL}">Start 90-day free trial</a> <a class="button" href="${FOUNDING_URL}">Founding crew: 90 days free, then $49/mo</a></p>` +
+        `<p>${esc(t("Always free for homeowners. Crews pay zero lead fees."))}</p>` +
+        `<p class="join-links"><a class="button primary" href="/join/?next=contractor">${esc(t("Join as a crew"))}</a></p>` +
         `<p class="checkout-note">By continuing to checkout you agree to our <a href="/terms/">Terms of Service</a> and <a href="/privacy/">Privacy Policy</a>, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance.</p>` +
         `</div>` +
         `<h3>Rather talk first?</h3>` +
         `<form id="join-form" method="dialog" novalidate><div class="grid">` +
-        `<p class="notice wide">Send your details and we’ll get back to you. This doesn’t start your free trial.</p>` +
+        `<p class="notice wide">Send your details and we’ll get back to you.</p>` +
         input("Name", "Your name or crew name", "", "text", true, 90) +
         input("Phone or email", "Phone or email", "", "text", true, 120) +
         input("Town or ZIP", "Town or ZIP", "", "text", true, 40) +
@@ -787,7 +784,7 @@
     const j = state.jobs.find((x) => x.id === id);
     if (!j) return;
     const exampleNote = j.example
-      ? `<p class="notice">${t("This is an example job, shown so you can see how the board works. Want work like this? Try HandHop free for 90 days.")}</p>`
+      ? `<p class="notice">${t("This is an example job, shown so you can see how the board works. Always free for homeowners. Crews pay zero lead fees.")}</p>`
       : "";
     const action = j.example
       ? button("Pick Up Jobs", "join", "", "primary")

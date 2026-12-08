@@ -1543,22 +1543,22 @@
     return "https://handhop.klcautomation.net/checkout/" + (plan === "founding" ? "founding" : "contractor") + "/?ws=" + encodeURIComponent(wsId);
   }
   // Card step. Sign-up and the job board are free with no card. A card is asked for only when a crew books its first
-  // homeowner request (that is what unlocks the homeowner's contact details), or when the 90 day trial ends.
+  // homeowner request (that is what unlocks the homeowner's contact details), or when a crew's access period ends.
   function showCardPrompt(errEl) {
     if (!errEl) return;
     const id = wsId;
     errEl.textContent = "";
     errEl.hidden = false;
-    errEl.appendChild(document.createTextNode("Add a card to book your first job. Your 90 day free trial stays free and you can cancel anytime. "));
-    const a1 = h("a", { id: "card-prompt-standard", href: checkoutUrl("contractor", id) }, "Add a card ($99/mo after the trial)");
-    const a2 = h("a", { id: "card-prompt-founding", href: checkoutUrl("founding", id) }, "Founding crew rate ($49/mo after the trial)");
+    errEl.appendChild(document.createTextNode(t("Add a card to book your first job. You can cancel anytime.") + " "));
+    const a1 = h("a", { id: "card-prompt-standard", href: checkoutUrl("contractor", id) }, t("Add a card ($99/mo)"));
+    const a2 = h("a", { id: "card-prompt-founding", href: checkoutUrl("founding", id) }, t("Founding crew rate ($49/mo)"));
     errEl.appendChild(a1); errEl.appendChild(document.createTextNode(" ")); errEl.appendChild(a2);
     if (errEl.scrollIntoView) errEl.scrollIntoView({ block: "center", behavior: "smooth" });
   }
   function viewPaywall(w) {
     const id = (w && w.id) || wsId;
     show(
-      h("h1", { id: "paywall-title" }, t("Your free trial has ended")),
+      h("h1", { id: "paywall-title" }, t("Your access has ended")),
       h("p", {}, "Pick a plan to keep using HandHop. Your jobs and customers are safe and will be here when you come back."),
       h("p", {}, h("a", { class: "primary block", id: "paywall-trial", href: checkoutUrl("contractor", id) }, "Keep going, $99/mo")),
       h("p", {}, h("a", { class: "block", id: "paywall-founding", href: checkoutUrl("founding", id) }, "Founding crew rate, $49/mo")),
