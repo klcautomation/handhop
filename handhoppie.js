@@ -125,7 +125,7 @@
       phone: "Llama a Amelia, la recepción de KLC, al (812) 940-3556 a cualquier hora, o escribe a handhop@klcautomation.net. También puedes publicar un trabajo en 20 segundos aquí mismo.",
       email: "Escríbenos cuando quieras a handhop@klcautomation.net, o llama a Amelia, la recepción automatizada de KLC, al (812) 940-3556.",
       cost: "HandHop es 100% gratis para dueños de casa. Las cuadrillas no pagan por cada contacto, así que no te agregan un recargo oculto de $20 a $50 en la cotización. Una sola cuadrilla local toma el trabajo y recibes un precio local honesto.",
-      how: "Dinos qué necesitas y tu pueblo. Toma unos 20 segundos. Revisamos la solicitud, aparece en el tablero local y una cuadrilla cercana toma el trabajo. Enseguida te escribe esa cuadrilla. Para los dueños de casa es gratis."
+      how: "Dinos qué necesitas y tu pueblo. Toma unos 20 segundos. Revisamos la solicitud, aparece en el tablón local y una cuadrilla cercana toma el trabajo. Enseguida te escribe esa cuadrilla. Para los dueños de casa es gratis."
     }
   };
 

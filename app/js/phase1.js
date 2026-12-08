@@ -20,7 +20,7 @@
     "Approved. Job created.": "Aprobada. Trabajo creado.", "Declined.": "Rechazada.", "Open job": "Abrir trabajo",
     "Customer job link": "Enlace del trabajo para el cliente",
     "One private link your customer can open to see status, arrival window, quote, and pay you.": "Un enlace privado donde su cliente ve el estado, la ventana de llegada, la cotización y le paga.",
-    "Customer links stay dark until online booking is switched on for your crew. You can set everything up now.": "Los enlaces del cliente quedan apagados hasta que se active la reserva en línea para su equipo. Puede dejar todo listo ahora.",
+    "Customer links stay dark until online booking is switched on for your crew. You can set everything up now.": "Los enlaces del cliente quedan apagados hasta que se active la reserva en línea para su cuadrilla. Puede dejar todo listo ahora.",
     "Generate and copy customer link": "Crear y copiar enlace del cliente", "Revoke active links": "Desactivar enlaces activos",
     "Link copied. Paste it in a text or email to your customer.": "Enlace copiado. Péguelo en un mensaje o correo para su cliente.",
     "Copy this link:": "Copie este enlace:", "Active links": "Enlaces activos", "Revoke every active link for this job?": "¿Desactivar todos los enlaces activos de este trabajo?",

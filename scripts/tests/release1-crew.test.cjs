@@ -116,7 +116,7 @@ test("actual crew and homeowner entries run against an intercepted, fake-only ba
     await crew.getByRole("heading",{name:"Hoy",exact:true}).waitFor();
     await crew.getByRole("button",{name:"EN",exact:true}).click();
     await crew.getByRole("heading",{name:"Today",exact:true}).waitFor();
-    await crew.getByRole("link",{name:"Me",exact:true}).click();
+    await crew.getByRole("link",{name:"Account",exact:true}).click();
     await crew.getByLabel("Crew payment link",{exact:true}).fill("https://pay.example.com/crew");
     await crew.getByRole("button",{name:"Save payment link"}).click();
     await crew.getByText("Payment link saved.").waitFor();

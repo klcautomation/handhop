@@ -2369,7 +2369,8 @@
   const r1LegacyRoutes = {requests:"leads", leads:"leads"};
   async function r1Config() {
     const key = me.id + ":" + wsId;
-    if (r1Flag?.key === key && Date.now() - r1Flag.at < 30000) return r1Flag.value;
+    // Flag-off crews (most crews) re-check every 10 minutes; flag-on crews every 30 seconds.
+    if (r1Flag?.key === key && Date.now() - r1Flag.at < (r1Flag.value?.enabled === true ? 30000 : 600000)) return r1Flag.value;
     let val = null;
     try { val = await client.call("r1_config", wsId); }
     catch (e) { if (e?.code === "unauthenticated") throw e; }

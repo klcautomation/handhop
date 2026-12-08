@@ -1,4 +1,5 @@
--- HandHop Release 1, opt-in marketplace jobs only. Additive; no existing workspace is enabled.
+-- HandHop Release 1, opt-in marketplace jobs only. Additive; no existing workspace is enabled and homeowner accounts are off.
+-- Rollback: 20261208_hh_release_1_down.sql
 -- Apply first to an isolated Supabase instance. Do not run against production during review.
 begin;
 
@@ -15,7 +16,7 @@ create table public.hh_r1_estimates (
   request_id uuid not null references public.hh_job_requests(id) on delete cascade,
   claim_started_at timestamptz,
   revision integer not null check (revision > 0),
-  status text not null default 'sent' check (status in ('sent', 'approved', 'declined')),
+  status text not null default 'sent' check (status in ('sent', 'approved', 'declined', 'withdrawn')),
   lines jsonb not null check (jsonb_typeof(lines) = 'array' and jsonb_array_length(lines) between 1 and 50),
   total_cents bigint not null check (total_cents between 1 and 100000000),
   sent_at timestamptz not null default now(),
@@ -178,7 +179,7 @@ begin
   select * into r from public.hh_job_requests
     where id=p_request_id and claimed_by_workspace_id=p_workspace_id and status='claimed'
       and scheduled_date is not null and scheduled_time is not null for update;
-  if not found then raise exception using errcode = '42501', message = 'r1_schedule_first'; end if;
+  if not found then raise exception using errcode = '22023', message = 'r1_schedule_first'; end if;
   select e0.* into e from public.hh_r1_estimates e0
     where e0.workspace_id=p_workspace_id and e0.request_id=p_request_id
       and e0.claim_started_at is not distinct from r.claimed_at
@@ -199,9 +200,10 @@ create function public.hh_r1_public_finance(p_token text)
 returns jsonb language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $$
 declare r public.hh_job_requests;
 begin
-  if p_token is not null and char_length(p_token) between 12 and 256 then
+  if p_token is not null and char_length(btrim(p_token)) between 12 and 256 then
+    -- Match the legacy status RPC: tokens are compared trimmed and lower-case.
     select * into r from public.hh_job_requests
-      where status_token::text=p_token and status in ('claimed','completed') limit 1;
+      where status_token::text=lower(btrim(p_token)) and status in ('claimed','completed') limit 1;
     if found and public.hh_r1_enabled(r.claimed_by_workspace_id) then return public.hh_r1_finance_view(r,false); end if;
   end if;
   return jsonb_build_object('enabled',false,'estimate',null,'invoice',null);
@@ -212,12 +214,12 @@ create function public.hh_r1_public_decide(p_token text, p_estimate_id uuid, p_d
 returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare r public.hh_job_requests; e public.hh_r1_estimates;
 begin
-  if p_token is null or char_length(p_token) not between 12 and 256 or p_estimate_id is null
+  if p_token is null or char_length(btrim(p_token)) not between 12 and 256 or p_estimate_id is null
      or coalesce(p_decision,'') not in ('approved','declined') then
     raise exception using errcode = '22023', message = 'r1_invalid_decision';
   end if;
   select * into r from public.hh_job_requests
-    where status_token::text=p_token and status in ('claimed','completed') limit 1 for update;
+    where status_token::text=lower(btrim(p_token)) and status in ('claimed','completed') limit 1 for update;
   if not found or not public.hh_r1_enabled(r.claimed_by_workspace_id) then
     raise exception using errcode = '42501', message = 'r1_not_allowed';
   end if;
@@ -241,7 +243,7 @@ begin
   if not public.hh_r1_enabled(p_workspace_id) then raise exception using errcode = '42501', message = 'r1_not_allowed'; end if;
   select * into r from public.hh_job_requests
     where id=p_request_id and claimed_by_workspace_id=p_workspace_id and status='completed' for update;
-  if not found then raise exception using errcode = '42501', message = 'r1_finish_first'; end if;
+  if not found then raise exception using errcode = '22023', message = 'r1_finish_first'; end if;
   if exists(select 1 from public.hh_r1_invoices where workspace_id=p_workspace_id and request_id=p_request_id) then
     return public.hh_r1_finance_view(r,true);
   end if;
@@ -275,12 +277,123 @@ begin
 end
 $$;
 
+-- A crew owner or admin can pull back a sent or approved estimate before the job is finished,
+-- so a crew is never stuck when a homeowner goes quiet or plans change. Then it can re-send or return the lead.
+create function public.hh_r1_withdraw_estimate(p_workspace_id uuid, p_request_id uuid)
+returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare r public.hh_job_requests; e public.hh_r1_estimates;
+begin
+  perform public.hh_r1_require_member(p_workspace_id, true);
+  if not public.hh_r1_enabled(p_workspace_id) then raise exception using errcode = '42501', message = 'r1_not_allowed'; end if;
+  select * into r from public.hh_job_requests
+    where id=p_request_id and claimed_by_workspace_id=p_workspace_id and status='claimed' for update;
+  if not found then raise exception using errcode = '42501', message = 'r1_not_allowed'; end if;
+  select * into e from public.hh_r1_estimates e0
+    where e0.workspace_id=p_workspace_id and e0.request_id=p_request_id
+      and e0.claim_started_at is not distinct from r.claimed_at
+    order by e0.revision desc limit 1 for update;
+  if found and e.status='withdrawn' then return public.hh_r1_finance_view(r,true); end if;
+  if not found or e.status not in ('sent','approved') then
+    raise exception using errcode = '22023', message = 'r1_nothing_to_withdraw';
+  end if;
+  update public.hh_r1_estimates set status='withdrawn', decided_at=now() where id=e.id;
+  return public.hh_r1_finance_view(r,true);
+end
+$$;
+
+-- Homeowner accounts (Supabase Auth email + password). One global switch, off by default.
+create table public.hh_r1_settings (
+  key text primary key check (key in ('homeowner_accounts')),
+  enabled boolean not null default false
+);
+alter table public.hh_r1_settings enable row level security;
+revoke all on table public.hh_r1_settings from public, anon, authenticated;
+
+create function public.hh_r1_home_enabled()
+returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select coalesce((select s.enabled from public.hh_r1_settings s where s.key='homeowner_accounts'), false);
+$$;
+
+-- The caller's email, only once Supabase Auth has verified it. Requests are tied to an account by this alone.
+create function public.hh_r1_home_email()
+returns text language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $$
+begin
+  return (select lower(btrim(u.email)) from auth.users u
+           where u.id = auth.uid() and u.email is not null and u.email_confirmed_at is not null
+             and coalesce(u.is_anonymous, false) = false);
+end
+$$;
+
+create function public.hh_r1_home_requests()
+returns jsonb language plpgsql stable security definer set search_path = pg_catalog, pg_temp as $$
+declare em text := public.hh_r1_home_email();
+begin
+  if auth.uid() is null or not public.hh_r1_home_enabled() then
+    raise exception using errcode = '42501', message = 'r1_not_allowed';
+  end if;
+  -- Crew logins never see homeowner data, even their own email's requests. Use a separate homeowner login.
+  if exists (select 1 from public.memberships m where m.user_id = auth.uid()) then
+    raise exception using errcode = '22023', message = 'r1_crew_login';
+  end if;
+  if em is null then raise exception using errcode = '22023', message = 'r1_verify_email'; end if;
+  return coalesce((
+    select jsonb_agg(x.row order by x.created_at desc) from (
+      select r.created_at, jsonb_build_object(
+        'id', r.id, 'title', r.title, 'category', r.category, 'townOrZip', r.town_or_zip, 'timing', r.timing,
+        'status', r.status, 'createdAt', r.created_at, 'claimedAt', r.claimed_at, 'completedAt', r.completed_at,
+        'finance', case when r.status in ('claimed','completed') and public.hh_r1_enabled(r.claimed_by_workspace_id)
+                        then public.hh_r1_finance_view(r, false)
+                        else jsonb_build_object('enabled', false, 'estimate', null, 'invoice', null) end
+      ) as row
+      from public.hh_job_requests r
+      where lower(btrim(r.customer_email)) = em
+      order by r.created_at desc limit 50
+    ) x), '[]'::jsonb);
+end
+$$;
+
+create function public.hh_r1_home_decide(p_request_id uuid, p_estimate_id uuid, p_decision text)
+returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare em text := public.hh_r1_home_email(); r public.hh_job_requests; e public.hh_r1_estimates;
+begin
+  if auth.uid() is null or em is null or not public.hh_r1_home_enabled() then
+    raise exception using errcode = '42501', message = 'r1_not_allowed';
+  end if;
+  if exists (select 1 from public.memberships m where m.user_id = auth.uid()) then
+    raise exception using errcode = '42501', message = 'r1_not_allowed';
+  end if;
+  if p_request_id is null or p_estimate_id is null or coalesce(p_decision,'') not in ('approved','declined') then
+    raise exception using errcode = '22023', message = 'r1_invalid_decision';
+  end if;
+  select * into r from public.hh_job_requests
+    where id = p_request_id and lower(btrim(customer_email)) = em and status in ('claimed','completed') for update;
+  if not found or not public.hh_r1_enabled(r.claimed_by_workspace_id) then
+    raise exception using errcode = '42501', message = 'r1_not_allowed';
+  end if;
+  select * into e from public.hh_r1_estimates e0
+    where e0.workspace_id=r.claimed_by_workspace_id and e0.request_id=r.id
+      and e0.claim_started_at is not distinct from r.claimed_at
+    order by e0.revision desc limit 1;
+  if not found or e.id<>p_estimate_id then raise exception using errcode = '22023', message = 'r1_estimate_changed'; end if;
+  if e.status=p_decision then return public.hh_r1_finance_view(r,false); end if;
+  if e.status<>'sent' or r.status<>'claimed' then raise exception using errcode = '22023', message = 'r1_estimate_decided'; end if;
+  update public.hh_r1_estimates set status=p_decision, decided_at=now() where id=e.id;
+  return public.hh_r1_finance_view(r,false);
+end
+$$;
+
 -- Guard the existing marketplace completion and release paths, without replacing legacy RPCs.
 create function public.hh_r1_guard_request()
 returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare current_estimate_status text;
 begin
   if old.claimed_by_workspace_id is null then return new; end if;
+  -- Deleting a crew workspace nulls the claim through the FK (ON DELETE SET NULL); its estimates
+  -- and invoices are removed by their own cascade, so never block the deletion.
+  if new.claimed_by_workspace_id is null
+     and not exists (select 1 from public.workspaces w where w.id = old.claimed_by_workspace_id) then
+    return new;
+  end if;
   select e.status into current_estimate_status from public.hh_r1_estimates e
     where e.workspace_id=old.claimed_by_workspace_id and e.request_id=old.id
       and e.claim_started_at is not distinct from old.claimed_at
@@ -303,18 +416,24 @@ create trigger hh_r1_guard_request before update of status, claimed_by_workspace
   on public.hh_job_requests for each row execute function public.hh_r1_guard_request();
 
 revoke all on function public.hh_r1_require_member(uuid, boolean), public.hh_r1_enabled(uuid),
-  public.hh_r1_finance_view(public.hh_job_requests, boolean), public.hh_r1_guard_request()
+  public.hh_r1_finance_view(public.hh_job_requests, boolean), public.hh_r1_guard_request(),
+  public.hh_r1_home_email()
   from public, anon, authenticated;
 revoke all on function public.hh_r1_config(uuid), public.hh_r1_set_payment_link(uuid, text),
   public.hh_r1_finance(uuid, uuid), public.hh_r1_send_estimate(uuid, uuid, jsonb),
   public.hh_r1_create_invoice(uuid, uuid), public.hh_r1_mark_paid(uuid, uuid),
-  public.hh_r1_public_finance(text), public.hh_r1_public_decide(text, uuid, text)
+  public.hh_r1_withdraw_estimate(uuid, uuid),
+  public.hh_r1_public_finance(text), public.hh_r1_public_decide(text, uuid, text),
+  public.hh_r1_home_enabled(), public.hh_r1_home_requests(), public.hh_r1_home_decide(uuid, uuid, text)
   from public, anon, authenticated;
 grant execute on function public.hh_r1_config(uuid), public.hh_r1_set_payment_link(uuid, text),
   public.hh_r1_finance(uuid, uuid), public.hh_r1_send_estimate(uuid, uuid, jsonb),
-  public.hh_r1_create_invoice(uuid, uuid), public.hh_r1_mark_paid(uuid, uuid)
+  public.hh_r1_create_invoice(uuid, uuid), public.hh_r1_mark_paid(uuid, uuid),
+  public.hh_r1_withdraw_estimate(uuid, uuid),
+  public.hh_r1_home_requests(), public.hh_r1_home_decide(uuid, uuid, text)
   to authenticated;
-grant execute on function public.hh_r1_public_finance(text), public.hh_r1_public_decide(text, uuid, text)
+grant execute on function public.hh_r1_public_finance(text), public.hh_r1_public_decide(text, uuid, text),
+  public.hh_r1_home_enabled()
   to anon, authenticated;
 
 commit;

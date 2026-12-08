@@ -20,7 +20,7 @@
       hoursUnknown:"Hours not listed or too complex to check",open:"Open now",closed:"Closed now",
       lateYes:"Open at 8 p.m. local time",rentalYes:"Tool rental listed",rentalNo:"No tool rental listed by the store",
       rentalUnknown:"Tool rental not confirmed",directions:"Directions",map:"Open in browser map",
-      credit:"Map data from OpenStreetMap contributors",fine:"Distances are straight-line estimates. Hours follow the listed schedule, which may differ on holidays. Confirm hours and rentals with the store.",
+      credit:"Map data © OpenStreetMap contributors",fine:"Distances are straight-line estimates. Hours follow the listed schedule, which may differ on holidays. Confirm hours and rentals with the store.",
       base:"Distances from",device:"your location",supplied:"the job area"
     },
     es: {
@@ -34,7 +34,7 @@
       hoursUnknown:"Horario no disponible o sin confirmar",open:"Abierta ahora",closed:"Cerrada ahora",
       lateYes:"Abierta a las 8 p. m., hora local",rentalYes:"Ofrece renta de herramientas",rentalNo:"La tienda indica que no renta herramientas",
       rentalUnknown:"Renta de herramientas sin confirmar",directions:"Cómo llegar",map:"Abrir mapa en el navegador",
-      credit:"Datos cartográficos de colaboradores de OpenStreetMap",fine:"Las distancias son aproximadas en línea recta. El horario indicado puede cambiar en días festivos. Confirma el horario y la renta con la tienda.",
+      credit:"Datos del mapa © colaboradores de OpenStreetMap",fine:"Las distancias son aproximadas en línea recta. El horario indicado puede cambiar en días festivos. Confirma el horario y la renta con la tienda.",
       base:"Distancias desde",device:"tu ubicación",supplied:"la zona del trabajo"
     }
   };

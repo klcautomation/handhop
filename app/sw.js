@@ -1,7 +1,7 @@
 // HandHop Crew offline shell. Same-origin app files only; backend data is never cached here.
-const VERSION = "20261208r1"; // the release build stamps this, so each release gets a fresh cache
+const VERSION = "20261208r1b"; // the release build stamps this, so each release gets a fresh cache
 const CACHE = "hh-crew-shell-" + VERSION;
-const SHELL = ["./", "index.html", "styles.css?v=20261206f", "manifest.webmanifest", "config.js", "js/boot.js?v=20261206f", "release1.css?v=1", "js/release1.js?v=1", "js/release1-parts.js?v=1", "release1-store-data.json", "vendor/inter/InterVariable.woff2", "vendor/lucide/calendar-days.svg", "vendor/lucide/inbox.svg", "vendor/lucide/briefcase-business.svg", "vendor/lucide/user-round.svg", "js/core.js?v=20261206f", "js/sync-client.js?v=20261206f",
+const SHELL = ["./", "index.html", "styles.css?v=20261206f", "manifest.webmanifest", "config.js", "js/boot.js?v=20261206f", "release1.css?v=1", "js/release1.js?v=1", "js/release1-parts.js?v=1", "vendor/lucide/calendar-days.svg", "vendor/lucide/inbox.svg", "vendor/lucide/briefcase-business.svg", "vendor/lucide/user-round.svg", "js/core.js?v=20261206f", "js/sync-client.js?v=20261206f",
   "js/adapter-supabase.js?v=20261206f", "js/app.js?v=20261208r1", "js/phase1.js?v=20261206f", "js/phase2.js?v=20261206f",
   "js/phase3.js?v=20261206f", "js/owner.js?v=20261206f", "js/weather.js?v=20261206f", "js/i18n.js?v=20261206f", "js/map.js?v=20261206f", "js/trip.js?v=20261206f", "/rates-ticker.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/favicon-32.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });

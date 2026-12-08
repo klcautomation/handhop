@@ -17,6 +17,9 @@
       sent: "Awaiting your decision",
       approved: "Approved",
       declined: "Declined",
+      withdrawn: "Withdrawn by the crew",
+      withdrawnNext: "The crew withdrew this estimate. They can share an updated one here.",
+      account: "See all your requests in your HandHop account",
       unpaid: "Unpaid",
       paid: "Paid",
       approve: "Approve estimate",
@@ -44,6 +47,9 @@
       sent: "Pendiente de tu decisión",
       approved: "Aprobada",
       declined: "Rechazada",
+      withdrawn: "Retirada por la cuadrilla",
+      withdrawnNext: "La cuadrilla retiró esta cotización. Puede compartir una actualizada aquí.",
+      account: "Ve todas tus solicitudes en tu cuenta de HandHop",
       unpaid: "Pendiente de pago",
       paid: "Pagada",
       approve: "Aprobar cotización",
@@ -126,9 +132,10 @@
     let busy = false;
     let loading = false;
     let failure = "";
+    let accountsOn = false;
 
     function remember(payload) {
-      const estimate = validDocument(payload?.estimate, ["sent", "approved", "declined"]) ? payload.estimate : null;
+      const estimate = validDocument(payload?.estimate, ["sent", "approved", "declined", "withdrawn"]) ? payload.estimate : null;
       const invoice = validDocument(payload?.invoice, ["unpaid", "paid"]) ? payload.invoice : null;
       data = payload?.enabled === true || estimate || invoice ? { estimate, invoice } : null;
     }
@@ -159,7 +166,7 @@
     }
 
     function render(force) {
-      const key = JSON.stringify([data, lang(), busy, loading, failure]);
+      const key = JSON.stringify([data, lang(), busy, loading, failure, accountsOn]);
       if (!force && key === signature) return;
       signature = key;
       const active = document.activeElement;
@@ -195,6 +202,7 @@
           }
           article.append(actions);
         } else if (estimate.status === "declined") showNotice(article, "declinedNext");
+        else if (estimate.status === "withdrawn") showNotice(article, "withdrawnNext");
         else if (!data.invoice) showNotice(article, "waitingInvoice");
         mount.append(article);
       }
@@ -217,6 +225,13 @@
         }
         mount.append(article);
       }
+      if (accountsOn) {
+        const p = node("p", null, "hh-r1-home-account");
+        const a = node("a", t("account"));
+        a.href = "/account/";
+        p.append(a);
+        mount.append(p);
+      }
       if (focusKey) {
         const replacement = mount.querySelector('[data-decision="' + focusKey + '"]:not(:disabled)');
         if (replacement) replacement.focus();
@@ -238,6 +253,7 @@
         if (mine !== sequence) return;
         remember(payload);
         failure = "";
+        if (data && !accountsOn) { try { accountsOn = (await rpc(cfg, "hh_r1_home_enabled", {})) === true; } catch (_) { accountsOn = false; } }
       } catch (_) {
         if (mine !== sequence) return;
         // Absent schema or first-load errors leave the legacy receipt usable.

@@ -78,6 +78,7 @@ async function main() {
         assert.equal(req.postDataJSON().p_customer_email,"example@example.test");
         return send({id:estimateId,status_token:token});
       }
+      if (name === "hh_r1_home_enabled") return send(false); // homeowner accounts stay off in this suite
       assert.equal(req.postDataJSON().p_token, token);
       assert.equal(req.headers().referer, undefined);
       assert.equal(url.search, "");

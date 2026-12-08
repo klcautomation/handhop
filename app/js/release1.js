@@ -2,26 +2,26 @@
 (function (root) {
   "use strict";
   const strings = Object.freeze({
-    today:["Today","Hoy"], leads:["Leads","Solicitudes"], jobs:["Jobs","Trabajos"], me:["Me","Mi cuenta"],
+    today:["Today","Hoy"], leads:["Leads","Prospectos"], jobs:["Jobs","Trabajos"], me:["Account","Mi cuenta"],
     nav:["Crew navigation","Navegación de la cuadrilla"], loading:["Loading…","Cargando…"], tryAgain:["Try again","Intentar de nuevo"],
     fetchError:["Couldn't load this screen. Check your connection and try again.","No pudimos cargar esta pantalla. Revisa tu conexión e inténtalo de nuevo."],
     saveError:["Couldn't save this change. Check your connection and try again.","No pudimos guardar el cambio. Revisa tu conexión e inténtalo de nuevo."],
     changed:["This item changed. Refresh before trying again.","Este elemento cambió. Actualiza la pantalla antes de intentarlo de nuevo."],
-    cardRequired:["A card is required for your crew account before claiming a lead. There is no lead fee.","Tu cuadrilla debe tener una tarjeta en su cuenta antes de tomar una solicitud. No se cobra por solicitud."],
+    cardRequired:["A card is required for your crew account before claiming a lead. There are no lead fees.","Tu cuadrilla debe tener una tarjeta en su cuenta antes de tomar un prospecto. No hay cargos por contacto."],
     accountPlan:["Crew account and plan","Cuenta y plan de la cuadrilla"],
-    todo:["Next step","Siguiente paso"], lookLeads:["See leads","Ver solicitudes"], seeJobs:["See jobs","Ver trabajos"],
+    todo:["Next step","Siguiente paso"], lookLeads:["See leads","Ver prospectos"], seeJobs:["See jobs","Ver trabajos"],
     todaysJobs:["Today's jobs","Trabajos de hoy"], noToday:["No jobs scheduled for today.","No hay trabajos programados para hoy."],
-    noLeads:["No unscheduled leads to show.","No hay solicitudes sin programar."], noJobs:["No scheduled or finished jobs to show.","No hay trabajos programados ni terminados."],
-    leadIntro:["Unscheduled requests. Claim a lead, then pick a date and time.","Solicitudes sin programar. Toma una y elige la fecha y la hora."],
+    noLeads:["No unscheduled leads to show.","No hay prospectos sin programar."], noJobs:["No scheduled or finished jobs to show.","No hay trabajos programados ni terminados."],
+    leadIntro:["Unscheduled requests. Claim a lead, then pick a date and time.","Prospectos sin programar. Toma uno y elige la fecha y la hora."],
     jobsIntro:["Scheduled and finished work.","Trabajos programados y terminados."],
-    claim:["Claim lead","Tomar solicitud"], schedule:["Schedule job","Programar trabajo"], reviewJob:["Open job","Abrir trabajo"],
+    claim:["Claim lead","Tomar prospecto"], schedule:["Schedule job","Programar trabajo"], reviewJob:["Open job","Abrir trabajo"],
     available:["Available","Disponible"], claimed:["Claimed","Tomada"], scheduled:["Scheduled","Programado"], done:["Finished","Terminado"],
-    reschedule:["Reschedule","Cambiar horario"], release:["Return lead to the board","Devolver solicitud a la lista"],
-    confirmRelease:["Return this lead to the board so another crew can claim it?","¿Devolver esta solicitud a la lista para que otra cuadrilla pueda tomarla?"],
+    reschedule:["Reschedule","Cambiar horario"], release:["Return lead to the board","Devolver prospecto al tablón"],
+    confirmRelease:["Return this lead to the board so another crew can claim it?","¿Devolver este prospecto al tablón para que otra cuadrilla pueda tomarlo?"],
     back:["Back","Volver"], date:["Date","Fecha"], time:["Time","Hora"], setSchedule:["Save schedule","Guardar horario"],
-    scheduleZone:["Times are Eastern.","Horario del Este."], past:["Choose today or a future date and time.","Elige una fecha y hora de hoy o más adelante."],
+    scheduleZone:["Times are Eastern.","Hora del Este."], past:["Choose today or a future date and time.","Elige hoy o una fecha y hora futuras."],
     scheduleHint:["Agree on a time with the homeowner before scheduling.","Acuerda un horario con el dueño de casa antes de programar el trabajo."],
-    estimate:["Estimate","Cotización"], createEstimate:["Write estimate","Preparar cotización"], reviseEstimate:["Revise estimate","Revisar cotización"],
+    estimate:["Estimate","Cotización"], createEstimate:["Write estimate","Preparar cotización"], reviseEstimate:["Revise estimate","Modificar cotización"],
     amount:["Total","Total"], line:["Description","Descripción"], qty:["Qty","Cant."], price:["Price each ($)","Precio unitario ($)"],
     addLine:["Add item","Agregar partida"], removeLine:["Remove item","Quitar partida"], sendEstimate:["Publish estimate","Publicar cotización"],
     estimateHint:["Publish it to the homeowner's status page, then send them their private link.","Publica la cotización en la página de seguimiento y luego envíale su enlace privado al dueño de casa."],
@@ -34,17 +34,17 @@
     estimateNote:["Your HandHop estimate is ready to review: ","Tu cotización de HandHop está lista para revisar: "],
     invoiceNote:["Your HandHop invoice is ready: ","Tu factura de HandHop está lista: "],
     finish:["Mark finished","Marcar como terminado"], makeInvoice:["Create invoice","Crear factura"], invoice:["Invoice","Factura"],
-    paid:["Paid","Pagada"], unpaid:["Unpaid","Sin pagar"], markPaid:["Mark paid","Marcar como pagada"],
+    paid:["Paid","Pagada"], unpaid:["Unpaid","Pendiente de pago"], markPaid:["Mark paid","Marcar como pagada"],
     confirmPaid:["Mark paid only after the crew receives the money. Confirm?","Marca la factura como pagada solo cuando la cuadrilla reciba el dinero. ¿Confirmas?"],
     noLink:["Save your crew's payment link before creating the invoice.","Guarda el enlace de pago de tu cuadrilla antes de crear la factura."],
-    paymentLink:["Crew payment link","Enlace de pago de la cuadrilla"], manageLink:["Manage payment link","Gestionar enlace de pago"],
+    paymentLink:["Crew payment link","Enlace de pago de la cuadrilla"], manageLink:["Manage payment link","Administrar enlace de pago"],
     linkHint:["Paste your crew's HTTPS payment link. Homeowners pay your crew directly. HandHop does not hold the money.","Pega el enlace HTTPS de pago de tu cuadrilla. Los dueños de casa le pagan directamente a tu cuadrilla. HandHop no recibe el dinero."],
     saveLink:["Save payment link","Guardar enlace de pago"], linkSaved:["Payment link saved.","Se guardó el enlace de pago."],
     invalidLink:["Enter a valid HTTPS payment link.","Ingresa un enlace de pago HTTPS válido."],
     noManage:["Your crew owner or admin manages estimates, invoices and the payment link.","El dueño o administrador de tu cuadrilla gestiona las cotizaciones, facturas y el enlace de pago."],
     legacy:["Existing crew jobs","Trabajos existentes de la cuadrilla"], settings:["Crew settings","Configuración de la cuadrilla"],
     signOut:["Sign out","Cerrar sesión"], switchWorkspace:["Switch workspace","Cambiar de espacio de trabajo"],
-    parts:["Parts run","Ir por materiales"], partsError:["Couldn't open Parts run.","No pudimos abrir la búsqueda de materiales."],
+    parts:["Parts run","Ir por materiales"], partsError:["Couldn't open Parts run.","No pudimos abrir Ir por materiales."],
     missingJob:["This request isn't available to your crew.","Esta solicitud no está disponible para tu cuadrilla."],
     language:["Language","Idioma"], noEstimate:["No approved estimate is available for this finished job.","Este trabajo terminado no tiene una cotización aprobada."],
     waiting:["Waiting for the homeowner. Open the job again to check for their decision.","Estamos esperando al dueño de casa. Vuelve a abrir el trabajo para ver su decisión."],
@@ -52,7 +52,17 @@
     signIn:["Sign in again to continue.","Vuelve a iniciar sesión para continuar."],
     inactive:["This action is not available for your crew.","Esta acción no está disponible para tu cuadrilla."],
     payState:["Check your payment provider before marking an invoice paid.","Confirma el pago con tu proveedor antes de marcar la factura como pagada."],
-    supportLegacy:["Manage your crew's existing work in its current view.","Administra los trabajos existentes de tu cuadrilla en su vista actual."]
+    supportLegacy:["Manage your crew's existing work in its current view.","Administra los trabajos existentes de tu cuadrilla en su vista actual."],
+    withdrawn:["Withdrawn","Retirada"], withdraw:["Withdraw estimate","Retirar cotización"],
+    confirmWithdraw:["Withdraw this estimate? The homeowner can no longer approve it. You can send a new one or return the lead to the board.","¿Retirar esta cotización? El dueño de casa ya no podrá aprobarla. Puedes enviar una nueva o devolver el prospecto al tablón."],
+    withdrawnHint:["Estimate withdrawn. Send a new one or return the lead to the board.","Cotización retirada. Envía una nueva o devuelve el prospecto al tablón."],
+    call:["Call homeowner","Llamar al dueño de casa"],
+    errScheduleFirst:["Schedule the job before writing an estimate.","Programa el trabajo antes de preparar la cotización."],
+    errAlreadySent:["An estimate is already waiting for the homeowner. Withdraw it to send a different one.","Ya hay una cotización esperando al dueño de casa. Retírala para enviar otra."],
+    errApproveFirst:["The homeowner has to approve the estimate first. If plans changed, withdraw the estimate.","El dueño de casa tiene que aprobar la cotización primero. Si los planes cambiaron, retira la cotización."],
+    errCannotRelease:["Withdraw the estimate before returning this lead to the board.","Retira la cotización antes de devolver el prospecto al tablón."],
+    errFinishFirst:["Mark the job finished before creating the invoice.","Marca el trabajo como terminado antes de crear la factura."],
+    errNothingToWithdraw:["There is no open estimate to withdraw.","No hay una cotización abierta para retirar."]
   });
   const locale = lang => lang === "es" ? "es-US" : "en-US";
   function cash(cents, lang) {
@@ -95,7 +105,8 @@
     sendEstimate: ["hh_r1_send_estimate", (w,id,lines) => ({p_workspace_id:w,p_request_id:id,p_lines:lines})],
     savePayment: ["hh_r1_set_payment_link", (w,link) => ({p_workspace_id:w,p_payment_link:link})],
     createInvoice: ["hh_r1_create_invoice", (w,id) => ({p_workspace_id:w,p_request_id:id})],
-    markPaid: ["hh_r1_mark_paid", (w,id) => ({p_workspace_id:w,p_request_id:id})]
+    markPaid: ["hh_r1_mark_paid", (w,id) => ({p_workspace_id:w,p_request_id:id})],
+    withdraw: ["hh_r1_withdraw_estimate", (w,id) => ({p_workspace_id:w,p_request_id:id})]
   };
   function attachServer(Server) {
     for (const [key,[fn,args]] of Object.entries(mappings)) {
@@ -122,14 +133,25 @@
         h("a",{href:partOf(key),"aria-current":stageKey===key?"page":null},
           h("img",{src:"vendor/lucide/"+icon+".svg",alt:"",width:20,height:20}),L(key))));
     const backTo = ["estimate","share"].includes(screen) ? partOf("job",id) : screen === "schedule" ? partOf("leads") : screen === "job" ? partOf("jobs") : "";
-    el.replaceChildren(h("header",{class:"r1-header"},
+    el.replaceChildren(...[h("header",{class:"r1-header"},
       h("p",{class:"r1-brand"},ctx.workspaceName || "HandHop by KLC"),
       h("div",{class:"r1-lang",role:"group","aria-label":L("language")},
         ["en","es"].map(code => h("button",{type:"button","data-hh-lang":code,"aria-pressed":String(code === lang)},code.toUpperCase())))),
       backTo ? link("back",backTo,false,{class:"r1-back"}) : null,
-      screen !== "parts" ? h("h1",{},L(headerKey)) : null,panel,nav);
-    const paint = (...items) => { if (el.isConnected) { panel.setAttribute("aria-busy","false"); panel.replaceChildren(...items); } };
-    const errorKey = (e, defaultKey) => e?.code === "unauthenticated" ? "signIn" : e?.code === "card_required" ? "cardRequired" : e?.code === "conflict" ? "changed" : e?.code === "forbidden" ? "inactive" : defaultKey;
+      screen !== "parts" ? h("h1",{},L(headerKey)) : null,panel,nav].filter(Boolean));
+    // replaceChildren() would print null/false as text, so drop empty slots first.
+    const paint = (...items) => { if (el.isConnected) { panel.setAttribute("aria-busy","false"); panel.replaceChildren(...items.flat().filter(x => x != null && x !== false)); } };
+    const r1Errors = {r1_schedule_first:"errScheduleFirst",r1_estimate_already_sent:"errAlreadySent",r1_approve_first:"errApproveFirst",
+      r1_cannot_release_estimated_job:"errCannotRelease",r1_finish_first:"errFinishFirst",r1_nothing_to_withdraw:"errNothingToWithdraw",
+      r1_payment_link_required:"noLink",r1_invalid_payment_link:"invalidLink",r1_invalid_lines:"invalidLines",
+      r1_estimate_changed:"changed",r1_estimate_decided:"changed",r1_not_allowed:"inactive"};
+    const errorKey = (e, defaultKey) => {
+      const m = String(e?.message || "").match(/\br1_[a-z_]+\b/);
+      if (m && r1Errors[m[0]]) return r1Errors[m[0]];
+      return e?.code === "unauthenticated" ? "signIn" : e?.code === "card_required" ? "cardRequired" : e?.code === "conflict" ? "changed" : e?.code === "forbidden" ? "inactive" : defaultKey;
+    };
+    const telLink = phone => { const d=String(phone||"").replace(/\D/g,""); const n=d.length===10 ? "+1"+d : /^1\d{10}$/.test(d) ? "+"+d : "";
+      return n ? h("a",{class:"r1-secondary r1-tel",href:"tel:"+n},L("call")+" · "+(d.length===11?d.slice(1):d).replace(/(\d{3})(\d{3})(\d{4})/,"($1) $2-$3")) : null; };
     function action(key, fn, opts={}) {
       const note = h("div",{role:"status"});
       const b = btn(key,async () => {
@@ -212,16 +234,21 @@
           await change("r1_createInvoice",ws,r.id); go(partOf("share",r.id));
         }) : h("div",{},message("noLink"),link("manageLink",partOf("me"),true)))
         : completed ? message("noEstimate")
-        : !e || e.status==="declined" ? link(e?"reviseEstimate":"createEstimate",partOf("estimate",r.id),true)
+        : !e || e.status==="declined" || e.status==="withdrawn" ? h("div",{},e?.status==="withdrawn" ? message("withdrawnHint") : null,link(e?"reviseEstimate":"createEstimate",partOf("estimate",r.id),true))
         : e.status==="approved" ? action("finish",async()=>{ await change("completeJobRequest",ws,r.id); refresh(); })
         : h("div",{},message("waiting"),btn("refresh",refresh));
+      const canWithdraw = manage && !completed && !inv && (e?.status==="sent" || e?.status==="approved");
+      const withdraw = canWithdraw ? action("withdraw",async()=>{
+          if (!root.confirm(L("confirmWithdraw"))) return;
+          await change("r1_withdraw",ws,r.id); refresh();
+        },{primary:false}) : null;
       paint(card(h("h2",{},title(r)), h("p",{class:"r1-tag"},L(completed?"done":"scheduled")),
         h("p",{},[r.scheduledDate ? day(r.scheduledDate) : "",clock(r.scheduledTime),r.customerName].filter(Boolean).join(" / ")),
-        r.streetAddress ? h("p",{class:"r1-muted"},r.streetAddress) : null),
+        r.streetAddress ? h("p",{class:"r1-muted"},r.streetAddress) : null, !completed ? telLink(r.customerPhone) : null),
       card(h("h2",{},L(inv?"invoice":"estimate")),inv || e ? h("p",{class:"r1-tag"},L((inv || e).status)) : null,
         inv || e ? amounts(inv || e) : null,
         next,inv?.status==="unpaid" ? message("payState") : null,
-        shareOK && (inv || e?.status==="sent") ? link(inv?"shareInvoice":"shareEstimate",partOf("share",r.id)) : null),
+        shareOK && (inv || e?.status==="sent") ? link(inv?"shareInvoice":"shareEstimate",partOf("share",r.id)) : null, withdraw),
       link("parts",partOf("parts",r.id)),
       ...(!completed && perm("request:act") ? [link("reschedule",partOf("schedule",r.id))] : []));
     }
@@ -255,7 +282,7 @@
         const tm=h("input",{type:"time",id:"r1-time",value:r.scheduledTime||""});
         const error=h("div",{role:"status"});
         return paint(card(h("h2",{},title(r)),message("scheduleHint"),
-          r.customerPhone ? h("p",{},r.customerPhone) : null,
+          telLink(r.customerPhone),
           h("label",{for:"r1-date"},L("date")),d,h("label",{for:"r1-time"},L("time")),tm,message("scheduleZone"),error,
           action("setSchedule",async()=>{
             if(!d.value || d.value<ctx.today() || !tm.value) { error.replaceChildren(warn("past")); return; }
