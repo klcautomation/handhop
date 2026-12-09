@@ -299,6 +299,7 @@ const FOOTER = `
 
   <script src="/i18n.js" defer></script>
   <script src="/rates-ticker.js" defer></script>
+  <script src="/back-nav.js" defer></script>
 </body>
 </html>
 `;
@@ -355,6 +356,7 @@ function cityTradePage({ t, r, angle }) {
   const body = `
   <main id="main" class="page">
     <div class="page-body">
+      <p class="hh-back-row"><a class="hh-back" href="/local/" data-hh-back aria-label="Back"><svg class="hh-back-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-hh-back-en>Back</span><span data-hh-back-es lang="es" hidden>Atrás</span></a></p>
       <nav class="crumbs" aria-label="Breadcrumb"><a href="/">HandHop</a> › <a href="/local/">Service Areas</a> › ${esc(R.name)} in ${esc(label)}</nav>
 
       <section class="local-hero">
@@ -441,6 +443,7 @@ function hubPage() {
   const body = `
   <main id="main" class="page">
     <div class="page-body">
+      <p class="hh-back-row"><a class="hh-back" href="/" data-hh-back aria-label="Back"><svg class="hh-back-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-hh-back-en>Back</span><span data-hh-back-es lang="es" hidden>Atrás</span></a></p>
       <nav class="crumbs" aria-label="Breadcrumb"><a href="/">HandHop</a> › Service Areas</nav>
       <section class="local-hero">
         <h1>Local Service Areas</h1>

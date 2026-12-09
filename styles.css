@@ -2445,3 +2445,30 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 @media (max-width: 480px) {
   .hh-thanks-page .site-header .header-actions .btn { white-space: nowrap; }
 }
+
+/* Back button on public subpages (Jacob: "We need BACK buttons on all pages that need it", Dec 9 2026) */
+.hh-back-row { margin: 0 0 0.35rem; }
+.hh-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 48px;
+  min-width: 48px;
+  margin-left: -0.55rem;
+  padding: 0.4rem 0.95rem 0.4rem 0.55rem;
+  border: 2px solid var(--red);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--red);
+  font-family: var(--sans);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.hh-back:hover,
+.hh-back:active { background: var(--cream); color: var(--red-dark); border-color: var(--red-dark); }
+.hh-back:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.hh-back-chevron { width: 1.35rem; height: 1.35rem; flex: none; }
