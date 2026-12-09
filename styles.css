@@ -2648,3 +2648,43 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
     min-height: 28px; padding: 0.1rem 0.55rem; font-size: 0.7rem;
   }
 }
+
+/* Dec 9, 2026 fix/map-popup-mobile: Jacob tapped a dot on his iPhone and the page slid sideways. Keep the page from
+   ever scrolling sideways on phones, and keep the map's own layers clipped inside the map box. */
+@media (max-width: 640px) {
+  html, body { overflow-x: clip; }
+}
+.crew-map-stage, .crew-map-stage .crew-map-canvas { overflow: hidden; }
+
+/* Compact dot popup on phones */
+@media (max-width: 480px) {
+  .hh-crew-popup .leaflet-popup-content { margin: 10px 12px; line-height: 1.35; }
+  .hh-crew-popup .crew-pop-town { font-size: 1rem; margin: 0 0 0.2rem; }
+  .hh-crew-popup .crew-pop-idle-msg, .hh-crew-popup .crew-pop-busy-msg, .hh-crew-popup .crew-pop p { font-size: 0.85rem; }
+  .hh-crew-popup .crew-pop-status, .hh-crew-popup .crew-pop-trade { font-size: 0.72rem; padding: 0.05rem 0.45rem; }
+  .hh-crew-popup a.crew-pop-cta { min-height: 40px; padding: 0.35rem 0.6rem; font-size: 0.9rem; margin-top: 0.35rem; }
+  .hh-crew-popup .leaflet-popup-close-button { width: 28px; height: 28px; }
+}
+.crew-pop-head-center { justify-content: center; }
+.crew-pop-busy-msg { margin: 0 0 0.35rem; line-height: 1.4; color: var(--ink); }
+/* Zoom buttons step aside while a dot popup is open, so they never sit on top of it. */
+.crew-map-canvas[data-popup] .leaflet-control-zoom { visibility: hidden; }
+/* Leaflet stacks its controls (z-index 1000) above its popup pane (700); put popups on top as a second guard. */
+.crew-map-canvas .leaflet-popup-pane { z-index: 1100; }
+
+/* Dec 9, 2026 fix5: Leaflet's own ".leaflet-popup-content p { margin: 1.3em 0 }" beat our tighter popup spacing,
+   which made crew popups tall enough to run under the touch chip on phones. Tighten it back on phones. */
+@media (max-width: 480px) {
+  .hh-crew-popup .leaflet-popup-content .crew-pop p { margin: 0 0 0.3rem; line-height: 1.35; }
+  .hh-crew-popup .leaflet-popup-content .crew-pop-head { margin-bottom: 0.3rem; }
+  .hh-crew-popup .leaflet-popup-content { margin: 9px 12px; }
+}
+/* Dec 9, 2026 fix5: the tall red "On a job nearby" crew popup ran under the touch chip on phones. The legend
+   under the map already says "22-mi zone", so drop the repeated zone line inside the popup on phones. */
+@media (max-width: 480px) {
+  .hh-crew-popup .leaflet-popup-content .crew-pop-zone { display: none; }
+}
+/* Dec 9, 2026 fix5: give phones a little more map height so the tall red crew popup ends above the touch chip. */
+@media (max-width: 480px) {
+  .crew-map-canvas { height: 340px; }
+}

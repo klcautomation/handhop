@@ -253,11 +253,19 @@
     return "./post-a-job/?" + q.join("&");
   }
 
+  /* Town name for popup copy: the resolved town, else the public area label without a ZIP. */
+  function townOf(entry) {
+    var key = entry.loc && entry.loc.key ? String(entry.loc.key) : "";
+    if (key.indexOf("town:") === 0) return key.slice(5).replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
+    var area = String(entry.area || "").replace(/\b\d{5}\b/g, "").replace(/\s+/g, " ").trim();
+    return area || "Louisville";
+  }
+
   function crewBlock(entry) {
     var slot = entry.slot;
     var box = el("div", "crew-pop-crew");
     var head = el("div", "crew-pop-head");
-    head.appendChild(el("span", "crew-pop-status " + (entry.live ? "is-live" : "is-week"), entry.live ? t("Available today") : t("Open this week")));
+    head.appendChild(el("span", "crew-pop-status " + (entry.live ? "is-live" : "is-week"), entry.live ? t("Crew available") : t("On a job nearby")));
     (entry.trades.length ? entry.trades : [null]).forEach(function (id) {
       head.appendChild(el("span", "crew-pop-trade", id ? t(TRADE_LABEL[id]) : t("Local crew")));
     });
@@ -275,6 +283,10 @@
     var avg = slot.review_avg;
     if (n >= 1 && avg != null && isFinite(Number(avg))) {
       box.appendChild(el("p", "crew-pop-review", t(n === 1 ? "★ {avg} · {n} HandHop Verified review" : "★ {avg} · {n} HandHop Verified reviews", { avg: Number(avg).toFixed(1), n: n })));
+    }
+    if (!entry.live) {
+      var town = townOf(entry);
+      box.appendChild(el("p", "crew-pop-busy-msg", t("A local crew is working near {Town} right now. Post your job free and they'll grab it when they finish.", { Town: town })));
     }
     box.appendChild(el("p", "crew-pop-zone", t("22-mile service zone · no trip charge")));
     var a = el("a", "btn btn-primary crew-pop-cta", t("Grab this nearby crew"));
@@ -328,8 +340,15 @@
   function popupOpts(maxW, minW, extra) {
     var cw = 0;
     try { cw = state.map ? state.map.getSize().x : 0; } catch (e) { cw = 0; }
-    var cap = cw ? Math.max(150, cw - 44) : maxW;
-    var o = { maxWidth: Math.min(maxW, cap), minWidth: Math.min(minW, cap), autoPan: true, className: "crew-popup hh-crew-popup" };
+    var phone = false;
+    try { phone = !!(window.matchMedia && window.matchMedia("(max-width: 480px)").matches); } catch (e) { /* ignore */ }
+    var want = phone ? Math.min(maxW, 212) : maxW; // content width; wrapper adds ~26px, so the popup is about 238px
+    /* wrapper adds ~28px to the content width, so leave room for it plus 12px of map on each side */
+    var cap = cw ? Math.max(150, cw - (phone ? 52 : 44)) : want;
+    var o = {
+      maxWidth: Math.min(want, cap), minWidth: Math.min(phone ? 180 : minW, cap), autoPan: true, keepInView: false,
+      autoPanPaddingTopLeft: [12, 12], autoPanPaddingBottomRight: [12, 44], className: "crew-popup hh-crew-popup"
+    };
     if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
     return o;
   }
@@ -364,7 +383,7 @@
         popupAnchor: [0, -12]
       });
       var marker = L.marker(center, { icon: icon, keyboard: true, title: group[0].area, alt: group[0].area, riseOnHover: true });
-      marker.bindPopup(popupFor(group), popupOpts(245, 210, { autoPanPaddingTopLeft: [16, 16], autoPanPaddingBottomRight: [16, 16] }));
+      marker.bindPopup(popupFor(group), popupOpts(245, 210));
       marker.on("popupopen", function () { state.openKey = key; });
       marker.on("popupclose", function () { if (state.openKey === key && !state.reflowing) state.openKey = null; });
       circle.on("click", function () { marker.openPopup(); });
@@ -405,7 +424,10 @@
       var m = L.marker(tw[1], { icon: icon, keyboard: true, title: tw[0], alt: tw[0] });
       var box = el("div", "crew-pop");
       box.appendChild(el("p", "crew-pop-town", tw[0]));
-      box.appendChild(el("p", "crew-pop-idle-msg", t("No crews open here right now. Post your job free and the nearest crew gets it.")));
+      var idleHead = el("div", "crew-pop-head crew-pop-head-center");
+      idleHead.appendChild(el("span", "crew-pop-status is-live", t("Crew available")));
+      box.appendChild(idleHead);
+      box.appendChild(el("p", "crew-pop-idle-msg", t("A local crew is available in {Town}. Post your job free and they'll grab it.", { Town: tw[0] })));
       var a = el("a", "btn btn-primary crew-pop-cta", t("Post a job free"));
       a.href = "./post-a-job/?area=" + encodeURIComponent(tw[0]);
       box.appendChild(a);
@@ -512,7 +534,12 @@
       state.map = map;
       state.layer = L.layerGroup().addTo(map);
       bindUnlock(map);
-      map.on("popupopen", function () { canvas.setAttribute("data-popup", "1"); });
+      map.on("popupopen", function () {
+        canvas.setAttribute("data-popup", "1");
+        /* iOS Safari can scroll the page sideways when a popup opens or gets focus. Snap it back. */
+        if (window.scrollX) window.scrollTo({ left: 0, top: window.scrollY, behavior: "instant" });
+        setTimeout(function () { if (window.scrollX) window.scrollTo({ left: 0, top: window.scrollY, behavior: "instant" }); }, 350);
+      });
       map.on("popupclose", function () { canvas.removeAttribute("data-popup"); });
       canvas.setAttribute("data-ready", "1");
       render();
