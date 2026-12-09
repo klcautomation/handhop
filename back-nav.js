@@ -1,7 +1,7 @@
 /* HandHop Back button (public pages).
    Goes back in history when the previous page was on this same site; otherwise
    follows the link to the page's parent (set in the link's href).
-   Label follows the site's EN/ES setting (window.HH_I18N / hh_lang): "Back" / "Atrás". */
+   Label follows the site's EN/ES setting (window.HH_I18N / hh_lang): "Back" / "Volver". */
 (function () {
   "use strict";
 
@@ -34,7 +34,7 @@
       var esEl = a.querySelector("[data-hh-back-es]");
       if (en) en.hidden = es;
       if (esEl) esEl.hidden = !es;
-      a.setAttribute("aria-label", es ? "Atrás" : "Back");
+      a.setAttribute("aria-label", es ? "Volver" : "Back");
     });
   }
 
