@@ -37,7 +37,7 @@
 
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="./">
+      <a class="brand" href="./#crews-map">
         <img class="brand-mark" src="images/logo.png" width="40" height="40" alt="">
         <span class="brand-text">HandHop <small>by KLC</small></span>
       </a>
@@ -78,7 +78,7 @@
         <div class="actions">
           <a class="btn btn-primary" href="/post-a-job/"><svg class="btn-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span data-i18n="Post Your Job in 20 Seconds">Post Your Job in 20 Seconds</span></a>
           <div class="actions-secondary">
-            <a class="btn" href="#open-slots"><svg class="btn-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span data-i18n="See crews near you">See crews near you</span></a>
+            <a class="btn" href="#crews-map"><svg class="btn-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span data-i18n="See crews near you">See crews near you</span></a>
             <button type="button" class="btn" data-action="post"><svg class="btn-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 5 6.5v5.2c0 4.3 2.8 7.2 7 8.8 4.2-1.6 7-4.5 7-8.8V6.5z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="Pick a Pro">Pick a Pro</span></button>
           </div>
           <p class="actions-links">
@@ -107,15 +107,13 @@
       </section>
     </div>
 
-    <section class="open-slots" id="open-slots" aria-labelledby="open-slots-title" data-no-slots="1" hidden>
-      <div class="section-title">
-        <h2 data-i18n="Crews in your area" id="open-slots-title">Crews in your area</h2>
+    <section class="crews-map-section" id="crews-map" aria-labelledby="crews-map-title">
+      <div class="crews-map-head">
+        <h2 id="crews-map-title" data-i18n="Crews open near you">Crews open near you</h2>
+        <p class="crews-map-sub" data-i18n="See which local crews are open near you, then tap a zone to grab one.">See which local crews are open near you, then tap a zone to grab one.</p>
       </div>
-      <p class="open-slots-trust" data-i18n="Reviews come only from completed HandHop jobs.">Reviews come only from completed HandHop jobs.</p>
-      <div class="crew-map" id="crew-map" aria-labelledby="crew-map-title">
-        <h3 class="crew-map-title" id="crew-map-title" data-i18n="Live crew map">Live crew map</h3>
-        <p class="crew-map-sub" data-i18n="See which local crews are open near you, then tap a zone to grab one.">See which local crews are open near you, then tap a zone to grab one.</p>
-        <div class="crew-map-chips" id="crew-map-chips" role="group" aria-label="Filter crews by trade" data-i18n-aria="Filter crews by trade">
+      <div class="crew-map" id="crew-map" data-empty="1" aria-label="Crews open near you" data-i18n-aria="Crews open near you">
+        <div class="crew-map-chips" id="crew-map-chips" role="group" aria-label="Filter crews by trade" data-i18n-aria="Filter crews by trade" hidden>
           <button type="button" data-crew-trade="all" aria-pressed="true" data-i18n="All">All</button>
           <button type="button" data-crew-trade="handyman" aria-pressed="false" data-i18n="Handyman">Handyman</button>
           <button type="button" data-crew-trade="gutters" aria-pressed="false" data-i18n="Gutters">Gutters</button>
@@ -130,17 +128,30 @@
           <button type="button" data-crew-trade="fence" aria-pressed="false" data-i18n="Fence Building">Fence Building</button>
         </div>
         <p class="crew-map-count" id="crew-map-count" aria-live="polite" hidden></p>
-        <div class="crew-map-canvas" id="crew-map-canvas" role="region" aria-label="Crew map" data-i18n-aria="Crew map"></div>
+        <div class="crew-map-stage">
+          <div class="crew-map-canvas" id="crew-map-canvas" role="region" aria-label="Crew map" data-i18n-aria="Crew map"></div>
+          <button type="button" class="crew-map-unlock" id="crew-map-unlock" hidden data-i18n="Tap to move and zoom the map">Tap to move and zoom the map</button>
+          <div class="crew-map-empty-card" id="crew-map-empty" hidden>
+            <p data-i18n="Crews light up here when they're open. Post your job free and the nearest one gets it.">Crews light up here when they're open. Post your job free and the nearest one gets it.</p>
+            <a class="btn btn-primary" href="/post-a-job/" data-i18n="Post a job free">Post a job free</a>
+          </div>
+        </div>
         <ul class="crew-map-legend" aria-label="Map legend">
           <li><span class="crew-dot crew-dot-live" aria-hidden="true"></span><span data-i18n="Available today (22-mi zone)">Available today (22-mi zone)</span></li>
           <li><span class="crew-dot crew-dot-week" aria-hidden="true"></span><span data-i18n="Open this week (22-mi zone)">Open this week (22-mi zone)</span></li>
         </ul>
         <p class="crew-map-privacy" data-i18n="Approximate 22-mile service zones. Exact addresses stay private.">Approximate 22-mile service zones. Exact addresses stay private.</p>
-        <p class="crew-map-community" id="crew-map-community" data-i18n="Buy local. Proudly supporting local veterans and independent crews across Southern Indiana and Louisville: real neighbors doing honest work, helping out, and making a living.">Buy local. Proudly supporting local veterans and independent crews across Southern Indiana and Louisville: real neighbors doing honest work, helping out, and making a living.</p>
-        <p class="crew-map-note" id="crew-map-empty" hidden data-i18n="Live crew zones appear here whenever a local crew opens a slot.">Live crew zones appear here whenever a local crew opens a slot.</p>
         <p class="crew-map-note" id="crew-map-nomatch" hidden data-i18n="No crews match this trade right now.">No crews match this trade right now.</p>
         <p class="crew-map-note" id="crew-map-offline" hidden data-i18n="The map could not load. You can still grab a crew below.">The map could not load. You can still grab a crew below.</p>
+        <p class="crew-map-community" id="crew-map-community" data-i18n="Buy local. Proudly supporting local veterans and independent crews across Southern Indiana and Louisville: real neighbors doing honest work, helping out, and making a living.">Buy local. Proudly supporting local veterans and independent crews across Southern Indiana and Louisville: real neighbors doing honest work, helping out, and making a living.</p>
       </div>
+    </section>
+
+    <section class="open-slots" id="open-slots" aria-labelledby="open-slots-title" data-no-slots="1" hidden>
+      <div class="section-title">
+        <h2 data-i18n="Crews in your area" id="open-slots-title">Crews in your area</h2>
+      </div>
+      <p class="open-slots-trust" data-i18n="Reviews come only from completed HandHop jobs.">Reviews come only from completed HandHop jobs.</p>
       <script id="open-slots-data" type="application/json">
 {
   "slots": []

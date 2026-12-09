@@ -1,5 +1,7 @@
-/* HandHop public Live Crew Map (Phase 10).
- * Plots ONLY real crews from the existing public open-slots data as approximate
+/* HandHop public Live Crew Map (Phase 10, public home-page section Dec 2026).
+ * Data: the anon RPC hh_list_public_crew_map (crew name, trade, general area, window only). If that RPC is not
+ * available yet, it falls back to the public open-slots list the page already loads.
+ * Plots ONLY real crews as approximate
  * 22-mile service zones centered on a town/ZIP center. It never shows or stores a
  * street address, exact pin, name, phone, or email, and makes ZERO geocoding calls:
  * the town/ZIP centers below are built in. Leaflet + OpenStreetMap tiles, $0.
@@ -103,6 +105,9 @@
     for (var k = 0; k < zips.length; k++) {
       if (/^402\d\d$/.test(zips[k])) return { key: "zip:" + zips[k], center: LOUISVILLE };
     }
+    for (var m = 0; m < zips.length; m++) {
+      if (/^471\d\d$/.test(zips[m])) return { key: "zip:" + zips[m], center: ZIPS["47130"] };
+    }
     return null;
   }
 
@@ -179,6 +184,11 @@
     if (!name && /^40\d{3}$/.test(zip)) name = "Louisville";
     return (name + (zip ? " " + zip : "")).trim() || "Louisville";
   }
+  function safeName(n) {
+    var raw = String(n || "").replace(/\s+/g, " ").trim();
+    if (!raw || raw.length > 60 || PII_RE.test(raw) || STREET_RE.test(raw)) return "";
+    return raw;
+  }
   function safeWindow(w) {
     var raw = String(w || "").trim();
     if (!raw || PII_RE.test(raw) || STREET_RE.test(raw)) return "";
@@ -208,7 +218,10 @@
     shown: 0,
     liveShown: 0,
     openKey: null,
-    leafletPromise: null
+    leafletPromise: null,
+    source: "fallback",
+    idleLayer: null,
+    locked: false
   };
 
   function entries() {
@@ -249,6 +262,8 @@
       head.appendChild(el("span", "crew-pop-trade", id ? t(TRADE_LABEL[id]) : t("Local crew")));
     });
     box.appendChild(head);
+    var cname = safeName(slot.crew_name);
+    if (cname) box.appendChild(el("p", "crew-pop-name", cname));
     var win = safeWindow(slot.window);
     var line = entry.area + (win ? " · " + win : "");
     box.appendChild(el("p", "crew-pop-area", line));
@@ -293,6 +308,16 @@
     if (empty) {
       empty.hidden = !!total;
     }
+    /* Only offer trade chips that have a crew right now, and only when there is something to filter. */
+    var present = {};
+    entries().forEach(function (e) { e.trades.forEach(function (id) { present[id] = true; }); });
+    var presentN = Object.keys(present).length;
+    Array.prototype.forEach.call(chips, function (b) {
+      var id = b.getAttribute("data-crew-trade");
+      b.hidden = id !== "all" && !present[id];
+    });
+    var chipsBox = $("#crew-map-chips");
+    if (chipsBox) chipsBox.hidden = !total || presentN < 2;
     var none = $("#crew-map-nomatch");
     if (none) none.hidden = !(total && !vis.length);
     var root = $("#crew-map");
@@ -351,11 +376,51 @@
     }
   }
 
+  /* Empty state: soft pulsing dots on the towns HandHop serves, so the map never looks dead. Tap one to post a job there. */
+  var IDLE_TOWNS = [
+    ["Louisville", [38.2527, -85.7585]],
+    ["Jeffersonville", [38.2776, -85.7372]],
+    ["New Albany", [38.2856, -85.8241]],
+    ["Clarksville", [38.2965, -85.7599]],
+    ["Charlestown", [38.4509, -85.6699]],
+    ["Sellersburg", [38.3995, -85.7552]]
+  ];
+  function renderIdle(show) {
+    if (!state.map) return;
+    if (!state.idleLayer) state.idleLayer = L.layerGroup().addTo(state.map);
+    state.idleLayer.clearLayers();
+    if (!show) return;
+    IDLE_TOWNS.forEach(function (tw) {
+      var icon = L.divIcon({ className: "hh-idle-dot", html: "<span></span>", iconSize: [18, 18], iconAnchor: [9, 9], popupAnchor: [0, -8] });
+      var m = L.marker(tw[1], { icon: icon, keyboard: true, title: tw[0], alt: tw[0] });
+      var box = el("div", "crew-pop");
+      box.appendChild(el("p", "crew-pop-area", tw[0]));
+      var a = el("a", "btn btn-primary crew-pop-cta", t("Post a job in {town}", { town: tw[0] }));
+      a.href = "./post-a-job/?area=" + encodeURIComponent(tw[0]);
+      box.appendChild(a);
+      m.bindPopup(box, { maxWidth: 245, minWidth: 190, autoPan: true, className: "crew-popup hh-crew-popup" });
+      m.addTo(state.idleLayer);
+    });
+  }
+
   function render() {
     var all = entries();
+    if (state.filter !== "all" && !all.some(function (e) { return e.trades.indexOf(state.filter) !== -1; })) state.filter = "all";
     var vis = visibleEntries();
     renderChrome(vis, all.length);
     renderLayers(vis);
+    renderIdle(!all.length);
+    if (!all.length) fitIdle();
+    else if (state.idleFitted && state.map) { state.idleFitted = false; state.map.setView(CENTER, ZOOM, { animate: false }); }
+  }
+  /* Empty state: keep the town dots in the upper part of the map, clear of the message card. */
+  function fitIdle() {
+    if (!state.map || state.idleFitted) return;
+    state.idleFitted = true;
+    var card = $("#crew-map-empty");
+    var pad = card && !card.hidden ? card.offsetHeight + 14 : 20;
+    var pts = IDLE_TOWNS.map(function (tw) { return tw[1]; });
+    try { state.map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [24, 24], paddingBottomRight: [24, pad], maxZoom: 10, animate: false }); } catch (e) { /* keep default view */ }
   }
 
   /* ---------- Leaflet loading ---------- */
@@ -374,6 +439,33 @@
       document.head.appendChild(s);
     });
     return state.leafletPromise;
+  }
+
+  /* Phones: the page keeps scrolling when a finger lands on the map. One tap on the pill turns on pan + pinch;
+   * touching anywhere outside the map turns it back off, so it is never a scroll trap. */
+  function isTouch() {
+    try { return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches); } catch (e) { return false; }
+  }
+  function setLocked(map, locked) {
+    state.locked = locked;
+    var btn = $("#crew-map-unlock");
+    var canvas = $("#crew-map-canvas");
+    if (locked) { map.dragging.disable(); if (map.touchZoom) map.touchZoom.disable(); }
+    else { map.dragging.enable(); if (map.touchZoom) map.touchZoom.enable(); }
+    if (btn) btn.hidden = !locked;
+    if (canvas) canvas.setAttribute("data-locked", locked ? "1" : "0");
+  }
+  function bindUnlock(map) {
+    if (!isTouch()) return;
+    var btn = $("#crew-map-unlock");
+    if (!btn) return;
+    setLocked(map, true);
+    btn.addEventListener("click", function () { setLocked(map, false); });
+    document.addEventListener("touchstart", function (e) {
+      if (state.locked) return;
+      var stage = e.target && e.target.closest && e.target.closest(".crew-map-stage");
+      if (!stage) setLocked(map, true);
+    }, { passive: true });
   }
 
   function initMap() {
@@ -406,6 +498,7 @@
       L.control.zoom({ position: "bottomright" }).addTo(map);
       state.map = map;
       state.layer = L.layerGroup().addTo(map);
+      bindUnlock(map);
       canvas.setAttribute("data-ready", "1");
       render();
       if (window.ResizeObserver) {
@@ -438,14 +531,77 @@
     });
   }
 
+  /* Public-safe feed: crew name, trade, general area, window. No phone, note, or exact location. */
+  function fromRpc(row) {
+    if (!row || typeof row !== "object") return null;
+    var area = String(row.area_label || "").trim();
+    var zip = String(row.zip || "").trim();
+    if (zip && area.indexOf(zip) === -1) area = (area + " " + zip).trim();
+    if (!area) return null;
+    return {
+      id: row.id,
+      date: row.slot_date || "",
+      area: area,
+      window: row.window_label || "",
+      trade: row.trade || "",
+      crew_name: row.crew_name || "",
+      live: row.is_today === true,
+      review_count: Math.max(0, parseInt(row.review_count, 10) || 0),
+      review_avg: row.review_avg == null ? null : Number(row.review_avg)
+    };
+  }
+  function readConfig() {
+    return fetch("/app/config.js", { cache: "no-cache" })
+      .then(function (res) { return res && res.ok ? res.text() : Promise.reject(new Error("cfg")); })
+      .then(function (txt) {
+        var url = (txt.match(/supabaseUrl:\s*"([^"]+)"/) || [])[1];
+        var key = (txt.match(/supabaseAnonKey:\s*"([^"]+)"/) || [])[1];
+        if (!url || !key || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url)) throw new Error("cfg");
+        return { url: url, key: key };
+      });
+  }
+  function loadCrews() {
+    var feed = readConfig().then(function (cfg) {
+      return fetch(cfg.url + "/rest/v1/rpc/hh_list_public_crew_map", {
+        method: "POST",
+        cache: "no-cache",
+        headers: { apikey: cfg.key, Authorization: "Bearer " + cfg.key, "Content-Type": "application/json", Accept: "application/json" },
+        body: "{}"
+      });
+    }).then(function (res) { return res && res.ok ? res.json() : Promise.reject(new Error("rpc")); });
+    return feed.then(function (rows) {
+      if (!Array.isArray(rows)) throw new Error("shape");
+      state.source = "crew-map";
+      setSlots(rows.map(fromRpc).filter(Boolean));
+    }).catch(function () { /* keep the open-slots fallback below */ });
+  }
+
+  /* Arrived by the logo / #crews-map link: the chips + count appear after the feed loads and can nudge the page.
+   * Until the visitor scrolls on their own, keep the map section right under the sticky header. */
+  var userScrolled = false;
+  function watchUserScroll() {
+    ["wheel", "touchmove", "keydown", "mousedown"].forEach(function (ev) {
+      window.addEventListener(ev, function () { userScrolled = true; }, { passive: true, once: true });
+    });
+  }
+  function realign() {
+    if (userScrolled || location.hash !== "#crews-map") return;
+    var sec = document.getElementById("crews-map");
+    if (!sec || !sec.scrollIntoView) return;
+    try { sec.scrollIntoView({ behavior: "instant", block: "start" }); } catch (e) { sec.scrollIntoView(true); }
+  }
+
   function start() {
     var root = $("#crew-map");
     if (!root) return;
+    watchUserScroll();
     bindChips();
     setSlots(window.HH_OPEN_SLOTS || []);
     window.addEventListener("hh:openslots", function (e) {
+      if (state.source === "crew-map") return;
       setSlots(e && e.detail && e.detail.slots);
     });
+    loadCrews().then(function () { setTimeout(realign, 60); setTimeout(realign, 500); });
     document.addEventListener("hh:langchange", function () { render(); });
     var go = function () { initMap(); };
     if ("IntersectionObserver" in window) {
@@ -467,6 +623,9 @@
     init: initMap,
     state: function () {
       return {
+        source: state.source,
+        locked: state.locked,
+        idle: state.idleLayer ? state.idleLayer.getLayers().length : 0,
         radius: RADIUS_M,
         filter: state.filter,
         shown: state.shown,

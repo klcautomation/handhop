@@ -2156,7 +2156,6 @@ html.hh-rates-ticker-on #hh-handhoppie-drawer {
 .crew-map-privacy, .crew-map-note { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
 .crew-map-note { color: var(--ink); font-weight: 600; padding: 0.55rem 0.7rem; background: var(--cream); border: 1px solid var(--line); }
 .crew-map-note[hidden], .crew-map-count[hidden] { display: none; }
-html[data-view="contractor"] .crew-map { display: none; }
 #open-slots[data-no-slots="1"] .open-slots-list { display: none; }
 
 /* Leaflet markers: pulsing center dots */
@@ -2231,7 +2230,7 @@ html[data-view="contractor"] .crew-map { display: none; }
 
 @media (max-width: 480px) {
   .crew-map { margin-left: -0.1rem; margin-right: -0.1rem; padding: 0.9rem 0.8rem 0.9rem; }
-  .crew-map-canvas { height: 26rem; }
+  .crew-map-canvas { height: 300px; }
   .crew-map-chips button { padding: 0.3rem 0.8rem; font-size: 0.92rem; }
 }
 .crew-map-community {
@@ -2445,3 +2444,58 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 @media (max-width: 480px) {
   .hh-thanks-page .site-header .header-actions .btn { white-space: nowrap; }
 }
+
+/* ---- Public crew map: its own always-visible section right under the hero (Dec 9, 2026) ---- */
+.crews-map-section {
+  max-width: var(--page);
+  margin: 0.6rem auto 1.2rem;
+  padding: 0 1.5rem;
+  /* html has scroll-padding-top: 12rem for older anchors; this offsets it so the map lands just under the sticky header */
+  scroll-margin-top: -7.1rem;
+  overflow-anchor: none;
+}
+.crews-map-head h2 { margin: 0 0 0.2rem; font-family: var(--serif); font-size: 1.5rem; line-height: 1.2; color: var(--ink); }
+.crews-map-sub { margin: 0 0 0.7rem; color: var(--muted); font-size: 1rem; line-height: 1.45; }
+.crews-map-section .crew-map { margin: 0; padding: 0.8rem; }
+.crew-map-stage { position: relative; }
+.crew-map-unlock {
+  position: absolute; left: 50%; bottom: 0.7rem; transform: translateX(-50%); z-index: 500;
+  min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--line);
+  background: rgba(255, 253, 249, 0.96); color: var(--ink); font: inherit; font-size: 0.95rem; font-weight: 650;
+  box-shadow: 0 4px 14px rgba(26, 18, 16, 0.18); cursor: pointer; white-space: nowrap;
+}
+.crew-map-unlock[hidden], .crew-map-chips[hidden] { display: none; }
+.crew-map-empty-card {
+  position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; z-index: 500;
+  background: rgba(255, 253, 249, 0.97); border: 1px solid var(--line); border-radius: 14px;
+  padding: 0.7rem 0.8rem; box-shadow: 0 6px 18px rgba(26, 18, 16, 0.16);
+  display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+}
+.crew-map-empty-card[hidden] { display: none; }
+.crew-map-empty-card p { margin: 0; flex: 1 1 14rem; color: var(--ink); font-weight: 600; font-size: 0.95rem; line-height: 1.4; }
+.crew-map-empty-card .btn { flex: 0 0 auto; min-height: 44px; }
+.hh-idle-dot span {
+  display: block; width: 18px; height: 18px; border-radius: 50%;
+  background: #15803d; border: 3px solid #fff; box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.45);
+  animation: hh-idle-pulse 2.4s ease-out infinite; opacity: 0.8;
+}
+@keyframes hh-idle-pulse { 0% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.45); } 70% { box-shadow: 0 0 0 14px rgba(21, 128, 61, 0); } 100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0); } }
+@media (prefers-reduced-motion: reduce) { .hh-idle-dot span { animation: none; } }
+.crew-pop-name { font-weight: 800; font-size: 1rem; color: var(--ink); }
+@media (max-width: 480px) {
+  .crews-map-section { padding: 0 var(--space-3, 1rem); margin-top: 0.4rem; }
+  .crews-map-head h2 { font-size: 1.3rem; }
+  .crews-map-sub { font-size: 0.95rem; margin-bottom: 0.55rem; }
+  .crews-map-section .crew-map { padding: 0.6rem; border-radius: 16px; }
+  .crew-map-canvas { border-radius: 12px; }
+  .crew-map-chips { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 0.2rem; }
+  .crew-map-chips::-webkit-scrollbar { display: none; }
+  .crew-map-chips button { flex: 0 0 auto; white-space: nowrap; }
+  .crew-map-empty-card { left: 0.4rem; right: 0.4rem; bottom: 0.4rem; padding: 0.55rem 0.65rem; }
+  .crew-map-empty-card p { font-size: 0.9rem; flex-basis: 100%; }
+  .crew-map-empty-card .btn { width: 100%; justify-content: center; }
+  .crew-map-legend { font-size: 0.88rem; margin-top: 0.5rem; }
+}
+/* the map's chips/count appear after the feed loads; do not let scroll anchoring shove the page when they do */
+#main { overflow-anchor: none; }
+.crew-map-chips button[hidden] { display: none; }
