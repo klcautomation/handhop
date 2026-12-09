@@ -2041,10 +2041,12 @@ html.hh-crew-ui .hh-rates-ticker-dismiss:focus-visible {
 }
 
 html.hh-rates-ticker-on {
-  padding-bottom: var(--rates-ticker-h, 2.75rem);
+  padding-bottom: calc(var(--rates-ticker-h, 2.75rem) + env(safe-area-inset-bottom, 0px));
+  /* Anything scrolled into view (Tab focus, tap on a field, #anchor, find-in-page) stops above the fixed ticker. */
+  scroll-padding-bottom: calc(var(--rates-ticker-h, 2.75rem) + env(safe-area-inset-bottom, 0px) + 12px);
 }
 html.hh-hoppie-pad.hh-rates-ticker-on {
-  padding-bottom: calc(5.5rem + var(--rates-ticker-h, 2.75rem));
+  padding-bottom: calc(5.5rem + var(--rates-ticker-h, 2.75rem) + env(safe-area-inset-bottom, 0px));
 }
 html.hh-rates-ticker-dismissed .hh-rates-ticker {
   display: none !important;
