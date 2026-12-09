@@ -2460,7 +2460,7 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 .crews-map-section .crew-map { margin: 0; padding: 0.8rem; }
 .crew-map-stage { position: relative; }
 .crew-map-unlock {
-  position: absolute; left: 50%; bottom: 0.7rem; transform: translateX(-50%); z-index: 500;
+  position: absolute; left: 50%; bottom: 0.7rem; transform: translateX(-50%); z-index: 450;
   min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--line);
   background: rgba(255, 253, 249, 0.96); color: var(--ink); font: inherit; font-size: 0.95rem; font-weight: 650;
   box-shadow: 0 4px 14px rgba(26, 18, 16, 0.18); cursor: pointer; white-space: nowrap;
@@ -2553,3 +2553,79 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 .hh-back:active { background: var(--cream); color: var(--red-dark); border-color: var(--red-dark); }
 .hh-back:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
 .hh-back-chevron { width: 1.35rem; height: 1.35rem; flex: none; }
+
+/* Dec 9, 2026 crew map polish (Jacob: "I don't like that over the map. We also should add something to tell people to touch the dots and it's real and live").
+   The empty-state card now sits BELOW the map, next to the legend, so the whole map shows. */
+.crew-map-stage .crew-map-live {
+  position: absolute; top: 0.6rem; left: 0.6rem; z-index: 500;
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.3rem 0.7rem 0.3rem 0.55rem; border-radius: 999px;
+  background: rgba(255, 253, 249, 0.96); border: 1px solid var(--line);
+  color: var(--ink); font-size: 0.82rem; font-weight: 750; letter-spacing: 0.02em;
+  box-shadow: 0 2px 10px rgba(26, 18, 16, 0.14); pointer-events: none;
+}
+.crew-map-live-dot {
+  width: 10px; height: 10px; border-radius: 50%; background: #15803d;
+  box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.55);
+  animation: hh-live-badge-pulse 1.8s ease-out infinite;
+}
+@keyframes hh-live-badge-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.55); }
+  70% { box-shadow: 0 0 0 8px rgba(21, 128, 61, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .crew-map-live-dot { animation: none; } }
+.crew-map-hint { margin: 0.65rem 0 0; color: var(--ink); font-weight: 650; font-size: 0.95rem; line-height: 1.4; }
+.crew-map .crew-map-empty-card {
+  position: static; left: auto; right: auto; bottom: auto;
+  margin: 0.6rem 0 0; padding: 0.7rem 0.8rem;
+  background: #fffdf9; box-shadow: none;
+}
+.crew-map .crew-map-empty-card + .crew-map-legend { margin-top: 0.7rem; }
+/* Every dot is a 44px tap target; the visible dot stays small and centered. */
+.hh-crew-dot, .hh-idle-dot { display: flex; align-items: center; justify-content: center; }
+.hh-idle-dot { background: transparent; border: 0; }
+.hh-crew-dot span { margin: 0; }
+.crew-pop-town { margin: 0 0 0.25rem; font-weight: 800; font-size: 1.05rem; color: var(--ink); text-align: center; }
+.crew-pop-idle-msg { margin: 0 0 0.2rem; font-size: 0.92rem; line-height: 1.4; color: var(--ink); text-align: center; }
+.crew-pop a.crew-pop-cta { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+@media (max-width: 480px) {
+  .crew-map .crew-map-empty-card { left: auto; right: auto; bottom: auto; padding: 0.65rem 0.7rem; }
+  .crew-map .crew-map-empty-card p { flex-basis: 100%; }
+  .crew-map-hint { font-size: 0.92rem; }
+}
+
+/* Dec 9, 2026: on phones the Ask Hoppy bubble becomes a 48px round H button in the bottom-right corner, and the
+   video language buttons stack one above the other, centered, so the bubble never covers the "Español" button
+   (or the video) at any scroll position. Desktop keeps the labeled pill. */
+@media (max-width: 480px) {
+  #hh-handhoppie-btn {
+    width: 48px; height: 48px; min-width: 48px; padding: 0 !important;
+    justify-content: center; gap: 0; border-radius: 50%;
+    right: calc(8px + env(safe-area-inset-right, 0px)) !important;
+  }
+  #hh-handhoppie-btn .hh-hop-label { display: none; }
+  #hh-handhoppie-btn .hh-hop-mark { width: 28px !important; height: 28px !important; }
+  .hh-ad .hh-ad-langs { flex-direction: column; flex-wrap: nowrap; }
+}
+/* The +/- zoom buttons sit in the top-right corner of the map, away from the Live badge (top-left). The corner is
+   page background with no town dot, and the corner lines up with the round Ask Hoppy button below only for a moment of scrolling. */
+.crew-map-canvas .leaflet-top.leaflet-right .leaflet-control-zoom { margin: 10px 10px 0 0; }
+/* The touch pill sits at the bottom middle of the map, above the map credit line, clear of the Live badge and zoom buttons at the top. */
+.crew-map-stage .crew-map-unlock { bottom: 1.7rem; }
+@media (max-width: 374px) {
+  .crew-map-stage .crew-map-unlock { left: 0.5rem; right: 3.6rem; transform: none; white-space: normal; font-size: 0.84rem; padding: 0.3rem 0.6rem; text-align: center; }
+}
+/* phones: keep the empty-state "Post a job free" button left of the round Ask Hoppy button (48px + 8px edge) */
+@media (max-width: 480px) {
+  .crew-map .crew-map-empty-card { padding-right: 4rem; }
+  .crew-map .crew-map-empty-card .btn { width: 100%; }
+}
+/* 320-ish phones: the video is a bit narrower so its right edge stays left of the round Ask Hoppy button */
+@media (max-width: 359px) {
+  .hh-ad .hh-ad-frame { max-width: 200px; }
+}
+/* While a dot popup is open, hide the touch pill so it never covers the popup's button. */
+.crew-map-stage:has(.crew-map-canvas[data-popup]) .crew-map-unlock { visibility: hidden; }
+/* Popups sit above the Live badge, so a popup near the top-left corner is never covered by it. */
+.crew-map-stage .crew-map-live { z-index: 450; }

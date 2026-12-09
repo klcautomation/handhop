@@ -324,6 +324,16 @@
     if (root) root.setAttribute("data-empty", total ? "0" : "1");
   }
 
+  /* Phones: keep popups inside the map. Leaflet sizes the popup from min/maxWidth, so cap both to the map width. */
+  function popupOpts(maxW, minW, extra) {
+    var cw = 0;
+    try { cw = state.map ? state.map.getSize().x : 0; } catch (e) { cw = 0; }
+    var cap = cw ? Math.max(150, cw - 44) : maxW;
+    var o = { maxWidth: Math.min(maxW, cap), minWidth: Math.min(minW, cap), autoPan: true, className: "crew-popup hh-crew-popup" };
+    if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+    return o;
+  }
+
   /* ---------- Map layers ---------- */
   function renderLayers(vis) {
     state.zones = [];
@@ -349,12 +359,12 @@
       var icon = L.divIcon({
         className: "hh-crew-dot " + (live ? "hh-crew-dot-live" : "hh-crew-dot-week"),
         html: "<span></span>",
-        iconSize: [24, 24],
-        iconAnchor: [12, 12],
-        popupAnchor: [0, -10]
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
+        popupAnchor: [0, -12]
       });
       var marker = L.marker(center, { icon: icon, keyboard: true, title: group[0].area, alt: group[0].area, riseOnHover: true });
-      marker.bindPopup(popupFor(group), { maxWidth: 245, minWidth: 210, autoPan: true, autoPanPaddingTopLeft: [16, 16], autoPanPaddingBottomRight: [16, 16], className: "crew-popup hh-crew-popup" });
+      marker.bindPopup(popupFor(group), popupOpts(245, 210, { autoPanPaddingTopLeft: [16, 16], autoPanPaddingBottomRight: [16, 16] }));
       marker.on("popupopen", function () { state.openKey = key; });
       marker.on("popupclose", function () { if (state.openKey === key && !state.reflowing) state.openKey = null; });
       circle.on("click", function () { marker.openPopup(); });
@@ -391,14 +401,15 @@
     state.idleLayer.clearLayers();
     if (!show) return;
     IDLE_TOWNS.forEach(function (tw) {
-      var icon = L.divIcon({ className: "hh-idle-dot", html: "<span></span>", iconSize: [18, 18], iconAnchor: [9, 9], popupAnchor: [0, -8] });
+      var icon = L.divIcon({ className: "hh-idle-dot", html: "<span></span>", iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -11] });
       var m = L.marker(tw[1], { icon: icon, keyboard: true, title: tw[0], alt: tw[0] });
       var box = el("div", "crew-pop");
-      box.appendChild(el("p", "crew-pop-area", tw[0]));
-      var a = el("a", "btn btn-primary crew-pop-cta", t("Post a job in {town}", { town: tw[0] }));
+      box.appendChild(el("p", "crew-pop-town", tw[0]));
+      box.appendChild(el("p", "crew-pop-idle-msg", t("No crews open here right now. Post your job free and the nearest crew gets it.")));
+      var a = el("a", "btn btn-primary crew-pop-cta", t("Post a job free"));
       a.href = "./post-a-job/?area=" + encodeURIComponent(tw[0]);
       box.appendChild(a);
-      m.bindPopup(box, { maxWidth: 245, minWidth: 190, autoPan: true, className: "crew-popup hh-crew-popup" });
+      m.bindPopup(box, popupOpts(245, 190));
       m.addTo(state.idleLayer);
     });
   }
@@ -417,8 +428,7 @@
   function fitIdle() {
     if (!state.map || state.idleFitted) return;
     state.idleFitted = true;
-    var card = $("#crew-map-empty");
-    var pad = card && !card.hidden ? card.offsetHeight + 14 : 20;
+    var pad = 24;
     var pts = IDLE_TOWNS.map(function (tw) { return tw[1]; });
     try { state.map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [24, 24], paddingBottomRight: [24, pad], maxZoom: 10, animate: false }); } catch (e) { /* keep default view */ }
   }
@@ -495,10 +505,12 @@
         osmBare.addTo(map);
       });
       osm.addTo(map);
-      L.control.zoom({ position: "bottomright" }).addTo(map);
+      L.control.zoom({ position: "topright" }).addTo(map);
       state.map = map;
       state.layer = L.layerGroup().addTo(map);
       bindUnlock(map);
+      map.on("popupopen", function () { canvas.setAttribute("data-popup", "1"); });
+      map.on("popupclose", function () { canvas.removeAttribute("data-popup"); });
       canvas.setAttribute("data-ready", "1");
       render();
       if (window.ResizeObserver) {
@@ -591,6 +603,43 @@
     try { sec.scrollIntoView({ behavior: "instant", block: "start" }); } catch (e) { sec.scrollIntoView(true); }
   }
 
+  /* "Live" means live: re-read hh_list_public_crew_map about every 60 seconds while the map section is on screen
+   * and the tab is visible. Paused when the section scrolls away or the tab is hidden; refreshed right away on return. */
+  var REFRESH_MS = 60000;
+  var refreshTimer = null;
+  var sectionVisible = false;
+  var lastLoad = 0;
+  function refreshNow() {
+    lastLoad = Date.now();
+    state.refreshes = (state.refreshes || 0) + 1;
+    loadCrews();
+  }
+  function syncRefresh() {
+    var on = sectionVisible && document.visibilityState !== "hidden";
+    if (on && !refreshTimer) {
+      if (Date.now() - lastLoad > REFRESH_MS) refreshNow();
+      refreshTimer = setInterval(refreshNow, REFRESH_MS);
+    } else if (!on && refreshTimer) {
+      clearInterval(refreshTimer);
+      refreshTimer = null;
+    }
+  }
+  function startAutoRefresh() {
+    lastLoad = Date.now();
+    var sec = document.getElementById("crews-map");
+    if (!sec) return;
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (items) {
+        sectionVisible = items.some(function (i) { return i.isIntersecting; });
+        syncRefresh();
+      }, { threshold: 0.05 }).observe(sec);
+    } else {
+      sectionVisible = true;
+      syncRefresh();
+    }
+    document.addEventListener("visibilitychange", syncRefresh);
+  }
+
   function start() {
     var root = $("#crew-map");
     if (!root) return;
@@ -602,6 +651,7 @@
       setSlots(e && e.detail && e.detail.slots);
     });
     loadCrews().then(function () { setTimeout(realign, 60); setTimeout(realign, 500); });
+    startAutoRefresh();
     document.addEventListener("hh:langchange", function () { render(); });
     var go = function () { initMap(); };
     if ("IntersectionObserver" in window) {
@@ -632,6 +682,8 @@
         liveShown: state.liveShown,
         zones: state.zones.slice(),
         ready: !!state.map,
+        refreshes: state.refreshes || 0,
+        autoRefreshOn: !!refreshTimer,
         zoom: state.map ? state.map.getZoom() : null,
         center: state.map ? [state.map.getCenter().lat, state.map.getCenter().lng] : null
       };
