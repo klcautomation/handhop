@@ -2499,3 +2499,29 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 /* the map's chips/count appear after the feed loads; do not let scroll anchoring shove the page when they do */
 #main { overflow-anchor: none; }
 .crew-map-chips button[hidden] { display: none; }
+
+/* Dec 9, 2026: the H logo must show on every phone width, EN and ES (Jacob: "This should be seen from ALL. Just by clicking HH").
+   Before, CSS hid it at 379px and under, and at 399px and under in Spanish, because the four header controls did not fit.
+   Now the header compacts on phones instead: tighter side padding and gaps, smaller button padding and type,
+   and the logo keeps its 44px tap area while the drawn icon is 36px. Buttons stay 44px tall. */
+@media (max-width: 480px) {
+  .site-header .brand,
+  .site-header .brand[hidden] { display: flex !important; flex: none; min-width: 44px; min-height: 44px; justify-content: center; }
+  .site-header .brand-mark { width: 34px; height: 34px; }
+  .site-header .brand { min-width: 36px; }
+  .site-header .header-inner { padding-left: 8px; padding-right: 8px; gap: 6px; }
+  .site-header .header-tools { gap: 6px; min-width: 0; }
+  .site-header .header-actions { gap: 6px; }
+  .site-header .lang-toggle { gap: 0; }
+  .site-header .lang-toggle button { min-width: 40px; padding: 0 6px; }
+  .site-header .header-actions .btn,
+  .site-header .header-actions button { font-size: 0.875rem; padding: 0 10px; white-space: nowrap; }
+}
+@media (max-width: 374px) {
+  .site-header .header-inner { padding-left: 4px; padding-right: 4px; gap: 4px; }
+  .site-header .header-tools, .site-header .header-actions { gap: 4px; }
+  .site-header .lang-toggle { gap: 0; padding: 0.1rem 0; }
+  .site-header .lang-toggle button { min-width: 32px; padding: 0 2px; letter-spacing: 0; }
+  .site-header .header-actions .btn,
+  .site-header .header-actions button { font-size: 0.8125rem; padding: 0 7px; }
+}
