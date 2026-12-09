@@ -867,7 +867,12 @@ html.hh-rates-ticker-dismissed .hh-rates-ticker {
   display: none !important;
 }
 html.hh-rates-ticker-on #app {
-  padding-bottom: calc(var(--app-bar-h, 0px) + var(--rates-ticker-h, 2.75rem) + 24px);
+  padding-bottom: calc(var(--app-bar-h, 0px) + var(--rates-ticker-h, 4rem) + env(safe-area-inset-bottom, 0px) + 24px);
+}
+/* Anything scrolled into view (Tab focus, tap on a field, #anchor) stops above the fixed ticker (and nav bar),
+   so the "Create your login" link and the terms line are never left underneath it. */
+html.hh-rates-ticker-on {
+  scroll-padding-bottom: calc(var(--app-bar-h, 0px) + var(--rates-ticker-h, 4rem) + env(safe-area-inset-bottom, 0px) + 16px);
 }
 
 @keyframes hh-rates-ticker {
