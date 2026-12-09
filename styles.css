@@ -2632,10 +2632,19 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
   background: #fffdf9; border: 1px solid var(--line); box-shadow: none;
   color: var(--ink); font-size: 0.78rem; font-weight: 750; letter-spacing: 0.02em; pointer-events: auto;
 }
-.crew-map-touch { display: flex; justify-content: center; }
-.crew-map-touch:not(:has(.crew-map-unlock:not([hidden]))) { display: none; }
-.crew-map-touch .crew-map-unlock {
-  position: static; transform: none; margin-top: 0.5rem;
-  min-height: 36px; padding: 0.2rem 0.85rem; font-size: 0.82rem; font-weight: 650;
-  box-shadow: none; background: #fffdf9; white-space: nowrap; max-width: 100%;
+/* Jacob: keep the touch pill, but smaller and lower. It sits low inside the map, centered just above the map
+   credit line, as a compact chip with small text, clear of the Louisville / Jeffersonville dots. */
+.crew-map-stage .crew-map-unlock {
+  top: auto; bottom: 1.35rem; left: 50%; transform: translateX(-50%);
+  min-height: 30px; padding: 0.15rem 0.7rem; font-size: 0.76rem; font-weight: 650; line-height: 1.2;
+  box-shadow: 0 2px 8px rgba(26, 18, 16, 0.14); white-space: nowrap; max-width: calc(100% - 1rem);
+}
+
+/* Small phones: the compact chip moves to the bottom-left corner of the map, just above the credit line, so it
+   never sits on the Louisville / Jeffersonville dots (which are in the lower middle). */
+@media (max-width: 374px) {
+  .crew-map-stage .crew-map-unlock {
+    left: 0.4rem; transform: none; bottom: 1.3rem;
+    min-height: 28px; padding: 0.1rem 0.55rem; font-size: 0.7rem;
+  }
 }

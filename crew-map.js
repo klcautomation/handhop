@@ -431,6 +431,9 @@
     var pad = 24;
     var pts = IDLE_TOWNS.map(function (tw) { return tw[1]; });
     try { state.map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [24, 24], paddingBottomRight: [24, pad], maxZoom: 10, animate: false }); } catch (e) { /* keep default view */ }
+    /* Phones: the compact touch chip sits low in the map, so nudge the view up a little to keep the Louisville /
+       Jeffersonville dots and labels above it. */
+    try { if (window.matchMedia && window.matchMedia("(max-width: 480px)").matches) state.map.panBy([0, 26], { animate: false }); } catch (e) { /* ignore */ }
   }
 
   /* ---------- Leaflet loading ---------- */
