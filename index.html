@@ -109,7 +109,10 @@
 
     <section class="crews-map-section" id="crews-map" aria-labelledby="crews-map-title">
       <div class="crews-map-head">
-        <h2 id="crews-map-title" data-i18n="Crews open near you">Crews open near you</h2>
+        <div class="crews-map-title-row">
+          <h2 id="crews-map-title" data-i18n="Crews open near you">Crews open near you</h2>
+          <span class="crew-map-live" id="crew-map-live"><span class="crew-map-live-dot" aria-hidden="true"></span><span data-i18n="Live">Live</span></span>
+        </div>
         <p class="crews-map-sub" data-i18n="See which local crews are open near you, then tap a zone to grab one.">See which local crews are open near you, then tap a zone to grab one.</p>
       </div>
       <div class="crew-map" id="crew-map" data-empty="1" aria-label="Crews open near you" data-i18n-aria="Crews open near you">
@@ -130,8 +133,9 @@
         <p class="crew-map-count" id="crew-map-count" aria-live="polite" hidden></p>
         <div class="crew-map-stage">
           <div class="crew-map-canvas" id="crew-map-canvas" role="region" aria-label="Crew map" data-i18n-aria="Crew map"></div>
+        </div>
+        <div class="crew-map-touch" id="crew-map-touch">
           <button type="button" class="crew-map-unlock" id="crew-map-unlock" hidden data-i18n="Tap to move and zoom the map">Tap to move and zoom the map</button>
-          <span class="crew-map-live" id="crew-map-live"><span class="crew-map-live-dot" aria-hidden="true"></span><span data-i18n="Live">Live</span></span>
         </div>
         <p class="crew-map-hint" id="crew-map-hint" data-i18n="Tap a dot to see who's open near you. Updates live.">Tap a dot to see who's open near you. Updates live.</p>
         <div class="crew-map-empty-card" id="crew-map-empty" hidden>

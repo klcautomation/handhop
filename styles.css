@@ -2611,11 +2611,6 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 /* The +/- zoom buttons sit in the top-right corner of the map, away from the Live badge (top-left). The corner is
    page background with no town dot, and the corner lines up with the round Ask Hoppy button below only for a moment of scrolling. */
 .crew-map-canvas .leaflet-top.leaflet-right .leaflet-control-zoom { margin: 10px 10px 0 0; }
-/* The touch pill sits at the bottom middle of the map, above the map credit line, clear of the Live badge and zoom buttons at the top. */
-.crew-map-stage .crew-map-unlock { bottom: 1.7rem; }
-@media (max-width: 374px) {
-  .crew-map-stage .crew-map-unlock { left: 0.5rem; right: 3.6rem; transform: none; white-space: normal; font-size: 0.84rem; padding: 0.3rem 0.6rem; text-align: center; }
-}
 /* phones: keep the empty-state "Post a job free" button left of the round Ask Hoppy button (48px + 8px edge) */
 @media (max-width: 480px) {
   .crew-map .crew-map-empty-card { padding-right: 4rem; }
@@ -2625,7 +2620,22 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 @media (max-width: 359px) {
   .hh-ad .hh-ad-frame { max-width: 200px; }
 }
-/* While a dot popup is open, hide the touch pill so it never covers the popup's button. */
-.crew-map-stage:has(.crew-map-canvas[data-popup]) .crew-map-unlock { visibility: hidden; }
-/* Popups sit above the Live badge, so a popup near the top-left corner is never covered by it. */
-.crew-map-stage .crew-map-live { z-index: 450; }
+
+/* Dec 9, 2026 follow-up (Jacob doesn't want things sitting over the map): the Live badge sits inline next to the
+   heading, and the touch pill is a small one-line chip in its own row under the map. Nothing is drawn over the map. */
+.crews-map-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 0.6rem; }
+.crews-map-title-row h2 { margin: 0; }
+.crews-map-title-row + .crews-map-sub { margin-top: 0.2rem; }
+.crews-map-title-row .crew-map-live {
+  position: static; display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.18rem 0.6rem 0.18rem 0.5rem; border-radius: 999px;
+  background: #fffdf9; border: 1px solid var(--line); box-shadow: none;
+  color: var(--ink); font-size: 0.78rem; font-weight: 750; letter-spacing: 0.02em; pointer-events: auto;
+}
+.crew-map-touch { display: flex; justify-content: center; }
+.crew-map-touch:not(:has(.crew-map-unlock:not([hidden]))) { display: none; }
+.crew-map-touch .crew-map-unlock {
+  position: static; transform: none; margin-top: 0.5rem;
+  min-height: 36px; padding: 0.2rem 0.85rem; font-size: 0.82rem; font-weight: 650;
+  box-shadow: none; background: #fffdf9; white-space: nowrap; max-width: 100%;
+}
