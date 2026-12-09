@@ -312,7 +312,7 @@
     state.liveShown = live;
     var count = $("#crew-map-count");
     if (count) {
-      count.textContent = total ? t("Crews shown: {n} · Available today: {live}", { n: vis.length, live: live }) : "";
+      count.textContent = total ? t("Crews shown: {n} · Available now: {live}", { n: vis.length, live: live }) : "";
       count.hidden = !total;
       count.setAttribute("data-count", String(vis.length));
     }
