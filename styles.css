@@ -2325,8 +2325,7 @@ html.hh-rates-ticker-on #hh-handhoppie-drawer {
 .lang-toggle button { min-height: 44px; min-width: 44px; }
 
 
-/* =====================================================================
-   p13 spacing pass (Dec 6 2026 UX cleanup): public home, Post a Job, Join.
+/* ==============================================================   p13 spacing pass (Dec 6 2026 UX cleanup): public home, Post a Job, Join.
    Same 8/16/24/32/48 scale as the crew app. Layout only: no field, endpoint
    or submit changes. Pinch-zoom stays on (viewport untouched).
    ===================================================================== */
@@ -2525,3 +2524,30 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
   .site-header .header-actions .btn,
   .site-header .header-actions button { font-size: 0.8125rem; padding: 0 7px; }
 }
+=======
+/* Back button on public subpages (Jacob: "We need BACK buttons on all pages that need it", Dec 9 2026) */
+.hh-back-row { margin: 0 0 0.35rem; }
+.hh-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 48px;
+  min-width: 48px;
+  margin-left: -0.55rem;
+  padding: 0.4rem 0.95rem 0.4rem 0.55rem;
+  border: 2px solid var(--red);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--red);
+  font-family: var(--sans);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.hh-back:hover,
+.hh-back:active { background: var(--cream); color: var(--red-dark); border-color: var(--red-dark); }
+.hh-back:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.hh-back-chevron { width: 1.35rem; height: 1.35rem; flex: none; }
