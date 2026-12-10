@@ -272,7 +272,7 @@ const HEADER = `<body>
 
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="/#crews-map">
+      <a class="brand" href="/#crews-map" aria-label="HandHop by KLC">
         <img class="brand-mark" src="/images/logo.png" width="40" height="40" alt="">
         <span class="brand-text">HandHop <small>by KLC</small></span>
       </a>

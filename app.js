@@ -44,7 +44,7 @@
       video.setAttribute("src", meta.src);
       try { video.load(); } catch (e) {}
     }
-    document.querySelectorAll("[data-hh-ad-lang]").forEach((btn) => {
+    document.querySelectorAll("button[data-hh-ad-lang]").forEach((btn) => {
       const on = btn.getAttribute("data-hh-ad-lang") === lang;
       btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
@@ -54,7 +54,7 @@
     if (!card || card.dataset.hhAdBound) return;
     card.dataset.hhAdBound = "1";
     card.addEventListener("click", (e) => {
-      const btn = e.target && e.target.closest && e.target.closest("[data-hh-ad-lang]");
+      const btn = e.target && e.target.closest && e.target.closest("button[data-hh-ad-lang]");
       if (btn) {
         e.preventDefault();
         setAdLang(btn.getAttribute("data-hh-ad-lang"));

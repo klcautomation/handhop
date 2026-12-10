@@ -189,14 +189,31 @@
     if (!raw || raw.length > 60 || PII_RE.test(raw) || STREET_RE.test(raw)) return "";
     return raw;
   }
-  function safeWindow(w) {
+  /* Spanish clock article: "la 1:00 PM", "las 2:00 PM". English ignores {art}. */
+  function timeArt(time) { return /^\s*1(?::\d{2})?\s*([ap]\.?m\.?)?\s*$/i.test(String(time || "")) ? "la" : "las"; }
+  function windowParts(w) {
     var raw = String(w || "").trim();
-    if (!raw || PII_RE.test(raw) || STREET_RE.test(raw)) return "";
+    if (!raw || PII_RE.test(raw) || STREET_RE.test(raw)) return { kind: "", raw: "" };
     var m;
-    if ((m = raw.match(/^open after\s+(.+)$/i))) return t("Open after {time}", { time: m[1] });
-    if ((m = raw.match(/^open before\s+(.+)$/i))) return t("Open before {time}", { time: m[1] });
-    if (/^open all day$/i.test(raw)) return t("Open all day");
-    return raw;
+    if ((m = raw.match(/^open after\s+(.+)$/i))) return { kind: "after", time: m[1], raw: raw };
+    if ((m = raw.match(/^open before\s+(.+)$/i))) return { kind: "before", time: m[1], raw: raw };
+    if (/^open all day$/i.test(raw)) return { kind: "allday", raw: raw };
+    return { kind: "raw", raw: raw };
+  }
+  function safeWindow(w) {
+    var p = windowParts(w);
+    if (p.kind === "after") return t("Open after {time}", { time: p.time, art: timeArt(p.time) });
+    if (p.kind === "before") return t("Open before {time}", { time: p.time, art: timeArt(p.time) });
+    if (p.kind === "allday") return t("Open all day");
+    return p.raw;
+  }
+  /* Green (available today) status tag. One message, no clash: "Available from 2:00 PM", not "Crew available" next to
+   * "Open after 2:00 PM" (Dec 10, 2026 health check). */
+  function liveStatus(p) {
+    if (p.kind === "after") return t("Available from {time}", { time: p.time, art: timeArt(p.time) });
+    if (p.kind === "before") return t("Available until {time}", { time: p.time, art: timeArt(p.time) });
+    if (p.kind === "allday") return t("Available all day");
+    return t("Crew available");
   }
   function dateLabel(slot) {
     var m = String(slot.date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -265,14 +282,16 @@
     var slot = entry.slot;
     var box = el("div", "crew-pop-crew");
     var head = el("div", "crew-pop-head");
-    head.appendChild(el("span", "crew-pop-status " + (entry.live ? "is-live" : "is-week"), entry.live ? t("Crew available") : t("On a job nearby")));
+    var wp = windowParts(slot.window);
+    head.appendChild(el("span", "crew-pop-status " + (entry.live ? "is-live" : "is-week"), entry.live ? liveStatus(wp) : t("On a job nearby")));
     (entry.trades.length ? entry.trades : [null]).forEach(function (id) {
       head.appendChild(el("span", "crew-pop-trade", id ? t(TRADE_LABEL[id]) : t("Local crew")));
     });
     box.appendChild(head);
     var cname = safeName(slot.crew_name);
     if (cname) box.appendChild(el("p", "crew-pop-name", cname));
-    var win = safeWindow(slot.window);
+    /* Green tags already carry the time; only an unusual free-text window stays on the area line. */
+    var win = entry.live ? (wp.kind === "raw" ? wp.raw : "") : safeWindow(slot.window);
     var line = entry.area + (win ? " · " + win : "");
     box.appendChild(el("p", "crew-pop-area", line));
     if (!entry.live) {
@@ -330,6 +349,7 @@
     });
     var chipsBox = $("#crew-map-chips");
     if (chipsBox) chipsBox.hidden = !total || presentN < 2;
+    if (chipsBox && !chipsBox.hidden) setTimeout(syncChipFade, 0);
     var none = $("#crew-map-nomatch");
     if (none) none.hidden = !(total && !vis.length);
     var root = $("#crew-map");
@@ -670,11 +690,57 @@
     document.addEventListener("visibilitychange", syncRefresh);
   }
 
+  /* Phones: show a fade on whichever side of the trade chip row has more chips to swipe to. */
+  function syncChipFade() {
+    var box = $("#crew-map-chips");
+    if (!box) return;
+    var max = box.scrollWidth - box.clientWidth;
+    box.setAttribute("data-more-left", box.scrollLeft > 4 ? "1" : "0");
+    box.setAttribute("data-more-right", max > 4 && box.scrollLeft < max - 4 ? "1" : "0");
+  }
+  function bindChipFade() {
+    var box = $("#crew-map-chips");
+    if (!box || box.dataset.fadeBound) return;
+    box.dataset.fadeBound = "1";
+    box.addEventListener("scroll", syncChipFade, { passive: true });
+    window.addEventListener("resize", syncChipFade);
+    syncChipFade();
+  }
+
+  /* Phones: fade the round Ask Hoppy button while it would sit on top of the map (styles.css: html.hh-hop-dodge-map). */
+  var dodgeQueued = false;
+  function syncHoppyDodge() {
+    dodgeQueued = false;
+    var html = document.documentElement;
+    var btn = document.getElementById("hh-handhoppie-btn");
+    var stage = document.querySelector(".crew-map-stage");
+    var phone = false;
+    try { phone = !!(window.matchMedia && window.matchMedia("(max-width: 480px)").matches); } catch (e) { /* ignore */ }
+    if (!btn || !stage || !phone || btn.hidden) { html.classList.remove("hh-hop-dodge-map"); return; }
+    var b = btn.getBoundingClientRect();
+    var m = stage.getBoundingClientRect();
+    var hit = b.width > 0 && !(b.right <= m.left || b.left >= m.right || b.bottom <= m.top || b.top >= m.bottom);
+    html.classList.toggle("hh-hop-dodge-map", hit);
+  }
+  function queueHoppyDodge() {
+    if (dodgeQueued) return;
+    dodgeQueued = true;
+    (window.requestAnimationFrame || setTimeout)(syncHoppyDodge);
+  }
+  function bindHoppyDodge() {
+    window.addEventListener("scroll", queueHoppyDodge, { passive: true });
+    window.addEventListener("resize", queueHoppyDodge);
+    /* The bubble is added by handhoppie.js after load; check again once it is there. */
+    [300, 1200, 3000].forEach(function (ms) { setTimeout(queueHoppyDodge, ms); });
+  }
+
   function start() {
     var root = $("#crew-map");
     if (!root) return;
     watchUserScroll();
     bindChips();
+    bindChipFade();
+    bindHoppyDodge();
     setSlots(window.HH_OPEN_SLOTS || []);
     window.addEventListener("hh:openslots", function (e) {
       if (state.source === "crew-map") return;

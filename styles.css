@@ -2526,7 +2526,6 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
   .site-header .header-actions .btn,
   .site-header .header-actions button { font-size: 0.8125rem; padding: 0 7px; }
 }
-=======
 /* Back button on public subpages (Jacob: "We need BACK buttons on all pages that need it", Dec 9 2026) */
 .hh-back-row { margin: 0 0 0.35rem; }
 .hh-back {
@@ -2687,4 +2686,38 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 /* Dec 9, 2026 fix5: give phones a little more map height so the tall red crew popup ends above the touch chip. */
 @media (max-width: 480px) {
   .crew-map-canvas { height: 340px; }
+}
+
+/* Dec 10, 2026 health check -------------------------------------------------------------------------------
+   1) The "Tap to move and zoom the map" chip (z-index 450) painted above the sticky header (z 10) and the fixed
+      rates ticker (z 25) when you scrolled past the map. Give the map stage its own stacking context so everything
+      drawn inside the map stays inside the map, under the header, the ticker and the Ask Hoppy button. */
+.crew-map-stage { isolation: isolate; z-index: 0; }
+
+/* 2) Phones: the round Ask Hoppy button steps aside (fades out) only while it would sit on top of the map, so it never
+      covers the map edge or the map credit line. crew-map.js toggles html.hh-hop-dodge-map. */
+@media (max-width: 480px) {
+  #hh-handhoppie-btn { transition: opacity 0.18s ease, transform 0.18s ease; }
+  html.hh-hop-dodge-map #hh-handhoppie-btn { opacity: 0; transform: scale(0.85); pointer-events: none; }
+}
+@media (max-width: 480px) and (prefers-reduced-motion: reduce) {
+  #hh-handhoppie-btn { transition: none; }
+}
+
+/* 4) Phones: the trade chip row scrolls sideways; fade the cut-off edge so "Yard work" and the rest read as
+      "swipe for more" instead of looking clipped. crew-map.js sets data-more-left / data-more-right. */
+@media (max-width: 480px) {
+  .crew-map-chips[data-more-right="1"] {
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 2.75rem), transparent 100%);
+            mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 2.75rem), transparent 100%);
+  }
+  .crew-map-chips[data-more-left="1"] {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 2.75rem, #000 100%);
+            mask-image: linear-gradient(to right, transparent 0, #000 2.75rem, #000 100%);
+  }
+  .crew-map-chips[data-more-left="1"][data-more-right="1"] {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 2.75rem, #000 calc(100% - 2.75rem), transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0, #000 2.75rem, #000 calc(100% - 2.75rem), transparent 100%);
+  }
+  .crew-map-chips { scroll-padding-inline: 0.5rem; }
 }
