@@ -391,6 +391,15 @@
     "To cancel, email <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>. See our <a href=\"/terms/\">Terms</a> for details.": "To cancel, email <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>. See our <a href=\"/terms/\">Terms</a> for details.",
     "Questions about your sign-up or billing? Email <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>.": "Questions about your sign-up or billing? Email <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>.",
     "Sign in to the crew app": "Sign in to the crew app",
+    "Service area": "Service area",
+    "Post your job free": "Post your job free",
+    "Say what you need and your town.": "Say what you need and your town.",
+    "One nearby crew grabs it": "One nearby crew grabs it",
+    "Nobody else gets your phone number.": "Nobody else gets your phone number.",
+    "No lead-fee markup": "No lead-fee markup",
+    "Crews pay $0 per lead, so that cost never lands in your quote.": "Crews pay $0 per lead, so that cost never lands in your quote.",
+    "Towns currently listed: Louisville, Jeffersonville, Clarksville, Sellersburg, New Albany, and Charlestown.": "Towns currently listed: Louisville, Jeffersonville, Clarksville, Sellersburg, New Albany, and Charlestown.",
+    "HandHop by KLC. A Louisville and Southern Indiana job board for crews and for people who need a hand around the house.": "HandHop by KLC. A Louisville and Southern Indiana job board for crews and for people who need a hand around the house.",
     },
     es: {
     "HandHop only connects you with independent pros. KLC Automation LLC is not responsible for their work, pricing, or damages. I will check their license and insurance, and it is OK to contact me by email, call, or text about this request.": "HandHop solo te conecta con profesionales independientes. KLC Automation LLC no es responsable de su trabajo, precios ni daños. Revisaré su licencia y seguro, y pueden contactarme por correo, llamada o texto sobre esta solicitud.",
@@ -792,6 +801,15 @@
     "To cancel, email <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>. See our <a href=\"/terms/\">Terms</a> for details.": "Para cancelar, escribe a <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>. Consulta nuestros <a href=\"/terms/\">Términos</a> para más detalles.",
     "Questions about your sign-up or billing? Email <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>.": "¿Tienes preguntas sobre tu registro o tu facturación? Escribe a <a href=\"mailto:handhop@klcautomation.net\">handhop@klcautomation.net</a>.",
     "Sign in to the crew app": "Inicia sesión en la app de cuadrillas",
+    "Service area": "Zona de servicio",
+    "Post your job free": "Publica tu trabajo gratis",
+    "Say what you need and your town.": "Dinos qué necesitas y en qué ciudad estás.",
+    "One nearby crew grabs it": "Una cuadrilla cercana lo toma",
+    "Nobody else gets your phone number.": "Nadie más recibe tu número de teléfono.",
+    "No lead-fee markup": "Sin recargos por contacto",
+    "Crews pay $0 per lead, so that cost never lands in your quote.": "Las cuadrillas pagan $0 por contacto, así que ese costo nunca sube tu presupuesto.",
+    "Towns currently listed: Louisville, Jeffersonville, Clarksville, Sellersburg, New Albany, and Charlestown.": "Ciudades incluidas: Louisville, Jeffersonville, Clarksville, Sellersburg, New Albany y Charlestown.",
+    "HandHop by KLC. A Louisville and Southern Indiana job board for crews and for people who need a hand around the house.": "HandHop by KLC. Un tablón de trabajos de Louisville y el sur de Indiana para cuadrillas y para quien necesita una mano en la casa.",
     }
   };
 

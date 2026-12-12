@@ -2721,3 +2721,81 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
   }
   .crew-map-chips { scroll-padding-inline: 0.5rem; }
 }
+
+/* Dec 12, 2026: compact 3-step "How it works" strip right under the home hero buttons. */
+.how-top {
+  grid-column: 1 / -1;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.8rem 0.9rem 0.9rem;
+}
+.how-top-title {
+  margin: 0 0 0.55rem;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+.how-top-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+.how-top-steps li {
+  display: grid;
+  grid-template-columns: 1.65rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+}
+.how-top-num {
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fffdf9;
+  font-weight: 750;
+  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.how-top-text { min-width: 0; }
+.how-top-text strong {
+  display: block;
+  font-size: 0.98rem;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.how-top-text span {
+  display: block;
+  margin-top: 0.08rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.32;
+}
+.intro-after .hero-trust { margin-top: 0; }
+@media (min-width: 800px) {
+  #customer-view { row-gap: 1.25rem; }
+  .how-top { padding: 1rem 1.2rem 1.1rem; }
+  .how-top-title { font-size: 1.4rem; margin-bottom: 0.75rem; }
+  .how-top-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem 1.4rem;
+  }
+  .how-top-steps li + li {
+    border-left: 1px solid var(--line);
+    padding-left: 1.2rem;
+  }
+}
+@media (max-width: 640px) {
+  #customer-view { row-gap: 0.75rem; }
+  /* Keep step text clear of the Ask Hoppy bubble on phones. */
+  .how-top-text { padding-right: 3.3rem; }
+  .how-top-title { padding-right: 3.3rem; }
+  .how-top { padding: 0.7rem 0.8rem 0.75rem; }
+  .how-top-title { font-size: 1.1rem; margin-bottom: 0.45rem; }
+  .how-top-steps { gap: 0.45rem; }
+}
