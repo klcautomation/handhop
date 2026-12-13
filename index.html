@@ -29,6 +29,12 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
   <script>
+    try {
+      var hhQ = new URLSearchParams(location.search);
+      var hhTab = (hhQ.get("tab") || hhQ.get("role") || "").toLowerCase();
+      var hhHash = (location.hash || "").replace(/^#/, "").toLowerCase();
+      if (hhTab === "contractor" || hhTab === "crew" || hhTab === "crews" || hhHash === "for-crews" || hhHash === "contractor-view" || hhHash === "contractors") document.documentElement.setAttribute("data-view", "contractor");
+    } catch (e) {}
     try { if (sessionStorage.getItem("hh-rates-ticker-dismissed") === "1") document.documentElement.classList.add("hh-rates-ticker-dismissed"); } catch (e) {}
   </script>
 </head>
@@ -49,7 +55,7 @@
         </div>
         <div class="header-actions">
         <a class="btn btn-login" href="/app/?mode=login" data-i18n="Log In">Log In</a>
-        <button type="button" class="header-crews" data-action="join" data-i18n="For Crews">For Crews</button>
+        <button type="button" class="header-crews" data-action="for-crews" data-i18n="For Crews">For Crews</button>
       </div>
       </div>
     </div>
@@ -69,7 +75,7 @@
       <button type="button" data-action="view-mode" data-id="contractor" aria-pressed="false" aria-controls="contractor-view" data-i18n="Contractor">Contractor</button>
     </div>
 
-    <div class="market-hero" id="customer-view">
+    <div class="market-hero aud-customer" id="customer-view">
       <section class="intro" aria-labelledby="heading">
         <p class="service-area" data-i18n="Southern Indiana">Southern Indiana</p>
         <p class="audience" data-i18n="For homeowners and businesses">For homeowners and businesses</p>
@@ -135,7 +141,7 @@
       </div>
     </div>
 
-    <section class="crews-map-section" id="crews-map" aria-labelledby="crews-map-title">
+    <section class="crews-map-section aud-customer" id="crews-map" aria-labelledby="crews-map-title">
       <div class="crews-map-head">
         <div class="crews-map-title-row">
           <h2 id="crews-map-title" data-i18n="Crews Available Now Near You">Crews Available Now Near You</h2>
@@ -179,7 +185,7 @@
       </div>
     </section>
 
-    <section class="open-slots" id="open-slots" aria-labelledby="open-slots-title" data-no-slots="1" hidden>
+    <section class="open-slots aud-customer" id="open-slots" aria-labelledby="open-slots-title" data-no-slots="1" hidden>
       <div class="section-title">
         <h2 data-i18n="Crews in your area" id="open-slots-title">Crews in your area</h2>
       </div>
@@ -194,7 +200,7 @@
       <p class="open-slots-fallback" data-i18n-html="Different town? <a href=&quot;/post-a-job/?lang=en&quot;>Post your job in 20 seconds</a>. Local crews cover all of Louisville &amp; Southern Indiana.">Different town? <a href="/post-a-job/?lang=en">Post your job in 20 seconds</a>. Local crews cover all of Louisville &amp; Southern Indiana.</p>
     </section>
 
-    <section class="hh-ad" id="hh-ad" aria-labelledby="hh-ad-title">
+    <section class="hh-ad aud-customer" id="hh-ad" aria-labelledby="hh-ad-title">
       <div class="hh-ad-inner">
         <h2 id="hh-ad-title" data-i18n="See HandHop in 30 seconds">See HandHop in 30 seconds</h2>
         <div class="hh-ad-langs" role="group" aria-label="Video language" data-i18n-aria="Video language">
@@ -209,7 +215,7 @@
       </div>
     </section>
 
-    <section id="jobs" aria-labelledby="jobs-title">
+    <section class="aud-customer" id="jobs" aria-labelledby="jobs-title">
       <div class="section-title">
         <h2 id="jobs-title">Nearby jobs</h2>
         <span id="job-count" aria-live="polite"></span>
@@ -223,7 +229,7 @@
     </section>
 
     <span id="contractors"></span>
-    <div class="market-hero market-hero-crew" id="contractor-view">
+    <div class="market-hero market-hero-crew aud-contractor" id="contractor-view">
       <section class="intro" aria-labelledby="crew-heading">
         <p class="service-area" data-i18n="Louisville & Southern Indiana">Louisville &amp; Southern Indiana</p>
         <p class="audience" data-i18n="For crews">For crews</p>
@@ -232,31 +238,16 @@
         <p class="intro-copy" data-i18n="Always free for homeowners.">Always free for homeowners.</p>
         <div class="actions">
           <a class="btn btn-primary" href="/join/?next=contractor" data-i18n="Join as a crew">Join as a crew</a>
-          <a class="btn" href="#jobs" data-i18n="See open jobs">See open jobs</a>
+          <a class="btn" href="/app/" data-i18n="See open jobs">See open jobs</a>
           <p class="actions-links">
             <a href="/app/?mode=login" data-i18n="Already a crew? Log in">Already a crew? Log in</a>
           </p>
         </div>
         <p class="crew-terms-note" data-i18n-html="By joining, you agree to our <a href=&quot;/terms/&quot;>Terms</a>.">By joining, you agree to our <a href="/terms/">Terms</a>.</p>
       </section>
-      <aside class="route-example" aria-labelledby="route-title">
-        <div class="route-header">
-          <h2 data-i18n="Fill a gap in your day" id="route-title">Fill a gap in your day</h2>
-          <span data-i18n="Example">Example</span>
-        </div>
-        <ol class="route-list" aria-label="Example crew schedule" data-i18n-aria="Example crew schedule">
-          <li>
-            <time>10:00 AM</time>
-            <div><strong data-i18n="Morning job">Morning job</strong><span>Jeffersonville</span></div>
-          </li>
-          <li class="route-gap">
-            <time>2:00 PM</time>
-            <div><strong data-i18n="Two hours open">Two hours open</strong><span data-i18n="Clarksville · Example opening">Clarksville · Example opening</span></div>
-          </li>
-        </ol>
-        <button type="button" class="btn btn-block" data-action="pilot-demo" data-i18n="Try the contractor demo">Try the contractor demo</button>
-      </aside>
+    </div>
 
+    <div class="crew-stack aud-contractor" id="crew-stack">
       <section class="crew-sell" id="for-crews" aria-labelledby="crew-sell-title">
         <h2 id="crew-sell-title" data-i18n="Stop paying for leads. Keep your pay.">Stop paying for leads. Keep your pay.</h2>
         <p class="crew-sell-lead" data-i18n="Big lead sites charge crews $20 to $50 per lead, then sell that same homeowner to other crews too. On HandHop you pay $0 per lead.">Big lead sites charge crews $20 to $50 per lead, then sell that same homeowner to other crews too. On HandHop you pay $0 per lead.</p>
@@ -289,12 +280,35 @@
         <div class="crew-sell-cta">
           <a class="btn btn-primary" href="/join/?next=contractor" data-i18n="Join as a crew">Join as a crew</a>
           <p data-i18n="No card needed to sign up.">No card needed to sign up.</p>
-          <p><a href="/fuel/" data-i18n="Free fuel-saving tips">Free fuel-saving tips</a></p>
         </div>
       </section>
+      <div class="crew-gap">
+      <aside class="route-example" aria-labelledby="route-title">
+        <div class="route-header">
+          <h2 data-i18n="Fill a gap in your day" id="route-title">Fill a gap in your day</h2>
+          <span data-i18n="Example">Example</span>
+        </div>
+        <ol class="route-list" aria-label="Example crew schedule" data-i18n-aria="Example crew schedule">
+          <li>
+            <time>10:00 AM</time>
+            <div><strong data-i18n="Morning job">Morning job</strong><span>Jeffersonville</span></div>
+          </li>
+          <li class="route-gap">
+            <time>2:00 PM</time>
+            <div><strong data-i18n="Two hours open">Two hours open</strong><span data-i18n="Clarksville · Example opening">Clarksville · Example opening</span></div>
+          </li>
+        </ol>
+        <button type="button" class="btn btn-block" data-action="pilot-demo" data-i18n="Try the contractor demo">Try the contractor demo</button>
+      </aside>
+      <section class="crew-fuel" id="crew-fuel" aria-labelledby="crew-fuel-title">
+        <h2 id="crew-fuel-title" data-i18n="Cut your fuel bill, free">Cut your fuel bill, free</h2>
+        <p data-i18n="Dated Kentuckiana gas and diesel price snapshots, the Kentucky and Indiana fuel-tax gap, and gas station rewards that add up over a week of routes. Free for everyone, no account needed.">Dated Kentuckiana gas and diesel price snapshots, the Kentucky and Indiana fuel-tax gap, and gas station rewards that add up over a week of routes. Free for everyone, no account needed.</p>
+        <a class="btn btn-primary" href="/fuel/" data-i18n="Open the free fuel-saving page">Open the free fuel-saving page</a>
+      </section>
+      </div>
     </div>
 
-    <section class="how" aria-label="Service area" data-i18n-aria="Service area">
+    <section class="how aud-customer" aria-label="Service area" data-i18n-aria="Service area">
       <p class="towns-line" data-i18n="Towns currently listed: Louisville, Jeffersonville, Clarksville, Sellersburg, New Albany, and Charlestown.">Towns currently listed: Louisville, Jeffersonville, Clarksville, Sellersburg, New Albany, and Charlestown.</p>
       <p class="towns-line" data-i18n="Services on the board: cleaning, gutters, yard work, handyman work, hauling and junk removal, local moving and delivery, mechanics and mobile mechanics, roofing, concrete, fence building, and property maintenance.">Services on the board: cleaning, gutters, yard work, handyman work, hauling and junk removal, local moving and delivery, mechanics and mobile mechanics, roofing, concrete, fence building, and property maintenance.</p>
     </section>

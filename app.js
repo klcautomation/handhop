@@ -820,18 +820,70 @@
     document.querySelectorAll('a[href="#open-slots"]').forEach((a) => { a.hidden = none; });
   }
 
+  // Customer | Contractor split. The audience lives on <html data-view>, in the URL
+  // as ?tab=contractor (ad landing links also accept ?role=contractor or #for-crews),
+  // and keeps any other query params (like ?lang=es) intact.
+  function viewFromUrl() {
+    try {
+      const q = new URLSearchParams(location.search);
+      const tab = String(q.get("tab") || q.get("role") || "").toLowerCase();
+      const hash = (location.hash || "").replace(/^#/, "").toLowerCase();
+      if (tab === "contractor" || tab === "crew" || tab === "crews") return "contractor";
+      if (hash === "for-crews" || hash === "contractor-view" || hash === "contractors") return "contractor";
+    } catch (e) {}
+    return "customer";
+  }
+
+  function viewUrl(viewName) {
+    const q = new URLSearchParams(location.search);
+    q.delete("role");
+    if (viewName === "contractor") q.set("tab", "contractor");
+    else q.delete("tab");
+    const qs = q.toString();
+    return location.pathname + (qs ? "?" + qs : "");
+  }
+
+  function scrollToSwitcher(force) {
+    const sw = document.querySelector(".view-switch");
+    if (!sw) return;
+    const header = document.querySelector(".site-header");
+    const headerH = header ? header.getBoundingClientRect().height : 0;
+    const top = sw.getBoundingClientRect().top;
+    // Already comfortably in view: leave the page where it is unless asked to scroll.
+    if (!force && top >= headerH && top <= window.innerHeight * 0.55) return;
+    const dest = Math.max(0, window.scrollY + top - headerH - 8);
+    try { window.scrollTo({ top: dest, behavior: "smooth" }); } catch (e) { window.scrollTo(0, dest); }
+  }
+
   function switchView(viewName, opts) {
     if (viewName !== "contractor" && viewName !== "customer") return;
+    opts = opts || {};
+    const changed = document.documentElement.dataset.view !== viewName;
     document.documentElement.dataset.view = viewName;
     document.querySelectorAll("[data-action='view-mode']").forEach((control) => {
       control.setAttribute("aria-pressed", String(control.dataset.id === viewName));
     });
     syncOpenSlotsVisibility();
-    if (opts && opts.silent) return;
-    const target = document.getElementById(viewName === "customer" ? "customer-view" : "contractor-view");
-    if (target && typeof target.scrollIntoView === "function") {
-      try { target.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { target.scrollIntoView(true); }
+    if (changed && viewName === "contractor") {
+      const ad = document.getElementById("hh-ad-video");
+      if (ad && typeof ad.pause === "function") { try { ad.pause(); } catch (e) {} }
     }
+    if (changed && viewName === "customer") {
+      // The crews map was laid out while hidden when the page landed on Contractor.
+      setTimeout(() => { try { window.dispatchEvent(new Event("resize")); } catch (e) {} }, 60);
+    }
+    if (opts.history !== false) {
+      try {
+        const url = viewUrl(viewName);
+        const cur = location.pathname + location.search;
+        if (url !== cur || location.hash) {
+          const fn = opts.history === "replace" || !changed ? "replaceState" : "pushState";
+          history[fn]({ hhView: viewName }, "", url);
+        }
+      } catch (e) {}
+    }
+    if (opts.silent) return;
+    scrollToSwitcher(!!opts.force);
   }
 
   function pilotDemo(step = "opening") {
@@ -892,7 +944,27 @@
     if (hash === "pick-up-jobs" || hash === "join" || hash === "crew") joinPro();
     else if (hash === "pick-a-pro" || hash === "post" || hash === "job") postJob();
     else {
-      if (hash === "open-slots") switchView("customer", { silent: true });
+      if (hash === "for-crews" || hash === "contractor-view" || hash === "contractors") {
+        // Ad landing: show the Contractor side from its top, not from the middle of the page.
+        switchView("contractor", { history: "replace", silent: true });
+        const hero = document.getElementById("contractor-view");
+        if (hero) {
+          const header = document.querySelector(".site-header");
+          const headerH = header ? header.getBoundingClientRect().height : 0;
+          const html = document.documentElement;
+          const prevB = html.style.scrollBehavior;
+          html.style.scrollBehavior = "auto";
+          window.scrollTo(0, Math.max(0, window.scrollY + hero.getBoundingClientRect().top - headerH - 70));
+          html.style.scrollBehavior = prevB;
+        }
+        return;
+      }
+      const hashEl = hash ? document.getElementById(hash) : null;
+      if (hash === "open-slots" || (hashEl && hashEl.closest(".aud-customer") && isContractorView())) {
+        switchView("customer", { silent: true, history: "replace" });
+      } else if (hashEl && hashEl.closest(".aud-contractor") && !isContractorView()) {
+        switchView("contractor", { silent: true, history: "replace" });
+      }
       const wasOpen = !!(dialog && dialog.open);
       const scrollToHash = () => {
         if (!hash) return;
@@ -923,6 +995,8 @@
     switch (action) {
       case "view-mode":
         return switchView(id);
+      case "for-crews":
+        return switchView("contractor", { force: true });
       case "pilot-demo":
         return pilotDemo(id || "opening");
       case "filter-service":
@@ -980,6 +1054,21 @@
   });
 
   window.addEventListener("hashchange", openFromHash);
+  window.addEventListener("popstate", () => {
+    const hash = (location.hash || "").replace(/^#/, "").toLowerCase();
+    if (hash && hash !== "for-crews") return;
+    switchView(viewFromUrl(), { silent: true, history: false });
+  });
+  // Keep ?lang= in the address bar in step with the EN | ES toggle (only when it is already there).
+  document.addEventListener("hh:langchange", (e) => {
+    try {
+      const q = new URLSearchParams(location.search);
+      if (!q.has("lang")) return;
+      q.set("lang", (e.detail && e.detail.lang) === "es" ? "es" : "en");
+      history.replaceState(history.state, "", location.pathname + "?" + q.toString() + location.hash);
+    } catch (err) {}
+  });
+  switchView(viewFromUrl(), { silent: true, history: false });
 
   // Homepage "Crews in your area" box.
   // Prefer live rows from hh_list_public_open_slots (anon RPC). If that is

@@ -444,6 +444,11 @@
     "Free fuel-saving tips": "Free fuel-saving tips",
     "Skip $2,400 to $6,000 a year in lead fees (10 leads a month at $20 to $50 each)": "Skip $2,400 to $6,000 a year in lead fees (10 leads a month at $20 to $50 each)",
     "Free fuel tips": "Free fuel tips",
+    /* split home page (Dec 13, 2026) */
+    "Cut your fuel bill, free": "Cut your fuel bill, free",
+    "Savings": "Savings",
+    "Dated Kentuckiana gas and diesel price snapshots, the Kentucky and Indiana fuel-tax gap, and gas station rewards that add up over a week of routes. Free for everyone, no account needed.": "Dated Kentuckiana gas and diesel price snapshots, the Kentucky and Indiana fuel-tax gap, and gas station rewards that add up over a week of routes. Free for everyone, no account needed.",
+    "Open the free fuel-saving page": "Open the free fuel-saving page",
     },
     es: {
     "HandHop only connects you with independent pros. KLC Automation LLC is not responsible for their work, pricing, or damages. I will check their license and insurance, and it is OK to contact me by email, call, or text about this request.": "HandHop solo te conecta con profesionales independientes. KLC Automation LLC no es responsable de su trabajo, precios ni daños. Revisaré su licencia y seguro, y pueden contactarme por correo, llamada o texto sobre esta solicitud.",
@@ -478,7 +483,7 @@
     "HandHop view": "Vista de HandHop",
     "Contractor": "Cuadrilla",
     "Customer": "Cliente",
-    "Southern Indiana": "Southern Indiana",
+    "Southern Indiana": "Sur de Indiana",
     "For contractors": "Para cuadrillas",
     "Get your crew <em>on the board.</em>": "Pon a tu cuadrilla <em>en el tablón.</em>",
     "Homeowners in Southern Indiana will post the jobs they need done. Get your crew on the board so they can find you.": "Los dueños de casa en el sur de Indiana publican los trabajos que necesitan. Pon a tu cuadrilla en el tablón para que te encuentren.",
@@ -898,6 +903,11 @@
     "Free fuel-saving tips": "Consejos gratis para ahorrar combustible",
     "Skip $2,400 to $6,000 a year in lead fees (10 leads a month at $20 to $50 each)": "Evita pagar de $2,400 a $6,000 al año en cargos por contacto (10 contactos al mes a $20 a $50 cada uno)",
     "Free fuel tips": "Consejos de combustible gratis",
+    /* split home page (Dec 13, 2026) */
+    "Cut your fuel bill, free": "Gasta menos en combustible, gratis",
+    "Savings": "Ahorros",
+    "Dated Kentuckiana gas and diesel price snapshots, the Kentucky and Indiana fuel-tax gap, and gas station rewards that add up over a week of routes. Free for everyone, no account needed.": "Precios de gasolina y diésel en Kentuckiana con su fecha, la diferencia en el impuesto al combustible entre Kentucky e Indiana, y recompensas de gasolineras que se suman a lo largo de una semana de rutas. Gratis para todos y sin necesidad de crear una cuenta.",
+    "Open the free fuel-saving page": "Abre la página gratis para ahorrar combustible",
     }
   };
 
