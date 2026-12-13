@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const SITE = "https://handhop.klcautomation.net";
-  const APP_VERSION = "20261213a";   // keep equal to the ?v= cache-bust and the app/sw.js VERSION prefix
+  const APP_VERSION = "20261213b";   // keep equal to the ?v= cache-bust and the app/sw.js VERSION prefix
   const A = () => window.HHAppAPI;
   const L = (s, v) => { try { return A().t(s, v); } catch (e) { return s; } };
   const rpc = (fn, args) => A().server._rpc(A().client.token, fn, args || {});
@@ -196,6 +196,123 @@
     }).catch(() => el.remove());
     return el;
   }
+  // ---------- People: plain counts of Customers and Contractors, names fold open behind each number (platform owner only) ----------
+  // Data comes from hh_owner_people (server rejects anyone but the platform owner). Test rows are counted but never listed.
+  const DASH = "-";
+  const dash = (v) => (v == null || String(v).trim() === "" ? DASH : String(v));
+  function langTag() { try { return window.HH_I18N.getLang() === "es" ? "es-US" : "en-US"; } catch (e) { return "en-US"; } }
+  function fmtDay(iso) {
+    if (!iso) return DASH;
+    try { return new Date(iso).toLocaleDateString(langTag(), { timeZone: "America/Louisville", month: "short", day: "numeric", year: "numeric" }); }
+    catch (e) { return DASH; }
+  }
+  function phoneDigits(phone) {
+    let d = String(phone || "").replace(/\D/g, "");
+    if (d.length === 11 && d.charAt(0) === "1") d = d.slice(1);
+    return d.length === 10 ? "+1" + d : d.length >= 7 ? d : "";
+  }
+  const PLAN_LABEL = { "founder-pilot": "Founder pilot", "internal": "Internal", "crew-99": "Crew plan" };
+  const SUB_LABEL = { trialing: "Trial", active: "Subscription active", past_due: "Past due", canceled: "Canceled", unpaid: "Unpaid", incomplete: "Incomplete" };
+  function planText(c) {
+    const bits = [];
+    if (c.plan) bits.push(L(PLAN_LABEL[c.plan] || c.plan));
+    if (c.founder) bits.push(L("Founder"));
+    bits.push(c.subscription_status ? L(SUB_LABEL[c.subscription_status] || c.subscription_status) : L("No subscription yet"));
+    return bits.join(" · ");
+  }
+  function peopleLine(label, valueNode) {
+    const { h } = A();
+    return h("div", { class: "hh-people-line" }, h("span", { class: "hh-people-k" }, label), h("span", { class: "hh-people-v" }, valueNode));
+  }
+  function contactLinks(row) {
+    const { h } = A();
+    const tel = phoneDigits(row.phone);
+    const phoneNode = tel
+      ? h("span", { class: "hh-people-actions" },
+          h("a", { href: "tel:" + tel, class: "hh-people-btn" }, L("Call") + " " + row.phone),
+          h("a", { href: "sms:" + tel, class: "hh-people-btn" }, L("Text")))
+      : DASH;
+    const mail = row.email ? h("a", { href: "mailto:" + row.email, class: "hh-people-btn" }, row.email) : DASH;
+    return [peopleLine(L("Phone"), phoneNode), peopleLine(L("Email"), mail)];
+  }
+  function personRow(kind, row) {
+    const { h } = A();
+    row = row || {};
+    const crew = kind === "contractors";
+    const title = crew ? (row.business || row.name || L("No name")) : (row.name || L("No name"));
+    const lines = [];
+    if (crew && row.name && row.business && row.name !== row.business) lines.push(peopleLine(L("Name"), row.name));
+    contactLinks(row).forEach((x) => lines.push(x));
+    lines.push(peopleLine(L("Town / area"), dash(row.area)));
+    lines.push(peopleLine(L("Signed up"), fmtDay(crew ? row.created_at : row.seen_at)));
+    if (crew) {
+      lines.push(peopleLine(L("Trade"), dash(row.trade)));
+      lines.push(peopleLine(L("Plan"), planText(row)));
+      if (row.trial_ends_at) lines.push(peopleLine(L("Trial ends"), fmtDay(row.trial_ends_at)));
+    } else {
+      lines.push(peopleLine(L("Source"), dash(row.source)));
+      if (row.status) lines.push(peopleLine(L("Job / Status"), row.status));
+    }
+    return h("details", { class: "hh-person" },
+      h("summary", {}, h("span", { class: "hh-person-name" }, title), h("span", { class: "hh-person-date" }, fmtDay(crew ? row.created_at : row.seen_at))),
+      h("div", { class: "hh-person-body" }, lines));
+  }
+  function buildPeople(card, data) {
+    const { h } = A();
+    const cust = (data && data.customers) || { count: 0, rows: [] };
+    const crew = (data && data.contractors) || { count: 0, rows: [] };
+    const ex = (data && data.excluded) || {};
+    const sets = {
+      customers: { n: cust.count || 0, label: L("Customers"), rows: cust.rows || [] },
+      contractors: { n: crew.count || 0, label: L("Contractors"), rows: crew.rows || [] }
+    };
+    let open = "";
+    const tiles = {}, panels = {};
+    const paint = () => {
+      Object.keys(sets).forEach((k) => {
+        const on = open === k;
+        tiles[k].className = "hh-stat hh-people-tile" + (on ? " on" : "");
+        tiles[k].setAttribute("aria-expanded", String(on));
+        panels[k].hidden = !on;
+      });
+    };
+    const mkTile = (k) => {
+      const s = sets[k];
+      tiles[k] = h("button", { type: "button", class: "hh-stat hh-people-tile", id: "people-tile-" + k, "aria-expanded": "false", "aria-controls": "people-panel-" + k,
+        onclick: () => { open = open === k ? "" : k; paint(); } },
+        h("b", {}, String(s.n)), h("span", {}, s.label));
+      panels[k] = h("div", { class: "hh-people-panel", id: "people-panel-" + k, role: "region", "aria-label": s.label, hidden: true },
+        s.rows.length
+          ? [h("p", { class: "small muted" }, L("Newest first")), s.rows.map((r) => personRow(k, r))]
+          : h("p", { class: "small muted" }, L("Nobody here yet.")));
+      return tiles[k];
+    };
+    const notes = [];
+    if (ex.customersTest) notes.push(L("{n} test customers left out", { n: ex.customersTest }));
+    if (ex.customersImported) notes.push(L("{n} imported leads left out (not HandHop sign-ups)", { n: ex.customersImported }));
+    if (ex.contractorsTest) notes.push(L("{n} test contractors left out", { n: ex.contractorsTest }));
+    card.replaceChildren(
+      h("h2", {}, L("Customers and Contractors")),
+      h("p", { class: "small muted" }, L("Only you can see this. Tap a number to see names and contact info.")),
+      h("div", { class: "hh-people-nums" }, mkTile("customers"), mkTile("contractors")),
+      panels.customers, panels.contractors,
+      notes.length ? h("p", { class: "small muted hh-people-note", id: "people-note" }, notes.join(" · ")) : null);
+    paint();
+  }
+  // opts.data lets a test render the card from a prepared result. Without it the server is asked, and the card removes itself if refused.
+  function peopleCard(opts) {
+    const { h } = A(); const me = A().me();
+    opts = opts || {};
+    if (!me || !me.platformAdmin) return null;
+    if (!opts.always && A().wsId() !== KLC_DEMO) return null;
+    const card = h("section", { class: "hh2-card hh-people-card", id: "owner-people" },
+      h("h2", {}, L("Customers and Contractors")), h("p", { class: "small muted" }, L("Loading…")));
+    if (opts.data) { buildPeople(card, opts.data); return card; }
+    rpc("hh_owner_people").then((r) => buildPeople(card, r || {}))
+      .catch((e) => { if (e && /not allowed|forbidden|permission/i.test(e.message || "")) card.remove(); else card.replaceChildren(h("h2", {}, L("Customers and Contractors")), h("p", { class: "err" }, errMsg(e))); });
+    return card;
+  }
+
   async function viewOwner() {
     const { h, show, back, go } = A(); const me = A().me();
     if (!me || !me.platformAdmin) return go("#/");
@@ -207,6 +324,7 @@
     const rows = issueRows(r.issues || {});
     const bad = rows.filter((x) => x.level !== "info");
     body.replaceChildren(
+      peopleCard({ always: true }),
       growthCard(r.stats || {}, (r.growth_details || (r.stats && r.stats.growth_details) || {})),
       h("section", { class: "hh2-card", id: "owner-stats" }, h("h2", {}, L("Stats")), statTiles(r.stats || {})),
       h("section", { class: "hh2-card", id: "owner-issues" }, h("h2", {}, L("Issues & health")),
@@ -271,5 +389,5 @@
     return [h("button", { id: "q-settings", onclick: () => go("#/settings") }, icoWell("list", "q-well-slate"), h("span", { class: "q-label" }, L("Settings")))];
   }
 
-  window.HHOwner = { switcher, ownerStrip, viewOwner, viewSettings, dashButtons };
+  window.HHOwner = { switcher, ownerStrip, viewOwner, viewSettings, dashButtons, peopleCard };
 })();

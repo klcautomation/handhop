@@ -1493,3 +1493,25 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 .trip-tips summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 .trip-tips-list { margin: 0.3rem 0 0.4rem; padding-left: 1.1rem; }
 .trip-tips-list li { margin: 0.25rem 0; line-height: 1.4; overflow-wrap: anywhere; }
+
+/* Owner people counts: Customers and Contractors (owner only) */
+.hh-people-card { border: 2px solid var(--line); }
+.hh-people-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+button.hh-people-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-width: 0; min-height: 84px; padding: 12px; text-align: left; background: #fff; cursor: pointer; font: inherit; color: inherit; }
+button.hh-people-tile b { font-size: 2.25rem; line-height: 1.05; }
+button.hh-people-tile span { font-size: 0.95rem; font-weight: 700; color: var(--ink, inherit); }
+button.hh-people-tile.on { border-color: #1f6b3a; background: rgba(47, 122, 74, 0.10); box-shadow: inset 0 0 0 1px #1f6b3a; }
+.hh-people-panel { margin-top: 12px; }
+.hh-people-panel[hidden] { display: none; }
+.hh-person { border: 1.5px solid var(--line); border-radius: 12px; margin: 0 0 8px; background: #fff; min-width: 0; }
+.hh-person > summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; min-height: 48px; padding: 8px 12px; cursor: pointer; font-weight: 700; }
+.hh-person-name { overflow-wrap: anywhere; min-width: 0; }
+.hh-person-date { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.hh-person-body { padding: 0 12px 10px; display: grid; gap: 6px; }
+.hh-people-line { display: grid; grid-template-columns: minmax(84px, 30%) minmax(0, 1fr); gap: 8px; align-items: center; font-size: 0.92rem; }
+.hh-people-k { color: var(--muted); font-size: 0.82rem; }
+.hh-people-v { overflow-wrap: anywhere; min-width: 0; }
+.hh-people-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.hh-people-btn { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--brand, #1f4fa3); text-decoration: underline; overflow-wrap: anywhere; }
+.hh-people-note { margin-top: 10px; }
+@media (max-width: 340px) { .hh-people-line { grid-template-columns: 1fr; gap: 0; } }
