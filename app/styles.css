@@ -1487,3 +1487,9 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
   #mode-switch .hh-mode-btn, .hh-mode .hh-mode-btn, button.hh-mode-btn { color: #111 !important; -webkit-text-fill-color: #111 !important; background: #fff; }
   #mode-switch .hh-mode-btn.on, .hh-mode .hh-mode-btn.on, button.hh-mode-btn.on { color: #111 !important; -webkit-text-fill-color: #111 !important; background: #f5d77f; }
 }
+
+/* Dec 13, 2026: free fuel-saving tips under Trip settings. */
+.trip-tips { margin: 0.6rem 0 0; }
+.trip-tips summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.trip-tips-list { margin: 0.3rem 0 0.4rem; padding-left: 1.1rem; }
+.trip-tips-list li { margin: 0.25rem 0; line-height: 1.4; overflow-wrap: anywhere; }

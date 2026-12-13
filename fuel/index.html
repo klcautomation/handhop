@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Free fuel-saving advice for Louisville and Southern Indiana drivers: real tax gaps, local fuel rewards, a cross-the-river calculator, and route tips. In English and Spanish.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#99331F">
+  <title>Free fuel-saving tips for Louisville and Southern Indiana · HandHop by KLC</title>
+  <link rel="canonical" href="https://handhop.klcautomation.net/fuel/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HandHop by KLC">
+  <meta property="og:title" content="Free fuel-saving tips for Louisville and Southern Indiana · HandHop by KLC">
+  <meta property="og:description" content="Real tax gaps, local fuel rewards, a cross-the-river calculator, and route tips. Free for everyone.">
+  <meta property="og:url" content="https://handhop.klcautomation.net/fuel/">
+  <meta property="og:image" content="https://handhop.klcautomation.net/images/banner.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Free fuel-saving tips for Louisville and Southern Indiana · HandHop by KLC">
+  <meta name="twitter:description" content="Real tax gaps, local fuel rewards, a cross-the-river calculator, and route tips. Free for everyone.">
+  <meta name="twitter:image" content="https://handhop.klcautomation.net/images/banner.jpg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .page .fuel-card { background: var(--cream); border: 1px solid var(--line); border-radius: 14px; padding: 0.9rem 0.95rem 1rem; margin: 1.1rem 0; min-width: 0; }
+    .page .fuel-card h2 { margin: 0 0 0.45rem; font-family: var(--serif); font-size: 1.3rem; line-height: 1.2; }
+    .page .fuel-card p { margin: 0 0 0.6rem; line-height: 1.45; }
+    .page .fuel-note { color: var(--muted); font-size: 0.9rem; }
+    .page .fuel-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+    .page .fuel-list li { background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 10px; padding: 0.55rem 0.75rem; min-width: 0; }
+    .page .fuel-list strong { display: block; font-size: 1rem; line-height: 1.25; }
+    .page .fuel-list span { display: block; margin-top: 0.12rem; font-size: 0.94rem; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+    .page .fuel-facts { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+    .page .fuel-facts li { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 0.55rem 0.75rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .page .fuel-facts b { font-family: var(--serif); color: var(--red); }
+    .page .fuel-form { display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .page .fuel-form label { display: block; font-size: 0.9rem; font-weight: 650; margin-bottom: 0.2rem; }
+    .page .fuel-form input { width: 100%; max-width: none; min-height: 46px; box-sizing: border-box; }
+    .page .fuel-out { margin: 0.8rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
+    .page .fuel-out li { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem 0.7rem; display: flex; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+    .page .fuel-out b { font-family: var(--serif); color: var(--red); font-size: 1.1rem; }
+    .page .fuel-cta { margin-top: 1.2rem; display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .page .fuel-cta .btn { flex: 1 1 12rem; text-align: center; justify-content: center; }
+    @media (min-width: 700px) { .page .fuel-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .page .fuel-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .page .fuel-form { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="Skip to content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/#crews-map" aria-label="HandHop by KLC">
+        <img class="brand-mark" src="/images/logo.png" width="40" height="40" alt="">
+        <span class="brand-text">HandHop <small>by KLC</small></span>
+      </a>
+      <div class="header-tools">
+        <div class="lang-toggle" data-hh-lang-toggle role="group" aria-label="Language">
+          <button type="button" data-hh-lang="en" aria-pressed="true">EN</button>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <button type="button" data-hh-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <div class="header-actions">
+          <a class="btn btn-quiet" href="/app/" data-i18n="Crew sign in">Crew sign in</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <div class="page-body">
+      <p class="hh-back-row"><a class="hh-back" href="/" data-hh-back aria-label="Back"><svg class="hh-back-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-hh-back-en>Back</span><span data-hh-back-es lang="es" hidden>Volver</span></a></p>
+      <h1><span data-i18n-show="en">Free fuel-saving tips for Louisville and Southern Indiana</span><span data-i18n-show="es" hidden>Consejos gratis para ahorrar combustible en Louisville y el sur de Indiana</span></h1>
+      <p class="lead"><span data-i18n-show="en">Gas and diesel are a real cost for anyone who drives to work, and for everyone else too. This page is free for everyone: real numbers with dates, local fuel rewards, a cross-the-river calculator, and route tips. We never make up pump prices here.</span><span data-i18n-show="es" hidden>La gasolina y el diésel son un gasto real para cualquiera que maneja para trabajar, y para todos los demás también. Esta página es gratis para todos: cifras reales con fecha, recompensas locales de combustible, una calculadora para cruzar el río y consejos de ruta. Aquí nunca inventamos precios de bomba.</span></p>
+
+      <section class="fuel-card" aria-labelledby="f-snap">
+        <h2 id="f-snap"><span data-i18n-show="en">Price snapshot (not live)</span><span data-i18n-show="es" hidden>Precios de referencia (no en vivo)</span></h2>
+        <ul class="fuel-facts"><li><span data-i18n-show="en"><b>$3.42</b> regular · <b>$5.28</b> diesel: U.S. average, AAA, Dec. 13, 2026.</span><span data-i18n-show="es" hidden><b>$3.42</b> regular · <b>$5.28</b> diésel: promedio nacional de EE. UU., AAA, 13 de dic. de 2026.</span></li><li><span data-i18n-show="en"><b>$3.11</b> Louisville average vs. <b>$3.42</b> Indiana average, regular gas, AAA, Dec. 9, 2026 (Indiana was $2.76 the week before).</span><span data-i18n-show="es" hidden><b>$3.11</b> promedio en Louisville frente a <b>$3.42</b> promedio en Indiana, gasolina regular, AAA, 9 de dic. de 2026 (Indiana estaba en $2.76 la semana anterior).</span></li><li><span data-i18n-show="en"><b>$3.17</b> regular · <b>$5.16</b> diesel: Midwest average, U.S. Energy Information Administration, week of Dec. 7, 2026.</span><span data-i18n-show="es" hidden><b>$3.17</b> regular · <b>$5.16</b> diésel: promedio del Medio Oeste, Administración de Información de Energía de EE. UU. (EIA), semana del 7 de dic. de 2026.</span></li><li><span data-i18n-show="en">Lowest price reported in the Louisville area on Dec. 9: <b>$2.69</b> near Blankenbaker Parkway, and <b>$2.75</b> at the Kroger in Middletown.</span><span data-i18n-show="es" hidden>Precio más bajo reportado en el área de Louisville el 9 de dic.: <b>$2.69</b> cerca de Blankenbaker Parkway y <b>$2.75</b> en el Kroger de Middletown.</span></li></ul>
+        <p class="fuel-note"><span data-i18n-show="en">These are dated snapshots from AAA, the EIA, and local news, not live station prices. Before you fill up, check today's price on the AAA Gas Prices site or in the GasBuddy app for your exact town.</span><span data-i18n-show="es" hidden>Estas son cifras con fecha de AAA, la EIA y las noticias locales, no precios en vivo de cada gasolinera. Antes de llenar el tanque, revisa el precio de hoy en el sitio AAA Gas Prices o en la app GasBuddy para tu pueblo exacto.</span></p>
+      </section>
+
+      <section class="fuel-card" aria-labelledby="f-river">
+        <h2 id="f-river"><span data-i18n-show="en">Why Indiana and Kentucky pumps differ</span><span data-i18n-show="es" hidden>Por qué las bombas de Indiana y Kentucky cuestan distinto</span></h2>
+        <p><span data-i18n-show="en">Indiana's gas tax holiday ended Dec. 4, 2026, and the taxes came back Dec. 5. That is a big reason Indiana pump prices jumped while Louisville prices fell. The state tax gap per gallon right now:</span><span data-i18n-show="es" hidden>La pausa de impuestos a la gasolina de Indiana terminó el 4 de dic. de 2026 y los impuestos volvieron el 5 de dic. Esa es una de las razones principales por las que los precios en Indiana subieron mientras bajaban en Louisville. La diferencia de impuesto estatal por galón ahora mismo:</span></p>
+        <ul class="fuel-facts"><li><span data-i18n-show="en"><b>Regular gas, Kentucky:</b> 25.0 cents per gallon, plus a 1.4 cent environmental fee.</span><span data-i18n-show="es" hidden><b>Gasolina regular, Kentucky:</b> 25.0 centavos por galón, más un cargo ambiental de 1.4 centavos.</span></li><li><span data-i18n-show="en"><b>Regular gas, Indiana:</b> about 37 cents excise plus a 25.5 cent gasoline use tax for December. Roughly 36 cents more per gallon than Kentucky.</span><span data-i18n-show="es" hidden><b>Gasolina regular, Indiana:</b> cerca de 37 centavos de impuesto especial más 25.5 centavos de impuesto de uso de gasolina en diciembre. Unos 36 centavos más por galón que en Kentucky.</span></li><li><span data-i18n-show="en"><b>Diesel:</b> Indiana 63.0 cents per gallon vs. Kentucky 22.0 cents (base rates). About 40 cents more in Indiana.</span><span data-i18n-show="es" hidden><b>Diésel:</b> Indiana 63.0 centavos por galón frente a 22.0 centavos en Kentucky (tarifas base). Unos 40 centavos más en Indiana.</span></li></ul>
+        <p class="fuel-note"><span data-i18n-show="en">Federal tax is the same on both sides. Sources: Kentucky Department of Revenue (rates effective July 1, 2026), Indiana Department of Revenue (December 2026 gasoline use tax notice), and the IFTA rate matrix for the 4th quarter of 2026. Rates change, so treat these as December 2026 numbers.</span><span data-i18n-show="es" hidden>El impuesto federal es igual en ambos lados. Fuentes: Departamento de Ingresos de Kentucky (tarifas vigentes desde el 1 de julio de 2026), Departamento de Ingresos de Indiana (aviso de diciembre de 2026 sobre el impuesto de uso de gasolina) y la matriz de tarifas IFTA del cuarto trimestre de 2026. Las tarifas cambian, así que tómalas como cifras de diciembre de 2026.</span></p>
+        <p><span data-i18n-show="en">Which side are you on? <b>Louisville</b> pays Kentucky tax. <b>Jeffersonville, Clarksville, New Albany, Sellersburg, and Charlestown</b> pay Indiana tax. The price gap moves week to week, so compare before you cross.</span><span data-i18n-show="es" hidden>¿De qué lado estás? <b>Louisville</b> paga el impuesto de Kentucky. <b>Jeffersonville, Clarksville, New Albany, Sellersburg y Charlestown</b> pagan el impuesto de Indiana. La diferencia de precio cambia cada semana, así que compara antes de cruzar.</span></p>
+      </section>
+
+      <section class="fuel-card" aria-labelledby="f-cross">
+        <h2 id="f-cross"><span data-i18n-show="en">Is crossing the river worth it?</span><span data-i18n-show="es" hidden>¿Vale la pena cruzar el río?</span></h2>
+        <p><span data-i18n-show="en">Plug in today's prices. It subtracts the fuel you burn on the extra drive. Change the numbers to match your truck.</span><span data-i18n-show="es" hidden>Pon los precios de hoy. La calculadora resta el combustible que gastas en el trayecto extra. Cambia las cifras para que coincidan con tu camioneta.</span></p>
+        <div class="fuel-form">
+          <div><label for="x-in"><span data-i18n-show="en">Your price per gallon</span><span data-i18n-show="es" hidden>Tu precio por galón</span></label><input id="x-in" type="number" inputmode="decimal" step="0.01" min="0" value="3.42"></div>
+          <div><label for="x-ky"><span data-i18n-show="en">Other side's price</span><span data-i18n-show="es" hidden>Precio del otro lado</span></label><input id="x-ky" type="number" inputmode="decimal" step="0.01" min="0" value="3.11"></div>
+          <div><label for="x-gal"><span data-i18n-show="en">Gallons to buy</span><span data-i18n-show="es" hidden>Galones a comprar</span></label><input id="x-gal" type="number" inputmode="decimal" step="0.5" min="0" value="12"></div>
+          <div><label for="x-mi"><span data-i18n-show="en">Extra round-trip miles</span><span data-i18n-show="es" hidden>Millas extra de ida y vuelta</span></label><input id="x-mi" type="number" inputmode="decimal" step="1" min="0" value="6"></div>
+          <div><label for="x-mpg"><span data-i18n-show="en">Your MPG</span><span data-i18n-show="es" hidden>Tu MPG</span></label><input id="x-mpg" type="number" inputmode="decimal" step="0.5" min="1" value="18"></div>
+        </div>
+        <ul class="fuel-out" aria-live="polite">
+          <li><span><span data-i18n-show="en">Saved at the pump</span><span data-i18n-show="es" hidden>Ahorro en la bomba</span></span><b id="x-gross">$0.00</b></li>
+          <li><span><span data-i18n-show="en">Fuel for the extra drive</span><span data-i18n-show="es" hidden>Combustible del trayecto extra</span></span><b id="x-extra">$0.00</b></li>
+          <li><span><span data-i18n-show="en">Net savings</span><span data-i18n-show="es" hidden>Ahorro neto</span></span><b id="x-net">$0.00</b></li>
+        </ul>
+        <p class="fuel-note"><span data-i18n-show="en">The starting numbers are the Dec. 9 AAA averages above. If the net number is small, fill up where you already are and spend the saved time on a job.</span><span data-i18n-show="es" hidden>Las cifras iniciales son los promedios de AAA del 9 de dic. de arriba. Si el ahorro neto es pequeño, llena el tanque donde ya estás y usa el tiempo que ahorras en un trabajo.</span></p>
+      </section>
+
+      <section class="fuel-card" aria-labelledby="f-calc">
+        <h2 id="f-calc"><span data-i18n-show="en">What fuel costs you a month and a year</span><span data-i18n-show="es" hidden>Lo que te cuesta el combustible al mes y al año</span></h2>
+        <p><span data-i18n-show="en">Start with your own driving. The default price is the U.S. average regular price from the EIA, week of Dec. 7, 2026.</span><span data-i18n-show="es" hidden>Empieza con tu propio manejo. El precio inicial es el promedio nacional de gasolina regular de la EIA, semana del 7 de dic. de 2026.</span></p>
+        <div class="fuel-form">
+          <div><label for="c-mi"><span data-i18n-show="en">Miles per week</span><span data-i18n-show="es" hidden>Millas por semana</span></label><input id="c-mi" type="number" inputmode="decimal" step="10" min="0" value="250"></div>
+          <div><label for="c-mpg"><span data-i18n-show="en">Your MPG</span><span data-i18n-show="es" hidden>Tu MPG</span></label><input id="c-mpg" type="number" inputmode="decimal" step="0.5" min="1" value="18"></div>
+          <div><label for="c-p"><span data-i18n-show="en">Price per gallon</span><span data-i18n-show="es" hidden>Precio por galón</span></label><input id="c-p" type="number" inputmode="decimal" step="0.01" min="0" value="3.46"></div>
+        </div>
+        <ul class="fuel-out" aria-live="polite">
+          <li><span><span data-i18n-show="en">Fuel per week</span><span data-i18n-show="es" hidden>Combustible por semana</span></span><b id="c-week">$0</b></li>
+          <li><span><span data-i18n-show="en">Fuel per month</span><span data-i18n-show="es" hidden>Combustible por mes</span></span><b id="c-month">$0</b></li>
+          <li><span><span data-i18n-show="en">Fuel per year</span><span data-i18n-show="es" hidden>Combustible por año</span></span><b id="c-year">$0</b></li>
+          <li><span><span data-i18n-show="en">Saved per year at 10% better mileage</span><span data-i18n-show="es" hidden>Ahorro por año con 10% más de rendimiento</span></span><b id="c-save10">$0</b></li>
+        </ul>
+      </section>
+
+      <section class="fuel-card" aria-labelledby="f-tips">
+        <h2 id="f-tips"><span data-i18n-show="en">7 free ways to burn less</span><span data-i18n-show="es" hidden>7 formas gratis de gastar menos</span></h2>
+        <ul class="fuel-list"><li><strong><span data-i18n-show="en">Cluster your day</span><span data-i18n-show="es" hidden>Agrupa tu día</span></strong><span><span data-i18n-show="en">Do jobs in the same town back to back and post open afternoons only where you will already be. Fewer out-of-route miles beats every other trick.</span><span data-i18n-show="es" hidden>Haz seguidos los trabajos de un mismo pueblo y publica tardes libres solo donde ya vas a estar. Menos millas fuera de ruta le gana a cualquier otro truco.</span></span></li><li><strong><span data-i18n-show="en">Drive smooth</span><span data-i18n-show="es" hidden>Maneja suave</span></strong><span><span data-i18n-show="en">Speeding and hard braking can cut your mileage by 10% to 40%, depending on traffic. Ease onto the gas and coast to stops.</span><span data-i18n-show="es" hidden>Ir muy rápido y frenar fuerte puede bajar tu rendimiento de 10% a 40%, según el tráfico. Acelera con calma y deja rodar el vehículo antes de frenar.</span></span></li><li><strong><span data-i18n-show="en">Slow down on the interstate</span><span data-i18n-show="es" hidden>Baja la velocidad en la autopista</span></strong><span><span data-i18n-show="en">Every 5 mph over 50 mph can lower mileage by 7% or more. Cruise control on flat stretches of I-64, I-65, and I-265 helps hold a steady speed.</span><span data-i18n-show="es" hidden>Cada 5 mph por encima de 50 mph puede bajar el rendimiento 7% o más. El control de crucero en tramos planos de la I-64, la I-65 y la I-265 ayuda a mantener una velocidad constante.</span></span></li><li><strong><span data-i18n-show="en">Skip the idle</span><span data-i18n-show="es" hidden>No dejes el motor andando</span></strong><span><span data-i18n-show="en">Idling can burn a quarter to a half gallon of fuel per hour. If you are parked and not in traffic, shut it off.</span><span data-i18n-show="es" hidden>Con el motor andando en vacío se puede quemar de un cuarto a medio galón de combustible por hora. Si estás estacionado y no estás en el tráfico, apágalo.</span></span></li><li><strong><span data-i18n-show="en">Check your tires monthly</span><span data-i18n-show="es" hidden>Revisa tus llantas cada mes</span></strong><span><span data-i18n-show="en">Tires that are low can cost about 0.2% of your mileage for every 1 psi drop in all four. Use the pressure on the sticker inside the driver door, checked cold.</span><span data-i18n-show="es" hidden>Las llantas con poco aire pueden costarte cerca de 0.2% de rendimiento por cada 1 psi que bajen las cuatro. Usa la presión que dice la etiqueta dentro de la puerta del conductor, medida con las llantas frías.</span></span></li><li><strong><span data-i18n-show="en">Carry less</span><span data-i18n-show="es" hidden>Lleva menos peso</span></strong><span><span data-i18n-show="en">An extra 100 pounds can cost about 1%. A roof box or rack can cost 2% to 17%. Take the ladder rack and empty cargo boxes off when you are not using them.</span><span data-i18n-show="es" hidden>Cien libras de más pueden costar cerca de 1%. Una caja o un portaequipaje en el techo puede costar de 2% a 17%. Quita el portaescaleras y las cajas vacías cuando no las uses.</span></span></li><li><strong><span data-i18n-show="en">Keep it tuned</span><span data-i18n-show="es" hidden>Mantén el motor afinado</span></strong><span><span data-i18n-show="en">Fixing an engine that is out of tune can improve mileage by about 4% on average, and the right grade of oil adds 1% to 2%.</span><span data-i18n-show="es" hidden>Arreglar un motor desafinado puede mejorar el rendimiento cerca de 4% en promedio, y usar el grado de aceite correcto suma de 1% a 2%.</span></span></li></ul>
+      </section>
+
+      <section class="fuel-card" aria-labelledby="f-rewards">
+        <h2 id="f-rewards"><span data-i18n-show="en">Local fuel rewards that are real</span><span data-i18n-show="es" hidden>Recompensas locales de combustible que son reales</span></h2>
+        <ul class="fuel-list"><li><strong><span data-i18n-show="en">Kroger Points</span><span data-i18n-show="es" hidden>Puntos de Kroger</span></strong><span><span data-i18n-show="en">Earn 1 point per $1 on most groceries. Every 100 points takes 10 cents off each gallon at Kroger fuel centers and partner stations (up to $35 per fill-up, which can vary by store). Points expire at the end of the month after you earn them, so use them.</span><span data-i18n-show="es" hidden>Gana 1 punto por cada $1 en la mayoría de los comestibles. Cada 100 puntos quitan 10 centavos por galón en los centros de combustible de Kroger y estaciones asociadas (hasta $35 por llenado, puede variar por tienda). Los puntos vencen al final del mes siguiente a cuando los ganas, así que úsalos.</span></span></li><li><strong><span data-i18n-show="en">Meijer mPerks</span><span data-i18n-show="es" hidden>Meijer mPerks</span></strong><span><span data-i18n-show="en">Earn 10 points per $1 and use rewards for fuel discounts at Meijer Express stations. Claim the fuel reward in the mPerks app before you pump, then enter your mPerks ID and PIN at the pump. Points last 90 days.</span><span data-i18n-show="es" hidden>Gana 10 puntos por cada $1 y usa las recompensas para descuentos de combustible en las estaciones Meijer Express. Reclama la recompensa de combustible en la app mPerks antes de cargar y luego ingresa tu ID y PIN de mPerks en la bomba. Los puntos duran 90 días.</span></span></li><li><strong><span data-i18n-show="en">Stack, then compare</span><span data-i18n-show="es" hidden>Combina y compara</span></strong><span><span data-i18n-show="en">A rewards discount only helps if the station is still cheaper after it. Check the pump price first, then subtract the discount. Fuel cards are the same: read the fee table before you sign.</span><span data-i18n-show="es" hidden>Un descuento por puntos solo ayuda si la estación sigue siendo más barata después de aplicarlo. Revisa primero el precio de la bomba y luego réstale el descuento. Con las tarjetas de combustible es igual: lee la tabla de cargos antes de firmar.</span></span></li><li><strong><span data-i18n-show="en">Running big trucks over 26,000 lb?</span><span data-i18n-show="es" hidden>¿Manejas camiones de más de 26,000 lb?</span></strong><span><span data-i18n-show="en">Fuel tax is settled by the miles you drive in each state under IFTA, not by where you fill up. So buy where the pump price is lowest and keep every receipt.</span><span data-i18n-show="es" hidden>El impuesto al combustible se liquida según las millas que manejas en cada estado bajo IFTA, no según dónde llenes el tanque. Así que compra donde el precio de la bomba sea más bajo y guarda todos los recibos.</span></span></li></ul>
+        <p class="fuel-note"><span data-i18n-show="en">Program terms come from each company's own site and can change. HandHop is not affiliated with these programs.</span><span data-i18n-show="es" hidden>Las condiciones de cada programa vienen del sitio de cada empresa y pueden cambiar. HandHop no está afiliado a estos programas.</span></p>
+      </section>
+
+      <section class="fuel-card" aria-labelledby="f-crews">
+        <h2 id="f-crews"><span data-i18n-show="en">For crews: save fuel on every route</span><span data-i18n-show="es" hidden>Para cuadrillas: ahorra combustible en cada ruta</span></h2>
+        <ul class="fuel-list"><li><strong><span data-i18n-show="en">See the miles before you commit</span><span data-i18n-show="es" hidden>Mira las millas antes de aceptar</span></strong><span><span data-i18n-show="en">In the crew app, Jobs near me shows estimated miles from you, miles out of your route, and a rough fuel cost for each job.</span><span data-i18n-show="es" hidden>En la app para cuadrillas, Trabajos cerca de mí muestra las millas estimadas desde ti, las millas fuera de tu ruta y un costo aproximado de combustible por cada trabajo.</span></span></li><li><strong><span data-i18n-show="en">Fill gaps on your route</span><span data-i18n-show="es" hidden>Llena huecos en tu ruta</span></strong><span><span data-i18n-show="en">Post an open afternoon where you will already be. A neighbor books the gap and you burn no extra gas getting there.</span><span data-i18n-show="es" hidden>Publica una tarde libre donde ya vas a estar. Un vecino reserva ese hueco y no gastas gasolina extra para llegar.</span></span></li><li><strong><span data-i18n-show="en">Track every gallon</span><span data-i18n-show="es" hidden>Anota cada galón</span></strong><span><span data-i18n-show="en">Log fuel in Add an expense so your money page shows what the truck really costs. Keep receipts for your tax pro.</span><span data-i18n-show="es" hidden>Registra el combustible en Agregar un gasto para que tu página de dinero muestre lo que de verdad cuesta la camioneta. Guarda los recibos para tu contador.</span></span></li></ul>
+        <div class="fuel-cta">
+          <a class="btn btn-primary" href="/join/?next=contractor" data-i18n="Join as a crew">Join as a crew</a>
+          <a class="btn" href="/post-a-job/" data-i18n="Post a job">Post a job</a>
+        </div>
+      </section>
+
+      <p class="fuel-note"><span data-i18n-show="en">Sources: FuelEconomy.gov (U.S. Department of Energy and EPA) for the driving tips, AAA and the U.S. Energy Information Administration for prices, Kentucky and Indiana revenue departments and the IFTA matrix for tax rates, and Kroger and Meijer for program terms. These are estimates, and your results will vary.</span><span data-i18n-show="es" hidden>Fuentes: FuelEconomy.gov (Departamento de Energía y EPA de EE. UU.) para los consejos de manejo, AAA y la Administración de Información de Energía de EE. UU. para los precios, los departamentos de ingresos de Kentucky e Indiana y la matriz IFTA para los impuestos, y Kroger y Meijer para las condiciones de sus programas. Son estimaciones y tus resultados pueden variar.</span></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p><span data-i18n-show="en">HandHop by KLC. A Louisville and Southern Indiana job board for crews and for people who need a hand around the house.</span><span data-i18n-show="es" hidden>HandHop by KLC. Un tablón de trabajos de Louisville y el sur de Indiana para cuadrillas y para quien necesita una mano en la casa.</span></p>
+    <p class="footer-contact"><span data-i18n="Questions? Email">Questions? Email</span> <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
+    <p class="footer-links"><a href="/app/" data-i18n="Crew sign in">Crew sign in</a><span aria-hidden="true"> · </span><a href="/privacy/" data-i18n="Privacy Policy">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/" data-i18n="Terms">Terms</a></p>
+  </footer>
+
+  <script src="/i18n.js" defer></script>
+  <script src="/weather.js" defer></script>
+  <script>
+    (function () {
+      function n(id) { var v = parseFloat(document.getElementById(id).value); return isFinite(v) && v >= 0 ? v : 0; }
+      function usd(x, d) { return (x < 0 ? "-" : "") + "$" + Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+      function set(id, text) { document.getElementById(id).textContent = text; }
+      function cross() {
+        var gal = n("x-gal"), gap = n("x-in") - n("x-ky"), mpg = Math.max(n("x-mpg"), 1);
+        var gross = gap * gal, extra = (n("x-mi") / mpg) * n("x-ky");
+        set("x-gross", usd(gross, 2)); set("x-extra", usd(extra, 2)); set("x-net", usd(gross - extra, 2));
+      }
+      function calc() {
+        var mpg = Math.max(n("c-mpg"), 1), week = (n("c-mi") / mpg) * n("c-p"), year = week * 52;
+        set("c-week", usd(week, 0)); set("c-month", usd(year / 12, 0)); set("c-year", usd(year, 0)); set("c-save10", usd(year * 0.1, 0));
+      }
+      ["x-in", "x-ky", "x-gal", "x-mi", "x-mpg"].forEach(function (id) { document.getElementById(id).addEventListener("input", cross); });
+      ["c-mi", "c-mpg", "c-p"].forEach(function (id) { document.getElementById(id).addEventListener("input", calc); });
+      cross(); calc();
+    })();
+  </script>
+  <script src="/back-nav.js" defer></script>
+</body>
+</html>

@@ -2842,3 +2842,13 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 .join-perks h2 { margin: 0 0 0.4rem; font-family: var(--serif); font-size: 1.15rem; }
 .join-perks ul { margin: 0; padding-left: 1.15rem; }
 .join-perks li { margin: 0.25rem 0; font-size: 0.97rem; line-height: 1.35; color: var(--ink); }
+
+/* Dec 13, 2026: monthly and annual lead-fee math inside "For crews". */
+.crew-math { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 0.7rem 0.8rem 0.8rem; margin: 0 0 0.9rem; }
+.crew-math .crew-sell-sub { margin-bottom: 0.45rem; }
+.crew-math-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.crew-math-rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.15rem 0.6rem; padding-top: 0.5rem; border-top: 1px solid var(--line); min-width: 0; }
+.crew-math-rows li:first-child { border-top: 0; padding-top: 0; }
+.crew-math-rows strong { grid-column: 1 / -1; font-size: 0.98rem; color: var(--ink); }
+.crew-math-rows span { font-family: var(--serif); font-size: 1.12rem; font-weight: 700; color: var(--red); line-height: 1.2; overflow-wrap: anywhere; }
+.crew-math-note { margin: 0.55rem 0 0; font-size: 0.88rem; line-height: 1.35; color: var(--muted); }

@@ -27,6 +27,7 @@ const SHELL = [
   "./post-a-job/",
   "./post-a-job/post.js",
   "./join/",
+  "./fuel/",
   "./404.html"
 ];
 

@@ -1166,6 +1166,26 @@
     const [y, m, d] = String(iso).split("-").map(Number);
     try { return new Date(y, m - 1, d).toLocaleDateString(((window.HH_I18N && HH_I18N.getLang && HH_I18N.getLang()) === "es") ? "es-US" : "en-US", { month: "short", day: "numeric", year: "numeric" }); } catch (e) { return iso; }
   }
+  // Free fuel-saving advice for everyone (tips from FuelEconomy.gov, U.S. DOE and EPA). The per-100-miles line uses the crew's own MPG and price.
+  function fuelTips(T) {
+    const per100 = h("p", { class: "trip-note", id: "trip-per100" });
+    const paint = () => { const s = T.load(); per100.textContent = t("At your MPG and price, 100 miles costs about {cost} in fuel.", { cost: T.money(T.fuelCost(100, s)) }); };
+    paint();
+    ["trip-fuel", "trip-mpg", "trip-gas-price", "trip-diesel-price"].forEach((id) => document.addEventListener("input", (e) => { if (e.target && e.target.id === id) paint(); }));
+    document.addEventListener("change", (e) => { if (e.target && e.target.id === "trip-fuel") paint(); });
+    return h("details", { class: "trip-tips", id: "trip-tips" },
+      h("summary", { id: "trip-tips-sum" }, t("Free fuel-saving tips")),
+      per100,
+      h("ul", { class: "trip-tips-list" },
+        h("li", {}, t("Do jobs in the same town back to back. Fewer out-of-route miles saves the most.")),
+        h("li", {}, t("Smooth driving: speeding and hard braking can cut mileage 10% to 40%.")),
+        h("li", {}, t("Every 5 mph over 50 mph can cost 7% or more. Use cruise control.")),
+        h("li", {}, t("Skip idling. It burns a quarter to a half gallon an hour.")),
+        h("li", {}, t("Tires: about 0.2% of mileage for every 1 psi low. Check them monthly.")),
+        h("li", {}, t("Carry less: 100 extra pounds costs about 1%, a roof box 2% to 17%.")),
+        h("li", {}, t("Compare pump prices on both sides of the river before you fill up."))),
+      h("p", { class: "trip-note" }, h("a", { href: "/fuel/", target: "_blank", rel: "noopener", id: "trip-tips-more" }, t("More free tips, local fuel rewards, and the cross-the-river calculator"))));
+  }
   function tripSettingsBox(onChange) {
     const T = window.HHTrip, s0 = T.load();
     const officeIn = h("input", { id: "trip-office", type: "text", autocomplete: "off", maxlength: 200, placeholder: t("Street, city, state"), value: s0.office ? s0.office.address : "" });
@@ -1213,7 +1233,7 @@
         h("div", {}, h("label", { for: "trip-ins" }, t("Avg. insurance ($/mi)")), ins),
         h("div", {}, h("label", { for: "trip-gas-price" }, t("Gas $/gal (optional)")), gasOv)),
       h("div", { class: "row trip-row" }, h("div", {}, h("label", { for: "trip-diesel-price" }, t("Diesel $/gal (optional)")), dslOv), h("div", {})),
-      note);
+      note, fuelTips(T));
     return box;
   }
   async function viewNear() {

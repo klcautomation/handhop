@@ -5,7 +5,7 @@
    Geocoding: shared with map.js (HHMap): job.lat/lng -> localStorage hh_geo_cache_v1 -> polite OSM Nominatim (>= 1.1 s apart, 5-min backoff)
               -> Southern Indiana / Louisville town centers (marked approximate, shown with a "~").
    Fuel price baseline (REAL, not made up): U.S. Energy Information Administration (EIA) weekly retail prices, all taxes included,
-              week of 2026-11-30 (released 2026-12-01): Regular gasoline $3.505/gal, On-Highway diesel (all types) $5.474/gal.
+              week of 2026-12-07 (released 2026-12-08): Regular gasoline $3.464/gal, On-Highway diesel (all types) $5.286/gal.
               Source: https://www.eia.gov/petroleum/gasdiesel/  (no CORS-safe free JSON feed exists, so this is a dated baseline the contractor can override).
    Settings persist in localStorage hh_trip_settings_v1. User text is only ever placed as text nodes. */
 (function (root) {
@@ -13,7 +13,7 @@
   var tt = function (k, v) { return (root.HH_I18N && root.HH_I18N.t) ? root.HH_I18N.t(k, v) : String(k); };
 
   var ROAD_FACTOR = 1.25;
-  var FUEL = { gas: 3.505, diesel: 5.474, asOf: "2026-11-30", source: "EIA", url: "https://www.eia.gov/petroleum/gasdiesel/" };
+  var FUEL = { gas: 3.464, diesel: 5.286, asOf: "2026-12-07", source: "EIA", url: "https://www.eia.gov/petroleum/gasdiesel/" };
   var DEFAULTS = { fuel: "gas", mpg: 18, ins: 0.15 };
   var KEY = "hh_trip_settings_v1";
   var NEAR_ZERO = 0.5; // detours under this many miles read as "On route"

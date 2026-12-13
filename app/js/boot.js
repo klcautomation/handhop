@@ -1,9 +1,9 @@
 /* HandHop crew app boot guard (p18). Runs first, before any other script.
-   One time per device, the first time this build (20261206f) opens: if an older build left a service worker or caches behind,
+   One time per device, the first time this build (20261213a) opens: if an older build left a service worker or caches behind,
    unregister every worker for this origin, delete every cache, and reload once so the app starts clean. Sign-in and
    unsent work (localStorage) are never touched. Loop guard: the build is stamped BEFORE the reload, so this can run only once. */
 (function () {
-  var BUILD = "20261206f", KEY = "hh-build";
+  var BUILD = "20261213a", KEY = "hh-build";
   try {
     if (window.localStorage.getItem(KEY) === BUILD) return;
     window.localStorage.setItem(KEY, BUILD);   // stamp first = loop guard
