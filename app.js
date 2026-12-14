@@ -70,6 +70,9 @@
 
   // Destination for Pick Up Jobs and Pick a Pro forms (sent through FormSubmit).
   const CAPTURE_EMAIL = "handhop@klcautomation.net";
+  // Copy of every "Rather talk first?" message to jacob@ (lands in Outlook). handhop@ mail goes to
+  // GoDaddy Conversations, which notifies Gmail carr79267, so Outlook never saw these messages.
+  const CAPTURE_CC = "jacob@klcautomation.net";
   const CAPTURE_ENDPOINT = "https://formsubmit.co/ajax/" + encodeURIComponent(CAPTURE_EMAIL);
   // Post a Job Google Form (same form as the Post a Job button). Pick a Pro
   // writes here so requests land on the Jobs tab. Do not also FormSubmit:
@@ -542,6 +545,7 @@
         body: JSON.stringify({
           ...payload,
           _template: "table",
+          _cc: CAPTURE_CC,
         }),
       });
       let data = null;
