@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   const SITE = "https://handhop.klcautomation.net";
-  const APP_VERSION = "20261213b";   // keep equal to the ?v= cache-bust and the app/sw.js VERSION prefix
+  const APP_VERSION = "20261213c";   // keep equal to the ?v= cache-bust and the app/sw.js VERSION prefix
   const A = () => window.HHAppAPI;
   const L = (s, v) => { try { return A().t(s, v); } catch (e) { return s; } };
   const rpc = (fn, args) => A().server._rpc(A().client.token, fn, args || {});
@@ -291,12 +291,12 @@
     if (ex.customersTest) notes.push(L("{n} test customers left out", { n: ex.customersTest }));
     if (ex.customersImported) notes.push(L("{n} imported leads left out (not HandHop sign-ups)", { n: ex.customersImported }));
     if (ex.contractorsTest) notes.push(L("{n} test contractors left out", { n: ex.contractorsTest }));
-    card.replaceChildren(
+    card.replaceChildren(...[
       h("h2", {}, L("Customers and Contractors")),
       h("p", { class: "small muted" }, L("Only you can see this. Tap a number to see names and contact info.")),
       h("div", { class: "hh-people-nums" }, mkTile("customers"), mkTile("contractors")),
       panels.customers, panels.contractors,
-      notes.length ? h("p", { class: "small muted hh-people-note", id: "people-note" }, notes.join(" · ")) : null);
+      notes.length ? h("p", { class: "small muted hh-people-note", id: "people-note" }, notes.join(" · ")) : null].filter(Boolean));
     paint();
   }
   // opts.data lets a test render the card from a prepared result. Without it the server is asked, and the card removes itself if refused.
@@ -313,6 +313,56 @@
     return card;
   }
 
+  // ---------- Visitors: how many people opened the HandHop site (platform owner only) ----------
+  // Data comes from hh_owner_visitors (server rejects anyone but the platform owner). Counts are anonymous: no names, no IP addresses.
+  const PAGE_LABEL = { "/": "Home (customers)", "/?tab=contractor": "Home (crews)", "/app/": "Crew app", "/fuel/": "Fuel tips", "/join/": "Crew sign-up",
+    "/pay/founding/": "Founding offer", "/checkout/founding/": "Founding offer", "/checkout/contractor/": "Checkout", "/jobs/": "Jobs board", "/post-a-job/": "Post a job" };
+  function pageLabel(p) {
+    p = String(p || "");
+    if (PAGE_LABEL[p]) return L(PAGE_LABEL[p]);
+    if (p.indexOf("/local/") === 0 && p.length > 7) return L("Town page");
+    return p;
+  }
+  // Your own browser is left out of the counts once you have opened the owner screens (the tracker reads this flag).
+  function markOwnerBrowser() { try { window.localStorage.setItem("hh_no_track", "1"); } catch (e) {} }
+  function buildVisitors(card, data) {
+    const { h } = A();
+    const d = data || {};
+    const periods = [["today", L("Today")], ["week", L("Last 7 days")], ["total", L("Total")]];
+    const views = (n) => (Number(n) === 1 ? L("1 page view") : L("{n} page views", { n: Number(n) || 0 }));
+    const tiles = periods.map((p) => {
+      const o = d[p[0]] || {};
+      return h("div", { class: "hh-stat hh-vis-tile", id: "vis-" + p[0] }, h("b", {}, String(Number(o.visitors) || 0)), h("span", { class: "hh-vis-k" }, p[1]), h("span", { class: "hh-vis-v" }, views(o.views)));
+    });
+    const list = (rows, labelOf) => (rows && rows.length)
+      ? h("ul", { class: "hh-vis-list" }, rows.map((r) => h("li", {}, h("span", { class: "hh-vis-name" }, labelOf(r)), h("span", { class: "hh-vis-num" }, L("{v} visitors · {n} views", { v: Number(r.visitors) || 0, n: Number(r.views) || 0 })))))
+      : null;
+    const since = d.since ? L("Counting since {date}", { date: fmtDay(d.since) }) : L("No visits counted yet.");
+    card.replaceChildren(...[
+      h("h2", {}, L("Visitors")),
+      h("p", { class: "small muted" }, L("Only you can see this. Big number = different people. Small number = page views. Your own visits are not counted.")),
+      h("div", { class: "hh-vis-nums" }, tiles),
+      h("p", { class: "small muted hh-vis-since", id: "vis-since" }, since),
+      (d.top_pages && d.top_pages.length) ? h("h3", { class: "hh-vis-h" }, L("Top pages (last 7 days)")) : null,
+      list(d.top_pages, (r) => pageLabel(r.page)),
+      (d.top_sources && d.top_sources.length) ? h("h3", { class: "hh-vis-h" }, L("Where visitors came from (last 7 days)")) : null,
+      list(d.top_sources, (r) => (r.source === "direct" ? L("Direct") : String(r.source || "")))].filter(Boolean));
+  }
+  // opts.data lets a test render the card from a prepared result. Without it the server is asked, and the card removes itself if refused.
+  function visitorsCard(opts) {
+    const { h } = A(); const me = A().me();
+    opts = opts || {};
+    if (!me || !me.platformAdmin) return null;
+    markOwnerBrowser();
+    if (!opts.always && A().wsId() !== KLC_DEMO) return null;
+    const card = h("section", { class: "hh2-card hh-vis-card", id: "owner-visitors" },
+      h("h2", {}, L("Visitors")), h("p", { class: "small muted" }, L("Loading…")));
+    if (opts.data) { buildVisitors(card, opts.data); return card; }
+    rpc("hh_owner_visitors").then((r) => buildVisitors(card, r || {}))
+      .catch((e) => { if (e && /not allowed|forbidden|permission/i.test(e.message || "")) card.remove(); else card.replaceChildren(h("h2", {}, L("Visitors")), h("p", { class: "err" }, errMsg(e))); });
+    return card;
+  }
+
   async function viewOwner() {
     const { h, show, back, go } = A(); const me = A().me();
     if (!me || !me.platformAdmin) return go("#/");
@@ -325,6 +375,7 @@
     const bad = rows.filter((x) => x.level !== "info");
     body.replaceChildren(
       peopleCard({ always: true }),
+      visitorsCard({ always: true }),
       growthCard(r.stats || {}, (r.growth_details || (r.stats && r.stats.growth_details) || {})),
       h("section", { class: "hh2-card", id: "owner-stats" }, h("h2", {}, L("Stats")), statTiles(r.stats || {})),
       h("section", { class: "hh2-card", id: "owner-issues" }, h("h2", {}, L("Issues & health")),
@@ -389,5 +440,5 @@
     return [h("button", { id: "q-settings", onclick: () => go("#/settings") }, icoWell("list", "q-well-slate"), h("span", { class: "q-label" }, L("Settings")))];
   }
 
-  window.HHOwner = { switcher, ownerStrip, viewOwner, viewSettings, dashButtons, peopleCard };
+  window.HHOwner = { switcher, ownerStrip, viewOwner, viewSettings, dashButtons, peopleCard, visitorsCard };
 })();
