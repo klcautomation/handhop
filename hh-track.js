@@ -42,7 +42,10 @@
     var tab = path !== "/" ? "" : (qs.get("tab") === "contractor" || qs.get("role") === "contractor" || L.hash === "#for-crews") ? "contractor" : "customer";   // the tab only means something on the home page
     var ref = "";
     try { if (D.referrer) { var rh = new URL(D.referrer).hostname.toLowerCase().replace(/^www\./, ""); if (rh && rh !== host.replace(/^www\./, "")) ref = rh; } } catch (e) {}
-    var src = String(qs.get("utm_source") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 30);
+    // campaign tag: utm_source plus utm_campaign when both are there (for example facebook + fuel1214 = "facebook_fuel1214"), so each post can be told apart
+    var clean = function (v) { return String(v || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 30); };
+    var us = clean(qs.get("utm_source")), uc = clean(qs.get("utm_campaign"));
+    var src = (us && uc ? us + "_" + uc : (us || uc)).slice(0, 30).replace(/_+$/, "");
     var device = "desktop";
     try { var w = Math.min(W.screen && W.screen.width || 9999, W.innerWidth || 9999); var touch = N.maxTouchPoints > 1 || /Mobi|Android|iPhone|iPad/i.test(ua); device = touch ? (w >= 700 ? "tablet" : "mobile") : "desktop"; } catch (e) {}
 
