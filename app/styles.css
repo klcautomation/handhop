@@ -1408,6 +1408,15 @@ input, select, textarea { font-size: max(16px, 1em); min-height: var(--tap); bac
 .hh-avail.on p { color: var(--ok); }
 .hh-avail button { min-height: var(--tap-min); padding: 8px 16px; border-radius: 999px; background: #fff; font-weight: 700; flex: none; }
 .hh-avail.on button { border-color: #b7d4c1; }
+/* Home prompt: turn on Online booking + add a business name (Dec 16, 2026). */
+.hh-booking-prompt h2 { margin: 0 0 6px; }
+.hh-booking-steps { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
+.hh-booking-steps li { display: flex; align-items: center; gap: 10px; }
+.hh-booking-steps .tag { flex: none; min-width: 5.5em; text-align: center; }
+.hh-booking-prompt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; }
+.hh-booking-name { display: grid; gap: 6px; margin-top: 12px; }
+.hh-booking-name input { width: 100%; }
+.hh-booking-name button { justify-self: start; }
 .hh-today h2 { margin-top: 0; }
 .hh-home-job .when { font-size: 1rem; }
 
