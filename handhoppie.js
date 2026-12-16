@@ -278,7 +278,7 @@
         var l = document.createElement("link");
         l.id = "hh-handhoppie-css";
         l.rel = "stylesheet";
-        l.href = "/handhoppie.css?v=20261216d";
+        l.href = "/handhoppie.css?v=20261216f";
         document.head.appendChild(l);
       }
       return;
@@ -402,6 +402,47 @@
       '<path d="M29.2 8.2c2.2 1 3.6 2.8 3.8 5.2" fill="none" stroke="#8f1d1d" stroke-width="1.8" stroke-linecap="round"/>' +
       '<circle cx="33.2" cy="7.4" r="1.35" fill="#8f1d1d"/>' +
       "</svg>";
+  }
+
+  // Crew app: keep the launcher and chat panel above the RATES ticker and the bottom nav.
+  function placeCrewApp() {
+    if (CREW_PAGE !== "app") return;
+    var gap = 10;
+    function vis(e) {
+      if (!e || e.hidden) return false;
+      var cs = window.getComputedStyle(e);
+      if (cs.display === "none" || cs.visibility === "hidden") return false;
+      var r = e.getBoundingClientRect();
+      return r.height > 0 && r.width > 0;
+    }
+    function place() {
+      var nav = document.querySelector("nav.bar, .bar");
+      var ticker = document.getElementById("hh-rates-ticker");
+      var navOn = vis(nav), tickOn = vis(ticker);
+      var px = 0;
+      // The bottom-most fixed bar carries the safe-area padding, so its height already includes it.
+      if (navOn) px += Math.ceil(nav.getBoundingClientRect().height);
+      if (tickOn) px += Math.ceil(ticker.getBoundingClientRect().height);
+      var val = (navOn || tickOn)
+        ? (px + gap) + "px"
+        : "calc(16px + env(safe-area-inset-bottom, 0px))";
+      document.documentElement.style.setProperty("--hh-hop-bottom", val);
+    }
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("hashchange", function () { setTimeout(place, 50); });
+    window.addEventListener("orientationchange", function () { setTimeout(place, 150); });
+    try {
+      var ro = new ResizeObserver(place);
+      var t = document.getElementById("hh-rates-ticker"); if (t) ro.observe(t);
+      var n = document.querySelector("nav.bar, .bar"); if (n) ro.observe(n);
+      ro.observe(document.body);
+    } catch (e) {}
+    if (window.MutationObserver) {
+      new MutationObserver(place).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
+      new MutationObserver(place).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+    }
+    setInterval(place, 1000);
   }
 
   function build() {
@@ -835,6 +876,7 @@
   function boot() {
     if (el("hh-handhoppie-btn")) return;
     build();
+    placeCrewApp();
     try {
       if (window.HH_I18N && typeof window.HH_I18N.onChange === "function") {
         window.HH_I18N.onChange(function () {
