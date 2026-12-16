@@ -399,7 +399,8 @@
         h("button", { type: "button", class: "hh-more-row", id: "settings-rates", onclick: () => A().go("#/rates") }, L("Typical local rates")),
         h("button", { type: "button", class: "hh-more-row", id: "settings-crew-faq", onclick: () => { window.open("https://handhop.klcautomation.net/crew-faq/", "_blank", "noopener"); } }, L("Crew licensing FAQ")),
         h("button", { type: "button", class: "hh-more-row hh-more-quiet", id: "settings-signout", onclick: () => A().signOut() }, L("Sign out"))));
-    show(back(), h("h1", { id: "settings-title" }, L("Settings")), h("p", { class: "small muted wrap-any" }, ws ? ws.name : ""), ownerish() ? body : null, alerts, account,
+    show(back(), h("h1", { id: "settings-title" }, L("Settings")), h("p", { class: "small muted wrap-any" }, ws ? ws.name : ""), ownerish() ? body : null,
+      window.HHBookingSetup ? window.HHBookingSetup.settingsCard() : null, alerts, account,
       h("p", { class: "small muted hh-version", id: "app-version" }, L("Version {v}", { v: APP_VERSION })), A().bottomBar());
     if (!ownerish()) return;
     let s;
