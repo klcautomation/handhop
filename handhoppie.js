@@ -137,6 +137,105 @@
     }
   };
 
+
+  // ---------- crew mode (round 4): crew app /app/, /join/ and /features/ ----------
+  // Home and /post-a-job/ stay in homeowner mode and are not changed by this block.
+  var CREW_PAGE = (function () {
+    var path = "";
+    try { path = String(window.location.pathname || "").toLowerCase(); } catch (e) {}
+    if (/^\/app(\/|$)/.test(path)) return "app";
+    if (/^\/(join|features)(\/|$)/.test(path)) return "public";
+    return "";
+  })();
+
+  function crewSignedIn() {
+    if (CREW_PAGE !== "app") return false;
+    try { return !!window.localStorage.getItem("hh-session"); } catch (e) { return false; }
+  }
+
+  var CREW = {
+    en: {
+      greeting: "Hey! I'm Hoppy, here to help your crew with HandHop. Ask me about claiming jobs, the free trial, alerts, booking setup, photos or releasing a job.",
+      chipClaim: "How does claiming work?",
+      chipTrial: "Free trial and card",
+      chipAlerts: "Job alerts",
+      chipBooking: "Booking setup",
+      claim: "Open jobs show on your crew's job board without the homeowner's contact details. When your crew claims a job, it is yours, and no other crew can claim it. The homeowner's name, phone, email, address and photos unlock for your crew once you claim it.",
+      trial: "Crews on a free trial that still has time left can claim jobs without a card. If the trial has ended, or the plan is canceled or past due, a card is needed to claim.",
+      planSignedIn: "The crew plan is $99 a month, with zero lead fees. There is no cancel button in the crew app yet. To cancel, email handhop@klcautomation.net. If you cancel during your trial, you won't be charged. If you cancel after the trial, your plan stays active until the end of the month you already paid for and won't renew.",
+      planPublic: "$0 per lead, no lead fees. Plan details show after you create your login.",
+      noLeadFees: "HandHop charges crews zero lead fees: $0 per lead and $0 fees per job. Big lead sites charge local crews $20 to $50 just for a homeowner's phone number. On HandHop, only the crew that claims a job gets the homeowner's contact details.",
+      servicesTowns: "You pick the services you take and the towns you serve when you create your crew workspace. For online booking, open Settings, then Services and hours, to pick the services customers can book and your weekly hours.",
+      alerts: "Open Settings to find New lead alerts. Turn on email alerts, add your alert email and tap Save alerts. Alerts include a lead summary only until you claim it. You can also turn the alert chime on or off there.",
+      booking: "Open Settings to set up online booking. Turn Online booking on, then open Services and hours to pick the services customers can book and your weekly hours. Slots are 60 minutes by default, and you can choose 30.",
+      photos: "Homeowners can add up to 5 photos of the problem when they post a job. Photos stay crew-only. Only the crew that claims the job can see them. Other crews see only that photos are attached, and they unlock if that crew claims the job.",
+      release: "A crew owner or admin can tap Release back to pool on a claimed job. The claim clears, your crew no longer sees the homeowner's contact details or photos, and another crew can claim the job.",
+      fallback: "I can help with claiming jobs, the free trial and card, lead fees, services and towns, job alerts, booking setup, photos and releasing a job. You can also email handhop@klcautomation.net.",
+      emailCta: "Email handhop@klcautomation.net"
+    },
+    es: {
+      greeting: "¡Hola! Soy Hoppy y estoy aquí para ayudar a tu cuadrilla con HandHop. Pregúntame sobre cómo tomar trabajos, la prueba gratis, las alertas, la configuración de reservas, las fotos o cómo liberar un trabajo.",
+      chipClaim: "¿Cómo tomo un trabajo?",
+      chipTrial: "Prueba gratis y tarjeta",
+      chipAlerts: "Alertas de solicitudes",
+      chipBooking: "Configurar reservas",
+      claim: "Los trabajos abiertos aparecen en el tablero de tu cuadrilla sin los datos de contacto del dueño de casa. Cuando tu cuadrilla toma un trabajo, es tuyo, y ninguna otra cuadrilla puede tomarlo. El nombre, el teléfono, el correo, la dirección y las fotos del dueño de casa se desbloquean para tu cuadrilla cuando lo tomas.",
+      trial: "Las cuadrillas con una prueba gratis que todavía tiene tiempo pueden tomar trabajos sin tarjeta. Si la prueba terminó, o el plan está cancelado o con pago pendiente, se necesita una tarjeta para tomar trabajos.",
+      planSignedIn: "El plan para cuadrillas cuesta $99 al mes, sin cargos por contacto. Todavía no hay un botón para cancelar en la app de cuadrillas. Para cancelar, escribe a handhop@klcautomation.net. Si cancelas durante tu prueba, no se te cobrará. Si cancelas después de la prueba, tu plan sigue activo hasta el final del mes que ya pagaste y no se renovará.",
+      planPublic: "$0 por contacto, sin cargos por contacto. Los detalles del plan aparecen después de crear tu acceso.",
+      noLeadFees: "HandHop no cobra a las cuadrillas por contacto: $0 por contacto y $0 por trabajo. Otros sitios cobran a las cuadrillas locales entre $20 y $50 solo por el número de teléfono de un dueño de casa. En HandHop, solo la cuadrilla que toma un trabajo recibe los datos de contacto del dueño de casa.",
+      servicesTowns: "Eliges los servicios que haces y los pueblos donde trabajas cuando creas el espacio de trabajo de tu cuadrilla. Para las reservas en línea, abre Ajustes y luego Servicios y horario para elegir los servicios que los clientes pueden reservar y tu horario semanal.",
+      alerts: "Abre Ajustes para encontrar Alertas de solicitudes. Activa las alertas por correo, agrega tu correo para alertas y toca Guardar alertas. Las alertas incluyen solo un resumen de la solicitud hasta que la tomas. Ahí también puedes activar o desactivar el sonido de alerta.",
+      booking: "Abre Ajustes para preparar las reservas en línea. Activa las reservas en línea y luego abre Servicios y horario para elegir los servicios que los clientes pueden reservar y tu horario semanal. Los espacios son de 60 minutos por defecto, y puedes elegir 30.",
+      photos: "Los dueños de casa pueden agregar hasta 5 fotos del problema cuando publican un trabajo. Las fotos son solo para cuadrillas. Solo la cuadrilla que toma el trabajo puede verlas. Las demás cuadrillas solo ven que hay fotos adjuntas, y se desbloquean si esa cuadrilla toma el trabajo.",
+      release: "El dueño o un administrador de la cuadrilla puede tocar Liberar solicitud en un trabajo tomado. El trabajo queda libre, tu cuadrilla deja de ver los datos de contacto y las fotos del dueño de casa, y otra cuadrilla puede tomarlo.",
+      fallback: "Puedo ayudarte con cómo tomar trabajos, la prueba gratis y la tarjeta, los cargos por contacto, los servicios y pueblos, las alertas de trabajos, la configuración de reservas, las fotos y cómo liberar un trabajo. También puedes escribir a handhop@klcautomation.net.",
+      emailCta: "Escribir a handhop@klcautomation.net"
+    }
+  };
+
+  function tc(key) {
+    var pack = CREW[state.lang] || CREW.en;
+    return pack[key] != null ? pack[key] : CREW.en[key];
+  }
+
+  function crewChips() {
+    state.mode = "crew-home";
+    clearActions();
+    crewChipsAppend();
+  }
+
+  function crewChipsAppend() {
+    addChip(tc("chipClaim"), "crewq:claim");
+    addChip(tc("chipTrial"), "crewq:trial");
+    addChip(tc("chipAlerts"), "crewq:alerts");
+    addChip(tc("chipBooking"), "crewq:booking");
+  }
+
+  function crewAnswer(key) {
+    addMsg(tc(key), "bot");
+    state.mode = "crew-answer";
+    clearActions();
+    addLink(tc("emailCta"), "mailto:" + EMAIL, false);
+    crewChipsAppend();
+  }
+
+  function answerCrewText(raw) {
+    var q = norm(raw);
+    if (!q) return "fallback";
+    if (has(q, ["release", "give back", "back to pool", "back to the pool", "liberar", "libero", "devolver el trabajo", "regresar el trabajo"])) return "release";
+    if (has(q, ["photo", "picture", "image", "foto"])) return "photos";
+    if (has(q, ["cancel"])) return crewSignedIn() ? "planSignedIn" : "planPublic";
+    if (has(q, ["trial", "prueba", "card", "tarjeta"])) return "trial";
+    if (has(q, ["price", "pricing", "cost", "plan", "subscription", "how much", "$99", "$49", "precio", "costo", "cuanto", "cuánto", "cuesta", "suscripcion", "suscripción", "mensual"])) return crewSignedIn() ? "planSignedIn" : "planPublic";
+    if (has(q, ["lead fee", "per lead", "per-lead", "fee", "cargo", "cobran por", "por contacto"])) return "noLeadFees";
+    if (has(q, ["booking", "book", "hours", "reserva", "horario"])) return "booking";
+    if (has(q, ["alert", "notification", "notify", "alerta", "aviso", "notificacion", "notificación"])) return "alerts";
+    if (has(q, ["service", "town", "area", "servicio", "pueblo", "zona"])) return "servicesTowns";
+    if (has(q, ["claim", "unlock", "contact", "phone number", "tomar", "tomo", "reclamar", "desbloque", "contacto", "numero", "número"])) return "claim";
+    return "fallback";
+  }
+
   var state = {
     open: false,
     mode: "home",
@@ -172,10 +271,23 @@
   }
 
   function css() {
+    if (CREW_PAGE === "app") {
+      // The crew app blocks inline styles, so load the same styles from a file.
+      document.documentElement.classList.add("hh-hoppie-crew-app");
+      if (!document.getElementById("hh-handhoppie-css")) {
+        var l = document.createElement("link");
+        l.id = "hh-handhoppie-css";
+        l.rel = "stylesheet";
+        l.href = "/handhoppie.css?v=20261216d";
+        document.head.appendChild(l);
+      }
+      return;
+    }
     var s = document.createElement("style");
     s.id = "hh-handhoppie-css";
     s.textContent = [
       "html.hh-hoppie-pad { padding-bottom: 5.5rem; }",
+      CREW_PAGE === "app" ? "#hh-handhoppie-btn, #hh-handhoppie-drawer { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }" : "",
       "#hh-handhoppie-btn,#hh-handhoppie-drawer,#hh-handhoppie-drawer * { box-sizing: border-box; }",
       "#hh-handhoppie-btn {",
       "  position: fixed; z-index: 9999;",
@@ -319,7 +431,7 @@
       '<div id="hh-handhoppie-log" aria-live="polite"></div>' +
       '<div id="hh-handhoppie-actions"></div>' +
       '<form id="hh-handhoppie-form" autocomplete="off">' +
-        '<label class="skip" for="hh-handhoppie-input" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">Question</label>' +
+        (CREW_PAGE === "app" ? '<label class="skip hh-hop-skip" for="hh-handhoppie-input">Question</label>' : '<label class="skip" for="hh-handhoppie-input" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">Question</label>') +
         '<input id="hh-handhoppie-input" name="q" type="text" maxlength="400" enterkeyhint="send">' +
         '<button type="submit" id="hh-handhoppie-send"></button>' +
       "</form>";
@@ -472,7 +584,13 @@
   }
 
   function paintActions() {
-    if (state.mode === "job-trade") tradeChips();
+    if (CREW_PAGE && state.mode === "crew-home") crewChips();
+    else if (CREW_PAGE && state.mode === "crew-answer") {
+      clearActions();
+      addLink(tc("emailCta"), "mailto:" + EMAIL, false);
+      crewChipsAppend();
+    }
+    else if (state.mode === "job-trade") tradeChips();
     else if (state.mode === "job-town") townChips();
     else if (state.mode === "job-ready") formCtas();
     else if (state.mode === "markup") {
@@ -498,8 +616,13 @@
     state.mode = "home";
     state.trade = "";
     state.town = "";
-    addMsg(t("greeting"), "bot");
-    homeChips();
+    if (CREW_PAGE) {
+      addMsg(tc("greeting"), "bot");
+      crewChips();
+    } else {
+      addMsg(t("greeting"), "bot");
+      homeChips();
+    }
     if (openAfter) openDrawer();
   }
 
@@ -512,6 +635,12 @@
 
   function handleAct(act, fromChip) {
     if (!act) return;
+    if (CREW_PAGE && act.indexOf("crewq:") === 0) {
+      var key = act.slice(6);
+      if (fromChip) addMsg(tc("chip" + key.charAt(0).toUpperCase() + key.slice(1)), "user");
+      crewAnswer(key);
+      return;
+    }
     if (act === "home") {
       if (fromChip) addMsg(t("back"), "user");
       addMsg(t("greeting"), "bot");
@@ -694,6 +823,10 @@
     if (!raw) return;
     if (input) input.value = "";
     addMsg(raw, "user");
+    if (CREW_PAGE) {
+      crewAnswer(answerCrewText(raw));
+      return;
+    }
     var hit = answerFreeText(raw) || { text: t("fallback"), after: "home" };
     addMsg(hit.text, "bot");
     applyAfter(hit);
