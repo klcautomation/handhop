@@ -3031,3 +3031,13 @@ html[data-view="contractor"] #hh-handhoppie-input::placeholder { color: #d8cfc4;
 html[data-view="contractor"] #hh-handhoppie-send { background: #c94425; color: #fff; }
 html[data-view="contractor"] #hh-handhoppie-send:hover { background: #b63a1e; }
 html[data-view="contractor"] #hh-handhoppie-drawer .hh-hop-cta.hh-hop-secondary { background: #312721; color: #ffc6b3; }
+
+/* Homeowner photos of the problem (post-a-job, up to 5). */
+.photo-field .photo-note { display: block; margin: 0.25rem 0 0.4rem; color: var(--muted, #6b5b4d); }
+.photo-preview-list { list-style: none; padding: 0; margin: 0.4rem 0 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.photo-preview-list[hidden] { display: none; }
+.photo-thumb { display: flex; flex-direction: column; align-items: stretch; gap: 0.35rem; width: 6.5rem; }
+.photo-thumb img { display: block; width: 6.5rem; height: 6.5rem; object-fit: cover; border-radius: 8px; border: 1px solid var(--line, #e4d5c8); }
+.photo-thumb .photo-remove { padding: 0.35rem 0.5rem; font-size: 0.9rem; min-height: 2.25rem; }
+.photo-field .photo-count { display: block; margin-top: 0.35rem; }
+.photo-field .photo-count[hidden] { display: none; }

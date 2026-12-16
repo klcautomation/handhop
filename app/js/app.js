@@ -1881,13 +1881,32 @@
     const body = greet + " saw your HandHop request for " + title + " in " + town + ", I can help with this. What time works best?";
     return "sms:" + tel + "?&body=" + encodeURIComponent(body);
   }
-  function requestPhoto(r) {
-    if (!r || !r.photoPath) return null;
-    const img = h("img", { class: "request-photo", alt: t("Job photo"), "data-photo": r.photoPath });
-    client.call("signJobRequestPhoto", r.photoPath).then((url) => {
-      if (url && img.isConnected) img.src = url;
-    }).catch(() => {});
-    return img;
+  // Homeowner photos of the problem. Paths only ever arrive for a request this workspace claimed
+  // (hh_list_job_requests returns photoPath/photoPaths only then); this also refuses to draw them otherwise.
+  function requestPhotoPaths(r) {
+    if (!r || !isMine(r)) return [];
+    const list = Array.isArray(r.photoPaths) && r.photoPaths.length ? r.photoPaths : (r.photoPath ? [r.photoPath] : []);
+    return list.filter((p) => typeof p === "string" && /^incoming\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$/i.test(p)).slice(0, 5);
+  }
+  function requestPhotoCount(r) {
+    if (!r) return 0;
+    const n = Number(r.photoCount);
+    if (Number.isFinite(n) && n > 0) return Math.min(5, Math.floor(n));
+    return r.hasPhoto ? 1 : 0;
+  }
+  function requestPhotos(r) {
+    const paths = requestPhotoPaths(r);
+    if (!paths.length) return null;
+    const imgs = paths.map((path, i) => {
+      const img = h("img", { class: "request-photo", alt: paths.length > 1 ? t("Job photo {n}", { n: i + 1 }) : t("Job photo"), "data-photo": path, loading: "lazy" });
+      client.call("signJobRequestPhoto", path).then((url) => {
+        if (url && img.isConnected) img.src = url;
+      }).catch(() => {});
+      return h("a", { class: "request-photo-link", href: "#", target: "_blank", rel: "noopener noreferrer", onclick: (e) => { if (!img.src) e.preventDefault(); else e.currentTarget.href = img.src; } }, img);
+    });
+    return h("div", { class: "request-photos", "data-request-photos": String(paths.length) },
+      h("p", { class: "meta request-photos-title" }, paths.length > 1 ? t("Homeowner photos ({n})", { n: paths.length }) : t("Homeowner photo")),
+      h("div", { class: "request-photos-grid" }, imgs));
   }
   function isMine(r) {
     return !!(r && r.claimedByWorkspaceId && r.claimedByWorkspaceId === wsId);
@@ -1954,7 +1973,7 @@
       const shownPhone = displayPhone(r.customerPhone);
       if (shownPhone) lines.push(h("p", { class: "meta wrap-any phone-line", "data-contact": "phone" }, telHref(r.customerPhone) ? h("a", { href: telHref(r.customerPhone) }, shownPhone) : shownPhone));
       if (r.streetAddress) lines.push(h("p", { class: "meta wrap-any", "data-contact": "street" }, r.streetAddress));
-      lines.push(requestPhoto(r));
+      lines.push(requestPhotos(r));
       if (telHref(r.customerPhone) || textHomeownerHref(r)) {
         const callLabel = shownPhone ? t("Call") + " " + shownPhone : t("Call");
         lines.push(h("div", { class: "row request-contact-actions" },
@@ -1981,8 +2000,12 @@
       }
       lines.push(h("div", { class: "actions request-actions" }, complete, reschedBtn, release));
     } else {
-      if (r.hasPhoto) {
-        lines.push(h("p", { class: "meta", "data-photo-note": "1" }, t("Photo attached, unlocks when you claim it")));
+      const photoN = requestPhotoCount(r);
+      if (photoN > 0) {
+        // Count only. No paths or images reach a crew until it claims the request.
+        lines.push(h("p", { class: "meta", "data-photo-note": String(photoN) }, photoN > 1
+          ? t("Photos attached ({n}), unlock when you claim it", { n: photoN })
+          : t("Photo attached, unlocks when you claim it")));
       }
       lines.push(h("div", { class: "actions request-actions" }, book, approve, pass));
     }

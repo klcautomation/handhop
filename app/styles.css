@@ -1451,6 +1451,12 @@ body:has(.weather-banner.is-heat:not([hidden])) .hh-rates-ticker { display: none
 .request-card .request-contact-actions { margin-top: var(--space-2); display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .request-card .request-contact-actions .btn { margin: 0; }
 .request-card .request-photo { display: block; max-width: 12rem; max-height: 12rem; width: auto; height: auto; margin: var(--space-1) 0; border-radius: 8px; object-fit: cover; border: 1px solid var(--line); }
+/* Homeowner photos of the problem on a claimed request (up to 5). */
+.request-photos { margin: var(--space-1) 0; }
+.request-photos-title { font-weight: 600; margin: 0 0 var(--space-1); }
+.request-photos-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.request-photos-grid .request-photo-link { display: block; }
+.request-photos-grid .request-photo { width: 6.5rem; height: 6.5rem; max-width: 6.5rem; max-height: 6.5rem; margin: 0; }
 .request-card .tag.scheduled { background: var(--brand-tint); color: var(--brand-dark); }
 .request-card .sched-when { margin: var(--space-1) 0 0; font-size: 1.1875rem; font-weight: 700; }
 .request-card .sched-next { margin: var(--space-2) 0 0; }

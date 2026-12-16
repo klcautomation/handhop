@@ -312,7 +312,7 @@
       const r = await this._http("/storage/v1/object/sign/hh-job-photos/" + p, {
         method: "POST",
         headers: { apikey: this.key, Authorization: "Bearer " + s.a, "Content-Type": "application/json" },
-        body: JSON.stringify({ expiresIn: 3600 })
+        body: JSON.stringify({ expiresIn: 600 })
       });
       if (!r.ok) return null;
       let j = {}; try { j = await r.json(); } catch (e) { return null; }
