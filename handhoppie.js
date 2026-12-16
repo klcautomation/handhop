@@ -583,7 +583,7 @@
       return { text: t("markup"), after: "markup" };
     }
     // Homeowner questions that mention "contractor" must be answered before the crew sign-up check below.
-    if (has(q, ["recommend", "recomend", "best contractor", "best company", "best gutter", "good contractor", "who should i hire", "who should i call for", "suggest a", "sugerir", "sugiere", "sugieres", "mejor contratista", "mejor empresa", "mejor compania", "mejor compañía", "a quien contrato", "a quién contrato", "quien me puede", "quién me puede"])) {
+    if (has(q, ["recommend", "recomend", "recomiend", "sugier", "best contractor", "best company", "best gutter", "good contractor", "who should i hire", "who should i call for", "suggest a", "sugerir", "sugiere", "sugieres", "mejor contratista", "mejor empresa", "mejor compania", "mejor compañía", "a quien contrato", "a quién contrato", "quien me puede", "quién me puede"])) {
       return { text: t("recommend"), after: "post-free" };
     }
     if (has(q, ["material", "materiales"]) && has(q, ["contractor", "contratista", "crew", "cuadrilla", "charge", "charges", "labor", "quote", "cobra", "cobran", "mano de obra", "cotiz"])) {
@@ -592,7 +592,7 @@
     if (has(q, ["gutter", "canaleta", "downspout", "bajante"]) && has(q, ["cost", "price", "how much", "photo", "picture", "image", "estimate", "broken", "wrong with", "diagnos", "cuanto", "cuánto", "cuesta", "costo", "precio", "foto", "imagen", "estimado", "rota", "roto", "que tiene", "qué tiene", "que le pasa", "qué le pasa", "que pasa", "qué pasa"])) {
       return { text: t("gutterEstimate"), after: "post-free", trade: "Gutters" };
     }
-    if (has(q, ["contractor", "contratista", "join as a crew", "join as crew", "tengo una cuadrilla", "founding", "fundador", "crew app", "sign up", "signup", "registr", "trial", "prueba", "$49", "$99", "49/mo", "99/mo"])) {
+    if (has(q, ["contractor", "contratista", "join as a crew", "join as crew", "tengo una cuadrilla", "somos una cuadrilla", "tenemos una cuadrilla", "we're a crew", "we are a crew", "we’re a crew", "founding", "fundador", "crew app", "sign up", "signup", "registr", "trial", "prueba", "$49", "$99", "49/mo", "99/mo"])) {
       return { text: t("crew"), after: "crew" };
     }
     if (has(q, ["24/7", "24-7", "front desk", "amelia", "phone", "call", "llamar", "llama", "telefono", "teléfono", "812", "940-3556", "9403556"])) {
