@@ -462,7 +462,10 @@
   function promptSnoozed() { try { const v = Number(window.localStorage.getItem(promptKey())); return !!v && Date.now() - v < PROMPT_SNOOZE_MS; } catch (e) { return false; } }
   // Without the staged migration the server sends no businessName; turning booking on fills it from the crew name.
   const hasBizName = (s) => ("businessName" in s ? !!String(s.businessName || "").trim() : !!s.enabled);
-  const bookingReady = (s) => !!s && !!s.enabled && hasBizName(s);
+  // Third step (Dec 16): customers can pick a time only once at least one service is bookable and at least one day is open.
+  // hh_get_booking_setting already returns those counts (services, hours), live today.
+  const setupDone = (s) => Number(s && s.services) >= 1 && Number(s && s.hours) >= 1;
+  const bookingReady = (s) => !!s && !!s.enabled && hasBizName(s) && setupDone(s);
   function bookingPromptCard(opts) {
     const { h, go, toast } = A();
     opts = opts || {};
@@ -474,10 +477,11 @@
         h("span", { class: "tag " + (done ? "done" : "pending") }, done ? L("Done") : L("To do")), h("span", {}, done ? doneLabel : todoLabel));
       card.replaceChildren(
         h("h2", {}, L("Unlock 3 crew tools")),
-        h("p", { class: "small" }, L("Turn on Online booking and add your business name to use Sell the Empty Hour, neighbor referral links and the customer job link.")),
+        h("p", { class: "small" }, L("Turn on Online booking, add your business name and set your services and hours to use Sell the Empty Hour, neighbor referral links and the customer job link.")),
         h("ul", { class: "hh-booking-steps" },
           step("bp-step-name", hasBizName(s), L("Business name added"), L("Add your business name")),
-          step("bp-step-booking", !!s.enabled, L("Online booking is on"), L("Turn on Online booking"))),
+          step("bp-step-booking", !!s.enabled, L("Online booking is on"), L("Turn on Online booking")),
+          step("bp-step-setup", setupDone(s), L("Services and hours set"), L("Set services and hours"))),
         h("div", { class: "hh-booking-prompt-actions" },
           h("button", { type: "button", class: "primary", id: "bp-setup", onclick: () => go("#/settings") }, L("Set it up")),
           h("button", { type: "button", class: "link", id: "bp-dismiss", onclick: () => {
