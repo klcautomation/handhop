@@ -492,6 +492,7 @@
       moreRow("more-my-jobs", t("My Jobs") + (myN ? " (" + myN + ")" : ""), "#/my-jobs"),
       moreRow("more-map", t("Job map"), "#/map"),
       moreRow("more-near", t("Jobs near me"), "#/near"),
+      moreRow("more-leads", t("Live Local Leads (Public Feed)"), "#/leads"),
       moreRow("more-money", t("Money"), "#/money"),
       can("money:all") ? moreRow("more-payments", t("Payments"), "#/payments") : null,
       moreRow("more-expense", t("Add an expense"), "#/expense"),
