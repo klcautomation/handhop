@@ -419,6 +419,25 @@
         paint();
       });
       const link = s.slug ? SITE + "/book/?c=" + encodeURIComponent(s.slug) : "";
+      // Business name customers see (needs the staged hh_set_business_name; hidden until the server sends businessName).
+      let nameBox = null;
+      if (s.canChange && "businessName" in s) {
+        const inp = h("input", { id: "booking-name", type: "text", maxlength: "60", autocomplete: "organization", value: s.businessName || "" });
+        const nerr = h("p", { class: "err", id: "booking-name-err", role: "alert", hidden: true });
+        const save = h("button", { type: "button", id: "booking-name-save" }, L("Save name"));
+        save.addEventListener("click", async () => {
+          const v = String(inp.value || "").replace(/\s+/g, " ").trim();
+          if (v.length < 2 || v.length > 60 || /@|https?:|www\./i.test(v) || /\d{3}[\s.)-]*\d{3}[\s.-]*\d{4}/.test(v)) {
+            nerr.hidden = false; nerr.textContent = L("Use 2 to 60 letters. No phone numbers, emails or links."); return; }
+          save.disabled = true;
+          try { s = await rpc("hh_set_business_name", { ws: A().wsId(), p_name: v }); toast(L("Business name saved")); paint(); }
+          catch (e) { save.disabled = false; nerr.hidden = false; nerr.textContent = errMsg(e); }
+        });
+        nameBox = h("div", { class: "hh-booking-name", id: "booking-name-box" },
+          h("label", { for: "booking-name" }, L("Business name customers see")), inp, save, nerr);
+      } else if (s.canChange && !on) {
+        nameBox = h("p", { class: "small muted", id: "booking-name-later" }, L("Turning on Online booking uses your crew name as the business name customers see."));
+      }
       const warn = on && (!s.services || !s.hours) ? h("p", { class: "err", id: "booking-setup-warn" },
         L("Add at least one service and your weekly hours so customers can pick a time.")) : null;
       body.replaceChildren(h("section", { class: "hh2-card", id: "booking-setting" },
@@ -428,10 +447,47 @@
           sw),
         h("p", { class: "small", id: "booking-state" }, on ? L("Customers can book you online right now.") : L("Off. Nothing about your crew is shown to customers online.")),
         on && link ? h("p", { class: "small" }, h("a", { href: link, target: "_blank", rel: "noopener noreferrer", id: "booking-link" }, L("Open my booking page"))) : null,
-        warn,
+        nameBox, warn,
         s.canChange ? null : h("p", { class: "small muted", id: "booking-owner-only" }, L("Only the workspace owner can change this."))));
     };
     paint();
+  }
+
+  // ---------- Home prompt: turn on Online booking + add a business name (owner/admin only) ----------
+  // Sell the Empty Hour, neighbor referral links and the customer job link only work once both are done. The card is
+  // dismissible ("Not now" hides it for 14 days on this phone for this workspace) and never shows once both are done.
+  const PROMPT_SNOOZE_MS = 14 * 864e5;
+  const promptKey = () => "hh-booking-prompt-snooze:" + A().wsId();
+  function promptSnoozed() { try { const v = Number(window.localStorage.getItem(promptKey())); return !!v && Date.now() - v < PROMPT_SNOOZE_MS; } catch (e) { return false; } }
+  // Without the staged migration the server sends no businessName; turning booking on fills it from the crew name.
+  const hasBizName = (s) => ("businessName" in s ? !!String(s.businessName || "").trim() : !!s.enabled);
+  const bookingReady = (s) => !!s && !!s.enabled && hasBizName(s);
+  function bookingPromptCard(opts) {
+    const { h, go, toast } = A();
+    opts = opts || {};
+    if (!ownerish() || promptSnoozed()) return null;
+    const card = h("section", { class: "hh2-card hh-booking-prompt", id: "booking-prompt", hidden: true, "aria-live": "polite" });
+    const build = (s) => {
+      if (!s || s.canChange === false || bookingReady(s)) { card.remove(); return; }
+      const step = (id, done, doneLabel, todoLabel) => h("li", { id, class: done ? "is-done" : "is-todo" },
+        h("span", { class: "tag " + (done ? "done" : "pending") }, done ? L("Done") : L("To do")), h("span", {}, done ? doneLabel : todoLabel));
+      card.replaceChildren(
+        h("h2", {}, L("Unlock 3 crew tools")),
+        h("p", { class: "small" }, L("Turn on Online booking and add your business name to use Sell the Empty Hour, neighbor referral links and the customer job link.")),
+        h("ul", { class: "hh-booking-steps" },
+          step("bp-step-name", hasBizName(s), L("Business name added"), L("Add your business name")),
+          step("bp-step-booking", !!s.enabled, L("Online booking is on"), L("Turn on Online booking"))),
+        h("div", { class: "hh-booking-prompt-actions" },
+          h("button", { type: "button", class: "primary", id: "bp-setup", onclick: () => go("#/settings") }, L("Set it up")),
+          h("button", { type: "button", class: "link", id: "bp-dismiss", onclick: () => {
+            try { window.localStorage.setItem(promptKey(), String(Date.now())); } catch (e) {}
+            card.remove(); toast(L("Hidden for 14 days. You can set it up any time in Settings."));
+          } }, L("Not now"))));
+      card.hidden = false;
+    };
+    if (opts.data) { build(opts.data); return card; }
+    rpc("hh_get_booking_setting", { ws: A().wsId() }).then(build).catch(() => card.remove());
+    return card;
   }
 
   function dashButtons(icoWell) {
@@ -440,5 +496,5 @@
     return [h("button", { id: "q-settings", onclick: () => go("#/settings") }, icoWell("list", "q-well-slate"), h("span", { class: "q-label" }, L("Settings")))];
   }
 
-  window.HHOwner = { switcher, ownerStrip, viewOwner, viewSettings, dashButtons, peopleCard, visitorsCard };
+  window.HHOwner = { switcher, ownerStrip, viewOwner, viewSettings, dashButtons, peopleCard, visitorsCard, bookingPromptCard };
 })();

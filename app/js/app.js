@@ -636,7 +636,7 @@
       h("button", { type: "button", class: "link", id: "see-all-jobs", onclick: () => go(can("lead:decide") ? "#/list" : "#/my-jobs") }, t("See all jobs")));
 
     show(header, window.HHOwner ? window.HHOwner.switcher() : null, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(),
-      nextStepCard({ newN, newHash, nextJob, owed, toScheduleN, followN }), tiles, window.HHOwner && window.HHOwner.peopleCard ? window.HHOwner.peopleCard() : null, window.HHOwner && window.HHOwner.visitorsCard ? window.HHOwner.visitorsCard() : null, trust, more, avail, todayBox, bottomBar());
+      nextStepCard({ newN, newHash, nextJob, owed, toScheduleN, followN }), window.HHOwner && window.HHOwner.bookingPromptCard ? window.HHOwner.bookingPromptCard() : null, tiles, window.HHOwner && window.HHOwner.peopleCard ? window.HHOwner.peopleCard() : null, window.HHOwner && window.HHOwner.visitorsCard ? window.HHOwner.visitorsCard() : null, trust, more, avail, todayBox, bottomBar());
   }
   // ---------- More (#/more), Crews (#/crews), Reviews (#/reviews), typical rates (#/rates) ----------
   async function viewMore() {
