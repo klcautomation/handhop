@@ -32,7 +32,10 @@
     "Pick the services customers can book and your weekly hours.": "Elige los servicios que los clientes pueden reservar y tu horario semanal.",
     "Loading…": "Cargando…", "Saving…": "Guardando…",
     "Something went wrong. Try again.": "Algo salió mal. Intenta de nuevo.",
-    "{n} min": "{n} min", "1 hour": "1 hora", "{n} hours": "{n} horas"
+    "{n} min": "{n} min", "1 hour": "1 hora", "{n} hours": "{n} horas",
+    "Start times shown to customers": "Horas de inicio que ven los clientes",
+    "Every 60 minutes": "Cada 60 minutos", "Every 30 minutes": "Cada 30 minutos",
+    "When you save, your crew's services list becomes exactly the services you picked here.": "Cuando guardas, la lista de servicios de tu cuadrilla queda exactamente con los servicios que elegiste aquí."
   };
   const L = (s, v) => String((isEs() && ES[s]) || s).replace(/\{(\w+)\}/g, (_, k) => (v && v[k] != null ? v[k] : ""));
   const svcLabel = (name) => { try { return A().t(name); } catch (e) { return name; } }; // service names already translated in the app
@@ -89,6 +92,9 @@
       open.addEventListener("change", () => { const on = open.checked; start.disabled = end.disabled = !can || !on; times.hidden = !on; state.hidden = on; });
       return { wd, open, start, end, el: h("li", { class: "bs-day" }, h("label", { for: "bs-open-" + wd, class: "bs-check" }, open, h("span", {}, dayName(wd))), times, state) };
     });
+    const slotNow = d && (d.slotMinutes === 30) ? 30 : 60;
+    const slotSel = h("select", { id: "bs-slot", disabled: !can },
+      [60, 30].map((m) => h("option", { value: String(m), selected: m === slotNow }, m === 30 ? L("Every 30 minutes") : L("Every 60 minutes"))));
     const err = h("p", { class: "err", id: "bsetup-err", role: "alert", hidden: true });
     const status = h("p", { class: "small", id: "bsetup-status", role: "status" });
     const collect = () => ({
@@ -108,7 +114,7 @@
         if (v) { err.hidden = false; err.textContent = v; return; }
         err.hidden = true; save.disabled = true; save.textContent = L("Saving…");
         try {
-          d = await rpc("hh_save_booking_setup", { ws: A().wsId(), p_services: c.services, p_hours: c.hours });
+          d = await rpc("hh_save_booking_setup", { ws: A().wsId(), p_services: c.services, p_hours: c.hours, p_slot_minutes: +slotSel.value === 30 ? 30 : 60 });
           toast(L("Services and hours saved")); paintStatus(d || c);
         } catch (e) { err.hidden = false; err.textContent = errMsg(e); }
         save.disabled = false; save.textContent = L("Save services and hours");
@@ -121,8 +127,10 @@
       h("section", { class: "hh2-card", id: "bsetup-services" }, h("h2", {}, L("Bookable services")),
         d && d.offeredFrom === "standard" ? h("p", { class: "small muted", id: "bsetup-standard" }, L("Your crew has not saved its services yet, so these are the standard HandHop services. Pick the ones you do.")) : null,
         offered.length ? h("ul", { class: "bs-list" }, svcRows.map((r) => r.el)) : h("p", { class: "small muted", id: "bsetup-no-services" }, L("Your crew has no services yet.")),
-        h("p", { class: "small muted" }, L("Typical length (optional)") + ". " + L("Customers see a custom quote, never a set price. You set the final price."))),
-      h("section", { class: "hh2-card", id: "bsetup-hours" }, h("h2", {}, L("Weekly hours")), h("ul", { class: "bs-list" }, dayRows.map((r) => r.el))),
+        h("p", { class: "small muted" }, L("Typical length (optional)") + ". " + L("Customers see a custom quote, never a set price. You set the final price.")),
+        can ? h("p", { class: "small muted", id: "bsetup-crew-list-note" }, L("When you save, your crew's services list becomes exactly the services you picked here.")) : null),
+      h("section", { class: "hh2-card", id: "bsetup-hours" }, h("h2", {}, L("Weekly hours")), h("ul", { class: "bs-list" }, dayRows.map((r) => r.el)),
+        h("div", { class: "bs-slot-row" }, h("label", { for: "bs-slot" }, L("Start times shown to customers")), slotSel)),
       can ? null : h("p", { class: "small muted", id: "bsetup-owner-only" }, L("Only the owner or an admin can change this.")),
       err, save, status].filter((k) => k != null));
     paintStatus({ services: (d && d.services) || [], hours: (d && d.hours) || [] });

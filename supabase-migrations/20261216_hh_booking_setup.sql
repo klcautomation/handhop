@@ -12,16 +12,24 @@
 --      offered (the crew's own sign-up services that are on hh_allowed_services(); if the crew saved none, which is
 --      true for 3 of the 4 real crews today, the full standard list), offeredFrom ('crew' or 'standard'), services (name, active,
 --      durationMinutes) and hours (weekday 0-6 with 0 = Sunday, start, end as HH24:MI, active rules only).
---   2) hh_save_booking_setup(ws, p_services jsonb, p_hours jsonb): owner/admin only, all in one transaction.
+--   2) hh_save_booking_setup(ws, p_services jsonb, p_hours jsonb, p_slot_minutes integer default null): owner/admin only, all in one transaction.
 --      p_services: [{name, durationMinutes}] up to 8, names must be in "offered", length 15 to 720 minutes in 15-minute
 --      steps (default 120). Matching rows are switched on (duration and order updated); missing ones are inserted as
 --      pricing_model 'quote_only' with no rate (the booking page shows "Custom Quote", the crew sets the final price);
 --      services from the standard list that were not picked are switched off, never deleted (booking_requests keeps
 --      its service_id). Custom-named services (not on the standard list) are left exactly as they are.
+--      Crew services list (Bruce, Dec 16): the save also writes workspaces.services = exactly the standard-list services
+--      that are bookable after the save, in order. That is the crew's own list the public map uses for its trade label.
+--      The standard list is never copied into it on its own: only services the owner picked and saved end up there.
+--      Any entries on the crew list that are not on the standard list are kept as they were.
 --      p_hours: [{weekday, start, end}] up to 7, one range per weekday, end after start by at least 30 minutes.
---      The workspace's weekly rules are replaced with these (slot_minutes 60, timezone America/Kentucky/Louisville,
---      the same defaults as the table). Nothing references these rule rows.
--- Revert: drop function public.hh_save_booking_setup(uuid, jsonb, jsonb); drop function public.hh_get_booking_setup(uuid);
+--      The workspace's weekly rules are replaced with these (timezone America/Kentucky/Louisville).
+--      Slot spacing: optional p_slot_minutes, 60 (default) or 30, saved on every rule. /book/ steps start times by
+--      slot_minutes (book/booking.js slotsFor), so the customer page honors it with no page change. If p_slot_minutes is
+--      not sent, the crew's current spacing is kept (60 if it has no rules yet).
+--      hh_get_booking_setup also returns slotMinutes.
+-- Revert: drop function public.hh_save_booking_setup(uuid, jsonb, jsonb, integer); drop function public.hh_get_booking_setup(uuid);
+-- (a crew's services list written by a save stays as the owner saved it).
 -- (rows saved through them stay and keep working with the booking page).
 
 create or replace function public.hh_get_booking_setup(ws uuid)
@@ -43,6 +51,8 @@ begin
     -- the crew's own sign-up services; if it saved none, the standard HandHop list
     'offered', to_jsonb(case when cardinality(crew_list) > 0 then crew_list else public.hh_allowed_services() end),
     'offeredFrom', case when cardinality(crew_list) > 0 then 'crew' else 'standard' end,
+    'slotMinutes', coalesce((select r.slot_minutes from public.workspace_availability_rules r
+                               where r.workspace_id = ws and r.active order by r.weekday, r.start_time limit 1), 60),
     'services', coalesce((select jsonb_agg(jsonb_build_object('name', s.name, 'active', s.active, 'durationMinutes', s.duration_minutes)
                                    order by s.sort_order, s.name)
                             from public.workspace_services s where s.workspace_id = ws), '[]'::jsonb),
@@ -51,7 +61,7 @@ begin
                          from public.workspace_availability_rules r where r.workspace_id = ws and r.active), '[]'::jsonb));
 end $$;
 
-create or replace function public.hh_save_booking_setup(ws uuid, p_services jsonb, p_hours jsonb)
+create or replace function public.hh_save_booking_setup(ws uuid, p_services jsonb, p_hours jsonb, p_slot_minutes integer default null)
 returns jsonb
 language plpgsql
 security definer
@@ -70,6 +80,7 @@ declare
   v_wd int;
   v_start time;
   v_end time;
+  v_slot int;
 begin
   if v_role is null or v_role not in ('owner', 'admin') then perform public.hh_fail('forbidden', 'Not allowed'); end if;
   if p_services is null or jsonb_typeof(p_services) <> 'array' or jsonb_array_length(p_services) > 8
@@ -79,6 +90,10 @@ begin
   select * into w from public.workspaces where id = ws;
   offered := array(select x from unnest(coalesce(w.services, '{}'::text[])) x where x = any(public.hh_allowed_services()));
   if cardinality(offered) = 0 then offered := public.hh_allowed_services(); end if;
+
+  v_slot := coalesce(p_slot_minutes, (select r.slot_minutes from public.workspace_availability_rules r
+                                        where r.workspace_id = ws and r.active order by r.weekday, r.start_time limit 1), 60);
+  if v_slot not in (30, 60) then perform public.hh_fail('invalid', 'Pick start times every 30 or every 60 minutes.'); end if;
 
   -- validate everything first, change nothing until it all passes
   for e in select * from jsonb_array_elements(p_services) loop
@@ -131,15 +146,25 @@ begin
     end if;
   end loop;
 
-  -- weekly hours: replace this workspace's rules
+  -- crew's own services list = exactly the standard-list services that are bookable now (picked and saved), plus any
+  -- entries that are not on the standard list. Never filled from the standard list unless the owner picked those services.
+  update public.workspaces w2
+     set services = array(select s.name from public.workspace_services s
+                           where s.workspace_id = ws and s.active and s.name = any(public.hh_allowed_services())
+                           order by s.sort_order, s.name)
+                    || array(select x from unnest(coalesce(w.services, '{}'::text[])) with ordinality u(x, n)
+                              where not (x = any(public.hh_allowed_services())) order by n)
+   where w2.id = ws;
+
+  -- weekly hours: replace this workspace's rules, with the chosen slot spacing
   delete from public.workspace_availability_rules where workspace_id = ws;
-  insert into public.workspace_availability_rules (workspace_id, weekday, start_time, end_time)
-  select ws, (x ->> 'weekday')::smallint, (x ->> 'start')::time, (x ->> 'end')::time from jsonb_array_elements(p_hours) x;
+  insert into public.workspace_availability_rules (workspace_id, weekday, start_time, end_time, slot_minutes)
+  select ws, (x ->> 'weekday')::smallint, (x ->> 'start')::time, (x ->> 'end')::time, v_slot from jsonb_array_elements(p_hours) x;
 
   return public.hh_get_booking_setup(ws);
 end $$;
 
 revoke all on function public.hh_get_booking_setup(uuid) from public, anon;
-revoke all on function public.hh_save_booking_setup(uuid, jsonb, jsonb) from public, anon;
+revoke all on function public.hh_save_booking_setup(uuid, jsonb, jsonb, integer) from public, anon;
 grant execute on function public.hh_get_booking_setup(uuid) to authenticated;
-grant execute on function public.hh_save_booking_setup(uuid, jsonb, jsonb) to authenticated;
+grant execute on function public.hh_save_booking_setup(uuid, jsonb, jsonb, integer) to authenticated;

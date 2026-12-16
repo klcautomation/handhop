@@ -237,6 +237,9 @@ button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visi
 .bs-times { display: inline-flex; align-items: center; gap: 6px; }
 .bs-times input { min-height: 40px; }
 .bs-times[hidden], .bs-closed[hidden] { display: none; }
+.bs-slot-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 12px; }
+.bs-slot-row label { font-weight: 650; }
+.bs-slot-row select { min-height: 40px; }
 #bsetup-status.ok { color: var(--ok); font-weight: 650; }
 .hh-bs-off { background: var(--warn-tint, #fff1d6); padding: 10px 12px; border-radius: 10px; }
 .empty { color: var(--muted); padding: 14px 0; }
