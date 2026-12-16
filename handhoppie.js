@@ -79,8 +79,8 @@
       email: "Email us anytime at handhop@klcautomation.net, or call Amelia, KLC's automated front desk, at (812) 940-3556.",
       cost: "HandHop is 100% free for homeowners. Crews pay zero lead fees, so you don't get a hidden $20–$50 markup baked into your quote. One local crew claims the job and you get honest local pricing.",
       postFree: "Post your job free",
-      recommend: "I don't pick favorites or rank crews. Post your job free on HandHop, and one local crew already nearby claims it. Nobody else gets your number, and it's free for homeowners.",
-      materials: "Materials are only part of the job. On top of the parts, a crew's quote can cover their labor, the trip to your home, hauling away and disposal, insurance, and standing behind the work with a warranty. Each crew sets its own fair price. Post your job free, and the local crew that claims it will give you their quote.",
+      recommend: "I don't pick favorites or rank crews. Post your job free on HandHop, and local crews nearby can see it. Only the crew that claims it gets your contact details and can reach out. Nobody else gets your number, and it's free for homeowners.",
+      materials: "Materials are only part of the job. On top of the parts, a crew's quote can cover their labor, the trip to your home, hauling away and disposal, insurance, and standing behind the work with any guarantee they offer. Each crew sets its own fair price. Post your job free, and the local crew that claims it will give you their quote.",
       gutterEstimate: "From a photo or description, common gutter problems are often clogs from leaves, loose hangers, or a downspout that has pulled away from the gutter. This is only an estimate, and the crew confirms what's going on when they see it on site. Gutter cleaning in Louisville and Southern Indiana typically runs $150 to $275 (typical local ranges, not HandHop prices). Post your job free and add up to 5 photos of the problem, so the crew that claims it can see it before coming out.",
       how: "Tell us what you need and your town. It takes about 20 seconds. We review the request, it appears on the local board, and one nearby crew claims the job. You'll hear from that crew shortly. Homeowners stay free."
     },
@@ -130,8 +130,8 @@
       email: "Escríbenos cuando quieras a handhop@klcautomation.net, o llama a Amelia, la recepción automatizada de KLC, al (812) 940-3556.",
       cost: "HandHop es 100% gratis para dueños de casa. Las cuadrillas no pagan por cada contacto, así que no te agregan un recargo oculto de $20 a $50 en la cotización. Una sola cuadrilla local toma el trabajo y recibes un precio local honesto.",
       postFree: "Publica tu trabajo gratis",
-      recommend: "No tengo favoritos ni clasifico cuadrillas. Publica tu trabajo gratis en HandHop, y una sola cuadrilla local que ya está cerca lo toma. Nadie más recibe tu número, y es gratis para dueños de casa.",
-      materials: "Los materiales son solo una parte del trabajo. Además de las piezas, la cotización de una cuadrilla puede incluir la mano de obra, el viaje a tu casa, el retiro y desecho de escombros, el seguro y la garantía de su trabajo. Cada cuadrilla fija su propio precio justo. Publica tu trabajo gratis, y la cuadrilla local que lo tome te dará su cotización.",
+      recommend: "No tengo favoritos ni clasifico cuadrillas. Publica tu trabajo gratis en HandHop, y las cuadrillas locales cercanas pueden verlo. Solo la cuadrilla que lo toma recibe tus datos de contacto y puede comunicarse contigo. Nadie más recibe tu número, y es gratis para dueños de casa.",
+      materials: "Los materiales son solo una parte del trabajo. Además de las piezas, la cotización de una cuadrilla puede incluir la mano de obra, el viaje a tu casa, el retiro y desecho de escombros, el seguro y cualquier garantía que ofrezcan. Cada cuadrilla fija su propio precio justo. Publica tu trabajo gratis, y la cuadrilla local que lo tome te dará su cotización.",
       gutterEstimate: "Por una foto o una descripción, los problemas comunes de canaletas suelen ser tapones de hojas, soportes flojos o un bajante que se separó de la canaleta. Esto es solo un estimado, y la cuadrilla confirma qué pasa cuando lo ve en persona. La limpieza de canaletas en Louisville y el sur de Indiana suele costar entre $150 y $275 (rangos típicos de la zona, no precios de HandHop). Publica tu trabajo gratis y agrega hasta 5 fotos del problema, para que la cuadrilla que lo tome lo vea antes de ir.",
       how: "Dinos qué necesitas y tu pueblo. Toma unos 20 segundos. Revisamos la solicitud, aparece en el tablero local y una cuadrilla cercana toma el trabajo. Enseguida te escribe esa cuadrilla. Para los dueños de casa es gratis."
     }
@@ -592,7 +592,7 @@
     if (has(q, ["gutter", "canaleta", "downspout", "bajante"]) && has(q, ["cost", "price", "how much", "photo", "picture", "image", "estimate", "broken", "wrong with", "diagnos", "cuanto", "cuánto", "cuesta", "costo", "precio", "foto", "imagen", "estimado", "rota", "roto", "que tiene", "qué tiene", "que le pasa", "qué le pasa", "que pasa", "qué pasa"])) {
       return { text: t("gutterEstimate"), after: "post-free", trade: "Gutters" };
     }
-    if (has(q, ["contractor", "contratista", "founding", "fundador", "crew app", "sign up", "signup", "registr", "trial", "prueba", "$49", "$99", "49/mo", "99/mo"])) {
+    if (has(q, ["contractor", "contratista", "join as a crew", "join as crew", "tengo una cuadrilla", "founding", "fundador", "crew app", "sign up", "signup", "registr", "trial", "prueba", "$49", "$99", "49/mo", "99/mo"])) {
       return { text: t("crew"), after: "crew" };
     }
     if (has(q, ["24/7", "24-7", "front desk", "amelia", "phone", "call", "llamar", "llama", "telefono", "teléfono", "812", "940-3556", "9403556"])) {
