@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Free weather board for Louisville and Southern Indiana outdoor crews: roofing, painting, concrete, yard work, pressure washing and snow jobs for the next three days. Data from the National Weather Service.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#99331F">
+  <title>Can we work today? Free weather board for outdoor crews · HandHop by KLC</title>
+  <link rel="canonical" href="https://handhop.klcautomation.net/weather-board/">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .page .fx-draft { background: #fff4d6; border: 2px dashed #99331F; border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0.6rem 0 1rem; font-weight: 650; }
+    .page .tool-card { background: var(--cream); border: 1px solid var(--line); border-radius: 14px; padding: 0.9rem 0.95rem 1rem; margin: 1.1rem 0; min-width: 0; }
+    .page .tool-card h2 { margin: 0 0 0.45rem; font-family: var(--serif); font-size: 1.3rem; line-height: 1.2; }
+    .page .tool-card p { margin: 0 0 0.6rem; line-height: 1.45; }
+    .page .tool-note { color: var(--muted); font-size: 0.9rem; }
+    .page .tool-form { display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .page .tool-form .wide { grid-column: 1 / -1; }
+    .page .tool-form label { display: block; font-size: 0.9rem; font-weight: 650; margin-bottom: 0.2rem; }
+    .page .tool-form input, .page .tool-form select { width: 100%; max-width: none; min-height: 46px; box-sizing: border-box; font: inherit; }
+    .page .tool-out { margin: 0.8rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
+    .page .tool-out li { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem 0.7rem; display: flex; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+    .page .tool-out b { font-family: var(--serif); color: var(--red); font-size: 1.1rem; }
+    .page .tool-out li.total { border-color: var(--red); }
+    .page .tool-cta { margin-top: 1.2rem; display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .page .tool-cta .btn { flex: 1 1 12rem; text-align: center; justify-content: center; }
+    @media (max-width: 520px) { .page .tool-form { grid-template-columns: minmax(0, 1fr); } }
+
+    .page .wx-alerts { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+    .page .wx-alerts li { background: #fff4d6; border: 1px solid #f0d27a; border-radius: 10px; padding: 0.5rem 0.7rem; font-weight: 650; }
+    .page .wx-days { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin-top: 0.8rem; }
+    .page .wx-day { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 0.7rem 0.8rem; min-width: 0; }
+    .page .wx-day h3 { margin: 0 0 0.2rem; font-size: 1.1rem; }
+    .page .wx-sum { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.92rem; }
+    .page .wx-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+    .page .wx-list li { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); gap: 0.5rem; align-items: start; font-size: 0.93rem; }
+    .page .wx-tag { display: inline-block; text-align: center; border-radius: 999px; padding: 0.1rem 0.5rem; font-weight: 700; font-size: 0.8rem; }
+    .page .wx-go { background: #e3f3e8; color: #1d6b3a; }
+    .page .wx-caution { background: #fff1d6; color: #7a4b00; }
+    .page .wx-hold { background: #fbe3df; color: #99331F; }
+    .page .wx-busy { background: #e6eefb; color: #1d4f91; }
+    .page .wx-none { background: #eee; color: #555; }
+    .page .wx-why { display: block; color: var(--muted); font-size: 0.85rem; }
+  </style>
+  <script src="/hh-track.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="Skip to content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/#crews-map" aria-label="HandHop by KLC">
+        <img class="brand-mark" src="/images/logo.png" width="40" height="40" alt="">
+        <span class="brand-text">HandHop <small>by KLC</small></span>
+      </a>
+      <div class="header-tools">
+        <div class="lang-toggle" data-hh-lang-toggle role="group" aria-label="Language">
+          <button type="button" data-hh-lang="en" aria-pressed="true">EN</button>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <button type="button" data-hh-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <div class="header-actions">
+          <a class="btn btn-quiet" href="/app/" data-i18n="Crew sign in">Crew sign in</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <div class="page-body">
+      <p class="hh-back-row"><a class="hh-back" href="/" data-hh-back aria-label="Back"><svg class="hh-back-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-hh-back-en>Back</span><span data-hh-back-es lang="es" hidden>Volver</span></a></p>
+      <h1><span data-i18n-show="en">Can we work today? Free weather board for outdoor crews</span><span data-i18n-show="es" hidden>¿Se puede trabajar hoy? Pronóstico gratis para cuadrillas al aire libre</span></h1>
+      <p class="lead"><span data-i18n-show="en">Pick your town to see the next three days for roofing, painting, concrete, yard work, pressure washing and snow jobs. The forecast comes from the National Weather Service each time you open the page.</span><span data-i18n-show="es" hidden>Elige tu ciudad para ver los próximos tres días para techos, pintura, concreto, jardín, lavado a presión y trabajos de nieve. El pronóstico viene del Servicio Meteorológico Nacional cada vez que abres la página.</span></p>
+      <section class="tool-card" aria-labelledby="w-h">
+        <h2 id="w-h"><span data-i18n-show="en">Next three days</span><span data-i18n-show="es" hidden>Próximos tres días</span></h2>
+        <div class="tool-form">
+          <div><label for="w-town"><span data-i18n-show="en">Town</span><span data-i18n-show="es" hidden>Ciudad</span></label><select id="w-town">
+            <option value="38.2527,-85.7585">Louisville</option>
+            <option value="38.2776,-85.7372">Jeffersonville</option>
+            <option value="38.2856,-85.8241">New Albany</option>
+            <option value="38.2965,-85.7599">Clarksville</option>
+            <option value="38.4509,-85.6699">Charlestown</option>
+            <option value="38.3995,-85.7552">Sellersburg</option>
+          </select></div>
+        </div>
+        <p class="tool-note" id="w-status" role="status"></p>
+        <ul class="wx-alerts" id="w-alerts" hidden></ul>
+        <div class="wx-days" id="w-days" aria-live="polite"></div>
+        <p class="tool-note"><span data-i18n-show="en">A guide only. Check the sky, your product labels and the job site before you start. Forecast data: National Weather Service (weather.gov), free and public.</span><span data-i18n-show="es" hidden>Es solo una guía. Revisa el cielo, las etiquetas de tus productos y el lugar del trabajo antes de empezar. Datos del pronóstico: Servicio Meteorológico Nacional (weather.gov), gratis y público.</span></p>
+      </section>
+      <section class="tool-card" aria-labelledby="t-join">
+        <h2 id="t-join"><span data-i18n-show="en">Want jobs from homeowners nearby?</span><span data-i18n-show="es" hidden>¿Quieres trabajos de dueños de casa cerca de ti?</span></h2>
+        <p><span data-i18n-show="en">HandHop has zero lead fees. One local crew claims each job, and nobody else gets the homeowner's number.</span><span data-i18n-show="es" hidden>En HandHop no pagas por cada contacto. Una sola cuadrilla local toma cada trabajo y nadie más recibe el número del dueño de casa.</span></p>
+        <div class="tool-cta">
+          <a class="btn btn-primary" href="/join/?next=contractor"><span data-i18n-show="en">Join as a crew</span><span data-i18n-show="es" hidden>Únete como cuadrilla</span></a>
+          <a class="btn btn-quiet" href="/app/?mode=login"><span data-i18n-show="en">Crew sign in</span><span data-i18n-show="es" hidden>Iniciar sesión</span></a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p><span data-i18n-show="en">HandHop by KLC. A Louisville and Southern Indiana job board for crews and for people who need a hand around the house.</span><span data-i18n-show="es" hidden>HandHop by KLC. Un tablón de trabajos de Louisville y el sur de Indiana para cuadrillas y para quien necesita una mano en la casa.</span></p>
+    <p class="footer-contact"><span data-i18n="Questions? Email">Questions? Email</span> <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
+    <p class="footer-links"><a href="/app/" data-i18n="Crew sign in">Crew sign in</a><span aria-hidden="true"> · </span><a href="/privacy/" data-i18n="Privacy Policy">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/" data-i18n="Terms">Terms</a></p>
+  </footer>
+
+  <script src="/i18n.js" defer></script>
+  <script>
+    (function () {
+      "use strict";
+      var T = {
+        en: { loading: "Loading the forecast…", fail: "The forecast did not load. Try again in a minute.", retry: "Try again", today: "Today",
+          go: "Go", caution: "Caution", hold: "Hold", busy: "Busy day", none: "No snow work",
+          rain: "Rain chance {p}%", wind: "Wind up to {w} mph", freeze: "At or below freezing", cold40: "Cold (under 40°F)",
+          paint50: "Too cold for paint (under 50°F)", conc50: "Cold for concrete (under 50°F)", snow: "Snow or ice in the forecast", good: "Good conditions",
+          alert: "Weather alert: {e}", sum: "{f} · High near {t}°F · Rain chance {p}% · Wind {w}",
+          jobs: { roof: "Roofing and gutters", paint: "Exterior painting", concrete: "Concrete", yard: "Yard and tree work", wash: "Pressure washing", snowjob: "Snow and salt" } },
+        es: { loading: "Cargando el pronóstico…", fail: "El pronóstico no cargó. Intenta de nuevo en un minuto.", retry: "Intentar de nuevo", today: "Hoy",
+          go: "Adelante", caution: "Con cuidado", hold: "Mejor esperar", busy: "Día de trabajo", none: "Sin trabajo de nieve",
+          rain: "Probabilidad de lluvia {p}%", wind: "Viento de hasta {w} mph", freeze: "Temperatura de congelación", cold40: "Frío (menos de 40°F)",
+          paint50: "Muy frío para pintar (menos de 50°F)", conc50: "Frío para el concreto (menos de 50°F)", snow: "Nieve o hielo en el pronóstico", good: "Buenas condiciones",
+          alert: "Alerta del clima: {e}", sum: "{f} · Máxima cerca de {t}°F · Probabilidad de lluvia {p}% · Viento {w}",
+          jobs: { roof: "Techos y canaletas", paint: "Pintura exterior", concrete: "Concreto", yard: "Jardín y árboles", wash: "Lavado a presión", snowjob: "Nieve y sal" } }
+      };
+      var EVT_ES = { "Winter Weather Advisory": "Aviso de clima invernal", "Winter Storm Warning": "Advertencia de tormenta invernal", "Winter Storm Watch": "Vigilancia de tormenta invernal",
+        "Ice Storm Warning": "Advertencia de tormenta de hielo", "Wind Advisory": "Aviso de viento", "High Wind Warning": "Advertencia de vientos fuertes", "Special Weather Statement": "Declaración especial del clima",
+        "Flood Watch": "Vigilancia de inundación", "Flood Warning": "Advertencia de inundación", "Flood Advisory": "Aviso de inundación", "Flash Flood Warning": "Advertencia de inundación repentina",
+        "Severe Thunderstorm Watch": "Vigilancia de tormenta eléctrica severa", "Severe Thunderstorm Warning": "Advertencia de tormenta eléctrica severa", "Tornado Watch": "Vigilancia de tornado",
+        "Tornado Warning": "Advertencia de tornado", "Heat Advisory": "Aviso de calor", "Excessive Heat Warning": "Advertencia de calor extremo", "Freeze Warning": "Advertencia de helada",
+        "Frost Advisory": "Aviso de escarcha", "Dense Fog Advisory": "Aviso de niebla densa", "Cold Weather Advisory": "Aviso de frío", "Wind Chill Advisory": "Aviso de frío por viento" };
+      var CACHE_MS = 30 * 60 * 1000, data = null;
+      function lang() { return (window.HH_I18N && window.HH_I18N.getLang && window.HH_I18N.getLang()) === "es" ? "es" : "en"; }
+      function tr(k, v) { var s = T[lang()][k]; return String(s).replace(/\{(\w+)\}/g, function (_, x) { return v && v[x] != null ? v[x] : ""; }); }
+      function $(id) { return document.getElementById(id); }
+      function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+      function getJSON(url) {
+        var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 9000) : null;
+        return fetch(url, { headers: { Accept: "application/geo+json" }, signal: ctl ? ctl.signal : undefined })
+          .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+          .finally(function () { if (tm) clearTimeout(tm); });
+      }
+      function load(pt) {
+        var key = "hh-wxboard:" + pt;
+        try { var c = JSON.parse(sessionStorage.getItem(key) || "null"); if (c && Date.now() - c.at < CACHE_MS) return Promise.resolve(c.d); } catch (e) {}
+        return getJSON("https://api.weather.gov/points/" + pt).then(function (p) {
+          var url = p && p.properties && p.properties.forecast;
+          if (!url || !/^https:\/\/api\.weather\.gov\//.test(url)) throw new Error("no forecast url");
+          return Promise.all([getJSON(url), getJSON("https://api.weather.gov/alerts/active?point=" + pt).catch(function () { return { features: [] }; })]);
+        }).then(function (r) {
+          var d = { periods: (r[0].properties && r[0].properties.periods) || [], alerts: (r[1].features || []).map(function (f) { return f.properties && f.properties.event; }).filter(Boolean) };
+          try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), d: d })); } catch (e) {}
+          return d;
+        });
+      }
+      function maxWind(s) { var m = String(s || "").match(/\d+/g); return m ? Math.max.apply(null, m.map(Number)) : 0; }
+      function rate(p) {
+        var t = Number(p.temperature), rain = (p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value) || 0, w = maxWind(p.windSpeed);
+        var snow = /snow|sleet|ice|freezing/i.test((p.shortForecast || "") + " " + (p.detailedForecast || ""));
+        function judge(holds, cautions) {
+          var h = holds.filter(function (x) { return x[0]; }), c = cautions.filter(function (x) { return x[0]; });
+          if (h.length) return ["hold", h.map(function (x) { return x[1]; })];
+          if (c.length) return ["caution", c.map(function (x) { return x[1]; })];
+          return ["go", [tr("good")]];
+        }
+        var R = tr("rain", { p: rain }), W = tr("wind", { w: w }), S = tr("snow"), F = tr("freeze");
+        return { t: t, rain: rain, w: w, snow: snow, jobs: [
+          ["roof", judge([[rain >= 50, R], [w >= 25, W], [t <= 32, F], [snow, S]], [[rain >= 30, R], [w >= 15, W], [t < 40, tr("cold40")]])],
+          ["paint", judge([[rain >= 50, R], [t < 40, tr("paint50")], [snow, S]], [[rain >= 30, R], [t < 50, tr("paint50")], [w >= 20, W]])],
+          ["concrete", judge([[rain >= 50, R], [t < 40, tr("conc50")], [snow, S]], [[rain >= 30, R], [t < 50, tr("conc50")]])],
+          ["yard", judge([[w >= 25, W], [rain >= 70, R], [snow, S]], [[w >= 15, W], [rain >= 40, R]])],
+          ["wash", judge([[t <= 32, F], [snow, S]], [[t < 45, tr("cold40").replace("40", "45")], [rain >= 60, R]])],
+          ["snowjob", snow ? ["busy", [S]] : ["none", []]]
+        ] };
+      }
+      function dayName(p) {
+        var d = new Date(p.startTime), now = new Date();
+        if (isNaN(d)) return p.name || "";
+        if (d.toDateString() === now.toDateString()) return tr("today");
+        var s = d.toLocaleDateString(lang() === "es" ? "es-US" : "en-US", { weekday: "long", month: "short", day: "numeric" });
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+      function render() {
+        var days = $("w-days"), al = $("w-alerts");
+        days.textContent = ""; al.textContent = "";
+        if (!data) return;
+        al.hidden = !data.alerts.length;
+        data.alerts.slice(0, 4).forEach(function (e) { al.appendChild(el("li", null, tr("alert", { e: lang() === "es" && EVT_ES[e] ? EVT_ES[e] : e }))); });
+        data.periods.filter(function (p) { return p.isDaytime; }).slice(0, 3).forEach(function (p) {
+          var r = rate(p), card = el("article", "wx-day");
+          card.appendChild(el("h3", null, dayName(p)));
+          card.appendChild(el("p", "wx-sum", tr("sum", { f: lang() === "en" ? (p.shortForecast || "") : "", t: r.t, p: r.rain, w: p.windSpeed || "0 mph" }).replace(/^ · /, "")));
+          var ul = el("ul", "wx-list");
+          r.jobs.forEach(function (j) {
+            var li = el("li"), tag = el("span", "wx-tag wx-" + j[1][0], tr(j[1][0]));
+            var right = el("span", null, T[lang()].jobs[j[0]]);
+            if (j[1][1].length) right.appendChild(el("span", "wx-why", j[1][1].join(" · ")));
+            li.appendChild(tag); li.appendChild(right); ul.appendChild(li);
+          });
+          card.appendChild(ul); days.appendChild(card);
+        });
+      }
+      function run() {
+        var st = $("w-status"); st.textContent = tr("loading"); data = null; render();
+        load($("w-town").value).then(function (d) { data = d; st.textContent = ""; render(); })
+          .catch(function () {
+            st.textContent = tr("fail") + " ";
+            var b = el("button", "btn btn-quiet", tr("retry")); b.type = "button"; b.addEventListener("click", run); st.appendChild(b);
+          });
+      }
+      function boot() {
+        $("w-town").addEventListener("change", run);
+        document.addEventListener("hh:langchange", function () { render(); var st = $("w-status"); if (st.textContent && !data) run(); });
+        run();
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+    })();
+  </script>
+  <script src="/back-nav.js" defer></script>
+</body>
+</html>

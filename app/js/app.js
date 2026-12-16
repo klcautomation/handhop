@@ -492,6 +492,7 @@
       moreRow("more-my-jobs", t("My Jobs") + (myN ? " (" + myN + ")" : ""), "#/my-jobs"),
       moreRow("more-map", t("Job map"), "#/map"),
       moreRow("more-near", t("Jobs near me"), "#/near"),
+      moreRow("more-leads", t("Live Local Leads (Public Feed)"), "#/leads"),
       moreRow("more-money", t("Money"), "#/money"),
       can("money:all") ? moreRow("more-payments", t("Payments"), "#/payments") : null,
       moreRow("more-expense", t("Add an expense"), "#/expense"),
@@ -623,7 +624,8 @@
       h("p", { id: "avail-text" }, myStatus.available ? t("You're available for jobs") : t("You're off right now")),
       h("button", { type: "button", id: "avail", "aria-pressed": String(!!myStatus.available),
         onclick: async (e) => { busy(e.currentTarget, true, "…"); const mid = window.HHSync.rid("m_"); const r = await client.write("setAvailable", [!myStatus.available], { mid, label: "Availability" }); settle(r, mid); route(); } },
-        myStatus.available ? t("I'm off") : t("I'm available")));
+        myStatus.available ? t("I'm off") : t("I'm available")),
+      h("p", { class: "tiny muted", id: "avail-map-note" }, t("While you're available, homeowners see your crew on the HandHop map for today, by town only.")));
 
     const pendingNew = newJobs.map((o) => h("article", { class: "card job pending", "data-pending": o.id },
       h("div", { class: "when" }, fmtDay(o.args[1].date) + (o.args[1].start ? " · " + fmtTime(o.args[1].start) : "")),
@@ -636,7 +638,7 @@
       h("button", { type: "button", class: "link", id: "see-all-jobs", onclick: () => go(can("lead:decide") ? "#/list" : "#/my-jobs") }, t("See all jobs")));
 
     show(header, window.HHOwner ? window.HHOwner.switcher() : null, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(),
-      nextStepCard({ newN, newHash, nextJob, owed, toScheduleN, followN }), tiles, window.HHOwner && window.HHOwner.peopleCard ? window.HHOwner.peopleCard() : null, window.HHOwner && window.HHOwner.visitorsCard ? window.HHOwner.visitorsCard() : null, trust, more, avail, todayBox, bottomBar());
+      nextStepCard({ newN, newHash, nextJob, owed, toScheduleN, followN }), window.HHOwner && window.HHOwner.bookingPromptCard ? window.HHOwner.bookingPromptCard() : null, tiles, window.HHOwner && window.HHOwner.peopleCard ? window.HHOwner.peopleCard() : null, window.HHOwner && window.HHOwner.visitorsCard ? window.HHOwner.visitorsCard() : null, trust, more, avail, todayBox, bottomBar());
   }
   // ---------- More (#/more), Crews (#/crews), Reviews (#/reviews), typical rates (#/rates) ----------
   async function viewMore() {
@@ -862,7 +864,7 @@
       btn("jobs", can("lead:decide") ? "#/list" : "#/my-jobs", t("Jobs"), JOBS.includes(here)),
       btn("crews", "#/crews", t("Crews"), here === "crews" || here === "payouts"),
       btn("reviews", "#/reviews", t("Reviews"), here === "reviews"),
-      btn("more", "#/more", t("More"), here === "more" || here === "settings" || here === "rates"));
+      btn("more", "#/more", t("More"), here === "more" || here === "settings" || here === "rates" || here === "booking-setup"));
   }
   function back() { return h("button", { class: "link back", id: "back", onclick: () => go("#/") }, t("‹ Back")); }
   function viewOffline() {
@@ -1563,8 +1565,31 @@
   function checkoutUrl(plan, wsId) { return "#/plan"; }
   // Card step. Sign-up and the job board are free with no card. A card is asked for only when a crew books its first
   // homeowner request (that is what unlocks the homeowner's contact details), or when a crew's access period ends.
+  // Trial rule: a crew still inside its free trial saves a card that is charged only when the trial ends. The pay-today
+  // payment link charges $99 right away, and no existing link can match the trial days left, so while the trial is running
+  // the card prompt is hidden until in-app checkout ships. Trial running = status trialing and trial end not passed.
+  function trialRunning(w) {
+    const b = (w && w.billing) || {};
+    if (b.exempt || b.founder) return false;
+    if (b.status !== "trialing") return false;
+    if (!b.trialEndsAt) return true;
+    const end = Date.parse(b.trialEndsAt);
+    return !isFinite(end) || end > Date.now();
+  }
+  function trialNote(w) {
+    const b = (w && w.billing) || {};
+    let d = "";
+    try { if (b.trialEndsAt) d = new Date(b.trialEndsAt).toLocaleDateString(loc(), { month: "long", day: "numeric", year: "numeric" }); } catch (e) { d = ""; }
+    return d ? t("You're on your free trial until {date}. No card needed yet.", { date: d }) : t("You're on your free trial. No card needed yet.");
+  }
   function showCardPrompt(errEl) {
     if (!errEl) return;
+    if (trialRunning(ws)) {
+      errEl.textContent = trialNote(ws);
+      errEl.hidden = false;
+      if (errEl.scrollIntoView) errEl.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     const id = wsId;
     errEl.textContent = "";
     errEl.hidden = false;
@@ -1878,13 +1903,32 @@
     const body = greet + " saw your HandHop request for " + title + " in " + town + ", I can help with this. What time works best?";
     return "sms:" + tel + "?&body=" + encodeURIComponent(body);
   }
-  function requestPhoto(r) {
-    if (!r || !r.photoPath) return null;
-    const img = h("img", { class: "request-photo", alt: t("Job photo"), "data-photo": r.photoPath });
-    client.call("signJobRequestPhoto", r.photoPath).then((url) => {
-      if (url && img.isConnected) img.src = url;
-    }).catch(() => {});
-    return img;
+  // Homeowner photos of the problem. Paths only ever arrive for a request this workspace claimed
+  // (hh_list_job_requests returns photoPath/photoPaths only then); this also refuses to draw them otherwise.
+  function requestPhotoPaths(r) {
+    if (!r || !isMine(r)) return [];
+    const list = Array.isArray(r.photoPaths) && r.photoPaths.length ? r.photoPaths : (r.photoPath ? [r.photoPath] : []);
+    return list.filter((p) => typeof p === "string" && /^incoming\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$/i.test(p)).slice(0, 5);
+  }
+  function requestPhotoCount(r) {
+    if (!r) return 0;
+    const n = Number(r.photoCount);
+    if (Number.isFinite(n) && n > 0) return Math.min(5, Math.floor(n));
+    return r.hasPhoto ? 1 : 0;
+  }
+  function requestPhotos(r) {
+    const paths = requestPhotoPaths(r);
+    if (!paths.length) return null;
+    const imgs = paths.map((path, i) => {
+      const img = h("img", { class: "request-photo", alt: paths.length > 1 ? t("Job photo {n}", { n: i + 1 }) : t("Job photo"), "data-photo": path, loading: "lazy" });
+      client.call("signJobRequestPhoto", path).then((url) => {
+        if (url && img.isConnected) img.src = url;
+      }).catch(() => {});
+      return h("a", { class: "request-photo-link", href: "#", target: "_blank", rel: "noopener noreferrer", onclick: (e) => { if (!img.src) e.preventDefault(); else e.currentTarget.href = img.src; } }, img);
+    });
+    return h("div", { class: "request-photos", "data-request-photos": String(paths.length) },
+      h("p", { class: "meta request-photos-title" }, paths.length > 1 ? t("Homeowner photos ({n})", { n: paths.length }) : t("Homeowner photo")),
+      h("div", { class: "request-photos-grid" }, imgs));
   }
   function isMine(r) {
     return !!(r && r.claimedByWorkspaceId && r.claimedByWorkspaceId === wsId);
@@ -1951,7 +1995,7 @@
       const shownPhone = displayPhone(r.customerPhone);
       if (shownPhone) lines.push(h("p", { class: "meta wrap-any phone-line", "data-contact": "phone" }, telHref(r.customerPhone) ? h("a", { href: telHref(r.customerPhone) }, shownPhone) : shownPhone));
       if (r.streetAddress) lines.push(h("p", { class: "meta wrap-any", "data-contact": "street" }, r.streetAddress));
-      lines.push(requestPhoto(r));
+      lines.push(requestPhotos(r));
       if (telHref(r.customerPhone) || textHomeownerHref(r)) {
         const callLabel = shownPhone ? t("Call") + " " + shownPhone : t("Call");
         lines.push(h("div", { class: "row request-contact-actions" },
@@ -1978,8 +2022,12 @@
       }
       lines.push(h("div", { class: "actions request-actions" }, complete, reschedBtn, release));
     } else {
-      if (r.hasPhoto) {
-        lines.push(h("p", { class: "meta", "data-photo-note": "1" }, t("Photo attached, unlocks when you claim it")));
+      const photoN = requestPhotoCount(r);
+      if (photoN > 0) {
+        // Count only. No paths or images reach a crew until it claims the request.
+        lines.push(h("p", { class: "meta", "data-photo-note": String(photoN) }, photoN > 1
+          ? t("Photos attached ({n}), unlock when you claim it", { n: photoN })
+          : t("Photo attached, unlocks when you claim it")));
       }
       lines.push(h("div", { class: "actions request-actions" }, book, approve, pass));
     }
@@ -2437,6 +2485,7 @@
       }
       if (window.HHOwner) {
         if (r === "settings") return await window.HHOwner.viewSettings();
+        if (r === "booking-setup" && window.HHBookingSetup) return await window.HHBookingSetup.view();
         if (r === "owner") return await window.HHOwner.viewOwner();
       }
       return viewNotFound();

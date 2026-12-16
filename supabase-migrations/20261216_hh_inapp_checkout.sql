@@ -1,5 +1,6 @@
 -- 20261216_hh_inapp_checkout.sql
 -- HandHop in-app checkout (feat/in-app-checkout). Apply order: 5th of the Dec 16 set, after 20261216_hh_request_photos.sql.
+-- Apply AFTER 20261216_hh_paylink_webhook.sql and 20261216_hh_paylink_trial_guard.sql (both on main); it keeps their trial guard.
 -- Additive and safe to re-run. Touches only public.hh_apply_stripe_event, one new review table, one owner-only list function
 -- and one service-role helper that saves a new Stripe customer id.
 -- Does not touch public.jobs, does not change any workspace row, and does not change hh_access_allowed / hh_card_on_file.
@@ -110,6 +111,11 @@ begin
     end;
     -- A subscription event for this same subscription already wrote the real status: keep it.
     if sub is not null and cur_sub = sub and coalesce(cur_st, '') in ('active', 'past_due', 'unpaid', 'canceled', 'paused') then
+      st := null;
+    end if;
+    -- Kept from 20261216_hh_paylink_trial_guard (on main): a trial-type session (no payment taken) never downgrades a
+    -- crew that is already paying or past due, even when the session carries no subscription id or a different one.
+    if st = 'trialing' and coalesce(cur_st, '') in ('active', 'past_due', 'unpaid', 'paused') then
       st := null;
     end if;
     update public.workspaces

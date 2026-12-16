@@ -243,7 +243,10 @@
 
   function entries() {
     var out = [];
+    var today = todayStr();
     state.slots.forEach(function (slot) {
+      /* Honest map: never plot an opening whose day has already passed. */
+      if (slot && /^\d{4}-\d{2}-\d{2}$/.test(String(slot.date || "")) && slot.date < today) return;
       var loc = resolveLocation(slot.area);
       if (!loc) return;
       var trades = tradesOf(slot);
@@ -264,6 +267,8 @@
     var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     var code = slot.slot_code || "";
     var q = [];
+    /* A crew that is "available now" from its app switch has no opening to link to, only the area. */
+    if (slot.kind === "available") { q.push("area=" + encodeURIComponent(area)); return "./post-a-job/?" + q.join("&"); }
     if (UUID.test(id)) q.push("slot=" + encodeURIComponent(id.toLowerCase()));
     else if (code) q.push("slot=" + encodeURIComponent(code));
     q.push("area=" + encodeURIComponent(area));
@@ -283,7 +288,7 @@
     var box = el("div", "crew-pop-crew");
     var head = el("div", "crew-pop-head");
     var wp = windowParts(slot.window);
-    head.appendChild(el("span", "crew-pop-status " + (entry.live ? "is-live" : "is-week"), entry.live ? liveStatus(wp) : t("On a job nearby")));
+    head.appendChild(el("span", "crew-pop-status " + (entry.live ? "is-live" : "is-week"), entry.live ? (slot.kind === "available" ? t("Available now") : liveStatus(wp)) : t("Opening coming up")));
     (entry.trades.length ? entry.trades : [null]).forEach(function (id) {
       head.appendChild(el("span", "crew-pop-trade", id ? t(TRADE_LABEL[id]) : t("Local crew")));
     });
@@ -291,7 +296,7 @@
     var cname = safeName(slot.crew_name);
     if (cname) box.appendChild(el("p", "crew-pop-name", cname));
     /* Green tags already carry the time; only an unusual free-text window stays on the area line. */
-    var win = entry.live ? (wp.kind === "raw" ? wp.raw : "") : safeWindow(slot.window);
+    var win = slot.kind === "available" ? "" : entry.live ? (wp.kind === "raw" ? wp.raw : "") : safeWindow(slot.window);
     var line = entry.area + (win ? " · " + win : "");
     box.appendChild(el("p", "crew-pop-area", line));
     if (!entry.live) {
@@ -304,8 +309,7 @@
       box.appendChild(el("p", "crew-pop-review", t(n === 1 ? "★ {avg} · {n} HandHop Verified review" : "★ {avg} · {n} HandHop Verified reviews", { avg: Number(avg).toFixed(1), n: n })));
     }
     if (!entry.live) {
-      var town = townOf(entry);
-      box.appendChild(el("p", "crew-pop-busy-msg", t("A local crew is working near {Town} right now. Post your job free and they'll grab it when they finish.", { Town: town })));
+      box.appendChild(el("p", "crew-pop-busy-msg", t("This crew posted an opening for {date}. Post your job free and ask for that time.", { date: dateLabel(slot) || "" })));
     }
     box.appendChild(el("p", "crew-pop-zone", t("22-mile service zone · no trip charge")));
     var a = el("a", "btn btn-primary crew-pop-cta", t("Grab this nearby crew"));
@@ -339,6 +343,10 @@
     if (empty) {
       empty.hidden = !!total;
     }
+    /* Nothing to tap or explain when no crew has a current opening. */
+    ["#crew-map-hint", "#crew-map-live"].forEach(function (s) { var n = $(s); if (n) n.hidden = !total; });
+    var legend = document.querySelector("#crew-map .crew-map-legend");
+    if (legend) legend.hidden = !total;
     /* Only offer trade chips that have a crew right now, and only when there is something to filter. */
     var present = {};
     entries().forEach(function (e) { e.trades.forEach(function (id) { present[id] = true; }); });
@@ -425,7 +433,8 @@
     }
   }
 
-  /* Empty state: soft pulsing dots on the towns HandHop serves, so the map never looks dead. Tap one to post a job there. */
+  /* Empty state (honest map, Dec 16 2026): no dots at all. These towns only frame the empty map view; nothing is plotted
+   * unless a real crew has a current opening or has switched itself to available in the crew app. */
   var IDLE_TOWNS = [
     ["Louisville", [38.2527, -85.7585]],
     ["Jeffersonville", [38.2776, -85.7372]],
@@ -434,26 +443,8 @@
     ["Charlestown", [38.4509, -85.6699]],
     ["Sellersburg", [38.3995, -85.7552]]
   ];
-  function renderIdle(show) {
-    if (!state.map) return;
-    if (!state.idleLayer) state.idleLayer = L.layerGroup().addTo(state.map);
-    state.idleLayer.clearLayers();
-    if (!show) return;
-    IDLE_TOWNS.forEach(function (tw) {
-      var icon = L.divIcon({ className: "hh-idle-dot", html: "<span></span>", iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -11] });
-      var m = L.marker(tw[1], { icon: icon, keyboard: true, title: tw[0], alt: tw[0] });
-      var box = el("div", "crew-pop");
-      box.appendChild(el("p", "crew-pop-town", tw[0]));
-      var idleHead = el("div", "crew-pop-head crew-pop-head-center");
-      idleHead.appendChild(el("span", "crew-pop-status is-live", t("Crew available")));
-      box.appendChild(idleHead);
-      box.appendChild(el("p", "crew-pop-idle-msg", t("A local crew is available in {Town}. Post your job free and they'll grab it.", { Town: tw[0] })));
-      var a = el("a", "btn btn-primary crew-pop-cta", t("Post a job free"));
-      a.href = "./post-a-job/?area=" + encodeURIComponent(tw[0]);
-      box.appendChild(a);
-      m.bindPopup(box, popupOpts(245, 190));
-      m.addTo(state.idleLayer);
-    });
+  function renderIdle() {
+    if (state.idleLayer) state.idleLayer.clearLayers();
   }
 
   function render() {
@@ -462,19 +453,18 @@
     var vis = visibleEntries();
     renderChrome(vis, all.length);
     renderLayers(vis);
-    renderIdle(!all.length);
+    renderIdle();
     if (!all.length) fitIdle();
     else if (state.idleFitted && state.map) { state.idleFitted = false; state.map.setView(CENTER, ZOOM, { animate: false }); }
   }
-  /* Empty state: keep the town dots in the upper part of the map, clear of the message card. */
+  /* Empty state: frame the towns HandHop serves (no markers), clear of the message card. */
   function fitIdle() {
     if (!state.map || state.idleFitted) return;
     state.idleFitted = true;
     var pad = 24;
     var pts = IDLE_TOWNS.map(function (tw) { return tw[1]; });
     try { state.map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [24, 24], paddingBottomRight: [24, pad], maxZoom: 10, animate: false }); } catch (e) { /* keep default view */ }
-    /* Phones: the compact touch chip sits low in the map, so nudge the view up a little to keep the Louisville /
-       Jeffersonville dots and labels above it. */
+    /* Phones: the compact touch chip sits low in the map, so nudge the view up a little. */
     try { if (window.matchMedia && window.matchMedia("(max-width: 480px)").matches) state.map.panBy([0, 26], { animate: false }); } catch (e) { /* ignore */ }
   }
 
@@ -607,6 +597,7 @@
       window: row.window_label || "",
       trade: row.trade || "",
       crew_name: row.crew_name || "",
+      kind: row.kind === "available" ? "available" : "slot",
       live: row.is_today === true,
       review_count: Math.max(0, parseInt(row.review_count, 10) || 0),
       review_avg: row.review_avg == null ? null : Number(row.review_avg)
