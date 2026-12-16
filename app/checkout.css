@@ -19,3 +19,7 @@
 .page-body .hh-checkout { margin: 0; }
 .hh-checkout .btn { display: block; width: 100%; max-width: 420px; text-align: center; margin: 10px 0; }
 .hh-checkout h2#checkout-done-title { margin-top: 8px; }
+.hh-billing-card { border: 2px solid #e3d6cf; border-radius: 12px; background: #fff; padding: 6px 16px; margin: 12px 0 16px; }
+.hh-billing-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f0e6e0; }
+.hh-billing-row:last-child { border-bottom: 0; }
+.hh-billing-note { padding: 10px 12px; border-radius: 10px; background: #e9f5ea; color: #1f5f2a; font-weight: 600; }

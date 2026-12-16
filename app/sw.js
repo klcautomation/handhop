@@ -1,7 +1,7 @@
 // HandHop Crew offline shell. Same-origin app files only; backend data is never cached here.
 const VERSION = "20261216c-hard-reset"; // the release build stamps this, so each release gets a fresh cache
 const CACHE = "hh-crew-shell-" + VERSION;
-const SHELL = ["./", "index.html", "styles.css?v=20261216c", "manifest.webmanifest", "config.js", "js/checkout.js?v=20261216a", "js/boot.js?v=20261216c", "js/core.js?v=20261216c", "js/sync-client.js?v=20261216c",
+const SHELL = ["./", "index.html", "styles.css?v=20261216c", "manifest.webmanifest", "config.js", "js/checkout.js?v=20261216d", "js/boot.js?v=20261216c", "js/core.js?v=20261216c", "js/sync-client.js?v=20261216c",
   "js/adapter-supabase.js?v=20261216c", "js/app.js?v=20261216c", "js/phase1.js?v=20261216c", "js/phase2.js?v=20261216c",
   "js/phase3.js?v=20261216c", "js/owner.js?v=20261216c", "js/booking-setup.js?v=20261216c", "js/weather.js?v=20261216c", "js/i18n.js?v=20261216c", "js/map.js?v=20261216c", "js/trip.js?v=20261216c", "/rates-ticker.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/favicon-32.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });

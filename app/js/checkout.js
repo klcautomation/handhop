@@ -45,6 +45,40 @@
     "Sign in to the crew app, then pick your plan here. No card is needed to sign up.": "Inicie sesión en la app de cuadrilla y luego elija su plan aquí. No se necesita tarjeta para registrarse.",
     "Create your login": "Crear su cuenta",
     "Choose your HandHop plan": "Elija su plan de HandHop",
+    "Plan and billing": "Plan y pagos",
+    "Loading your billing...": "Cargando sus pagos...",
+    "Plan status": "Estado del plan",
+    "Trial ends": "La prueba termina",
+    "Next charge": "Próximo cobro",
+    "Plan price": "Precio del plan",
+    "Card on file": "Tarjeta registrada",
+    "{brand} ending in {last4}": "{brand} terminada en {last4}",
+    "No card on file yet.": "Todavía no hay una tarjeta registrada.",
+    "Free trial": "Prueba gratis",
+    "Past due": "Pago pendiente",
+    "Canceled": "Cancelado",
+    "Unpaid": "Sin pagar",
+    "Paused": "En pausa",
+    "No plan yet": "Todavía sin plan",
+    "Update card": "Cambiar tarjeta",
+    "Cancel plan": "Cancelar plan",
+    "Resume plan": "Reanudar plan",
+    "Keep my plan": "Mantener mi plan",
+    "Yes, cancel at the end of the period": "Sí, cancelar al final del periodo",
+    "Your plan will stay on until {date}. After that it will not renew.": "Su plan seguirá activo hasta el {date}. Después de esa fecha no se renovará.",
+    "Your plan will stay on until the end of the current period. After that it will not renew.": "Su plan seguirá activo hasta el final del periodo actual. Después de esa fecha no se renovará.",
+    "Your plan is set to end on {date}.": "Su plan está programado para terminar el {date}.",
+    "Your plan is set to end at the end of the current period.": "Su plan está programado para terminar al final del periodo actual.",
+    "Your plan is canceled and will not renew.": "Su plan está cancelado y no se renovará.",
+    "Your plan will keep renewing.": "Su plan seguirá renovándose.",
+    "Your card was updated.": "Su tarjeta fue actualizada.",
+    "The card was not saved. Try again.": "La tarjeta no se guardó. Inténtelo de nuevo.",
+    "Enter your new card below. It replaces the card on file for future charges.": "Escriba su nueva tarjeta abajo. Reemplaza la tarjeta registrada para los próximos cobros.",
+    "Go back": "Volver",
+    "Choose a plan": "Elegir un plan",
+    "Your crew has no subscription on file.": "Su cuadrilla no tiene una suscripción registrada.",
+    "Only the crew owner or an admin can manage billing. Ask them to open this screen.": "Solo el dueño de la cuadrilla o un administrador puede manejar los pagos. Pídale a uno de ellos que abra esta pantalla.",
+    "Billing is handled inside HandHop. You never leave this page to change your card or cancel.": "Los pagos se manejan dentro de HandHop. No sale de esta página para cambiar su tarjeta o cancelar.",
     "Secure checkout": "Pago seguro",
     "Skip for now and open the crew app": "Omitir por ahora y abrir la app de cuadrilla",
   };
@@ -219,5 +253,141 @@
     });
   }
 
-  root.HHCheckout = { mount, viewApp, L, loadStripe };
+
+  // Crew app billing screen: #/billing and #/billing/card/<setup session id> (coming back from a card update redirect).
+  // Everything stays inside the app: the card form is Stripe Embedded Checkout in setup mode, and cancel/resume go
+  // through hh-checkout (cancel_at_period_end), never the Stripe Customer Portal.
+  async function viewBilling(sub, arg) {
+    const A = root.HHAppAPI; if (!A) return;
+    const ws = A.ws(), cfg = root.HH_CONFIG || {};
+    const holder = A.h("div", { id: "checkout-holder" });
+    A.show(A.back(), holder);
+    const opts = {
+      apiBase: A.server.url || cfg.supabaseUrl, anonKey: A.server.key || cfg.supabaseAnonKey,
+      accessToken: async () => { const x = await A.server._session(A.client.token); return x.a; },
+      workspaceId: A.wsId(), workspaceName: ws && ws.name,
+    };
+    mountBilling(holder, opts, sub === "card" && arg ? arg : null);
+  }
+
+  const STATUS_LABEL = { active: "Active", trialing: "Free trial", past_due: "Past due", canceled: "Canceled", unpaid: "Unpaid", paused: "Paused", incomplete: "No plan yet", incomplete_expired: "Canceled" };
+
+  function mountBilling(container, opts, cardSessionId) {
+    destroyActive();
+    const box = el("div", { class: "hh-checkout hh-billing", id: "hh-billing" });
+    const put = (...kids) => box.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
+    container.replaceChildren(box);
+    async function call(body) {
+      const token = await opts.accessToken();
+      let r;
+      try {
+        r = await fetch(opts.apiBase.replace(/\/$/, "") + "/functions/v1/hh-checkout", { method: "POST",
+          headers: { apikey: opts.anonKey, Authorization: "Bearer " + token, "Content-Type": "application/json" },
+          body: JSON.stringify(Object.assign({ workspaceId: opts.workspaceId }, body)) });
+      } catch (e) { const x = new Error("network"); x.code = "network"; throw x; }
+      let j = null; try { j = await r.json(); } catch (e) {}
+      if (!r.ok || !j || !j.ok) { const x = new Error((j && j.error) || "server"); x.code = (j && j.error) || (r.status === 401 ? "unauthenticated" : "server"); x.status = r.status; throw x; }
+      return j;
+    }
+    function errText(e) {
+      const c = e && e.code;
+      if (c === "unauthenticated") return L("Please sign in again.");
+      if (c === "forbidden") return L("Only the crew owner or an admin can manage billing. Ask them to open this screen.");
+      if (c === "not_configured" || (e && e.status === 404)) return L("Payments are not switched on yet. Try again soon.");
+      if (c === "stripe_load" || c === "network") return L("The card form could not load. Check your signal and try again.");
+      return L("Something went wrong. Try again.");
+    }
+    const title = () => el("h1", { id: "billing-title" }, L("Plan and billing"));
+    const showErr = (e) => put(title(), el("p", { class: "err", id: "billing-error", role: "alert" }, errText(e)),
+      el("button", { class: "block btn btn-quiet", type: "button", id: "billing-retry", onclick: () => mountBilling(container, opts, null) }, L("Try again")));
+    const row = (label, value, id) => value ? el("div", { class: "hh-billing-row", id }, el("span", { class: "muted" }, label), el("strong", {}, value)) : null;
+    let note = null, publishableKey = null;
+
+    function render(b) {
+      destroyActive();
+      const st = b.subscriptionStatus || b.status || "";
+      if (b.exempt) {
+        return put(title(), el("p", { class: "pill founder", id: "billing-exempt" }, L("Your crew has no subscription fee.")),
+          opts.workspaceName ? el("p", { class: "muted" }, opts.workspaceName) : null);
+      }
+      const statusText = L(STATUS_LABEL[st] || "No plan yet");
+      const trialing = st === "trialing";
+      const card = b.card ? (b.card.last4 ? L("{brand} ending in {last4}", { brand: b.card.brand.charAt(0).toUpperCase() + b.card.brand.slice(1), last4: b.card.last4 }) : b.card.brand) : L("No card on file yet.");
+      const kids = [
+        title(),
+        opts.workspaceName ? el("p", { class: "muted", id: "billing-ws" }, opts.workspaceName) : null,
+        note && !(b.canManage && b.cancelAtPeriodEnd && note === cancelNote(b)) ? el("p", { class: "hh-billing-note", id: "billing-note", role: "status" }, note) : null,
+        el("div", { class: "hh-billing-card" },
+          row(L("Plan status"), statusText, "billing-status"),
+          trialing && b.trialEndsAt ? row(L("Trial ends"), fmtDate(b.trialEndsAt), "billing-trial-end") : null,
+          b.canManage && b.nextChargeAt ? row(L("Next charge"), fmtDate(b.nextChargeAt), "billing-next-charge") : null,
+          b.canManage && b.amountCents ? row(L("Plan price"), L("{n} a month", { n: money(b.amountCents) }), "billing-price") : null,
+          b.canManage ? row(L("Card on file"), card, "billing-card") : null),
+      ];
+      if (b.canManage) {
+        if (b.cancelAtPeriodEnd) {
+          kids.push(el("p", { id: "billing-cancel-pending" }, b.endsAt ? L("Your plan is set to end on {date}.", { date: fmtDate(b.endsAt) }) : L("Your plan is set to end at the end of the current period.")));
+          kids.push(el("button", { class: "primary block btn btn-primary", type: "button", id: "billing-resume", onclick: (e) => act("resume", e.currentTarget) }, L("Resume plan")));
+        } else {
+          kids.push(el("button", { class: "block btn", type: "button", id: "billing-update-card", onclick: () => updateCard() }, L("Update card")));
+          kids.push(el("button", { class: "block btn btn-quiet", type: "button", id: "billing-cancel", onclick: () => confirmCancel(b) }, L("Cancel plan")));
+        }
+        kids.push(el("p", { class: "small muted" }, L("Billing is handled inside HandHop. You never leave this page to change your card or cancel.")));
+      } else {
+        kids.push(el("p", { id: "billing-no-sub" }, st === "canceled" ? L("Your plan is canceled and will not renew.") : L("Your crew has no subscription on file.")));
+        kids.push(el("a", { class: "primary block btn btn-primary", id: "billing-choose-plan", href: "#/plan" }, L("Choose a plan")));
+      }
+      put(kids);
+    }
+    async function act(action, btn) {
+      if (btn) btn.disabled = true;
+      try { const j = await call({ action }); note = action === "cancel" ? (j.billing && j.billing.endsAt ? L("Your plan is set to end on {date}.", { date: fmtDate(j.billing.endsAt) }) : L("Your plan is set to end at the end of the current period.")) : L("Your plan will keep renewing."); render(j.billing || {}); }
+      catch (e) { showErr(e); }
+    }
+    const cancelNote = (b) => b.endsAt ? L("Your plan is set to end on {date}.", { date: fmtDate(b.endsAt) }) : L("Your plan is set to end at the end of the current period.");
+    function confirmCancel(b) {
+      const end = b.nextChargeAt || b.endsAt;
+      put(title(), el("p", { id: "billing-cancel-confirm" }, end ? L("Your plan will stay on until {date}. After that it will not renew.", { date: fmtDate(end) }) : L("Your plan will stay on until the end of the current period. After that it will not renew.")),
+        el("button", { class: "block btn", type: "button", id: "billing-cancel-yes", onclick: (e) => act("cancel", e.currentTarget) }, L("Yes, cancel at the end of the period")),
+        el("button", { class: "block btn btn-quiet", type: "button", id: "billing-cancel-keep", onclick: () => { note = null; render(b); } }, L("Keep my plan")));
+    }
+    async function updateCard() {
+      note = null;
+      try {
+        if (!publishableKey) { const x = new Error("not_configured"); x.code = "not_configured"; throw x; }
+        const Stripe = await loadStripe().catch(() => { const x = new Error("stripe_load"); x.code = "stripe_load"; throw x; });
+        const made = await call({ action: "update_card", lang: lang() === "es" ? "es" : "en" });
+        const stripe = Stripe(publishableKey);
+        destroyActive();
+        const form = el("div", { id: "billing-card-form", class: "hh-checkout-form" });
+        put(title(), el("p", { class: "muted" }, L("Enter your new card below. It replaces the card on file for future charges.")), form,
+          el("button", { class: "block btn btn-quiet", type: "button", id: "billing-card-back", onclick: () => load() }, L("Go back")));
+        active = await stripe.initEmbeddedCheckout({ fetchClientSecret: () => Promise.resolve(made.clientSecret), onComplete: () => cardDone(made.sessionId) });
+        active.mount(form);
+      } catch (e) { showErr(e); }
+    }
+    async function cardDone(sessionId) {
+      destroyActive();
+      put(title(), el("div", { class: "spinner", "aria-hidden": "true" }));
+      try {
+        const j = await call({ action: "card_done", sessionId });
+        note = j.cardUpdated ? L("Your card was updated.") : L("The card was not saved. Try again.");
+        render(j.billing || {});
+      } catch (e) { showErr(e); }
+    }
+    async function load() {
+      note = null;
+      put(title(), el("p", { class: "muted", id: "billing-loading", role: "status" }, L("Loading your billing...")));
+      try {
+        const [m, o] = await Promise.all([call({ action: "manage" }), call({ action: "options" }).catch(() => null)]);
+        publishableKey = o && o.publishableKey;
+        if (cardSessionId && /^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(cardSessionId)) { const sid = cardSessionId; cardSessionId = null; return cardDone(sid); }
+        render(m.billing || {});
+      } catch (e) { showErr(e); }
+    }
+    load();
+    return { destroy: destroyActive };
+  }
+
+  root.HHCheckout = { mount, viewApp, viewBilling, L, loadStripe };
 })(typeof window !== "undefined" ? window : this);
