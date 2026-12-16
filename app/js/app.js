@@ -1561,8 +1561,12 @@
     const st = b.status || membership && membership.billingStatus;
     return st === "trialing" || st === "active";
   }
+  // One plan for now: /checkout/contractor/ opens the working HandHop $99 payment link with this workspace id and the signed-in
+  // email filled in. The email rides in the #fragment so it never reaches server logs or the visit counter.
   function checkoutUrl(plan, wsId) {
-    return "https://handhop.klcautomation.net/checkout/" + (plan === "founding" ? "founding" : "contractor") + "/?ws=" + encodeURIComponent(wsId);
+    let em = "";
+    try { em = String((client && client.email && client.email()) || "").trim(); } catch (e) { em = ""; }
+    return "https://handhop.klcautomation.net/checkout/contractor/?ws=" + encodeURIComponent(wsId || "") + (em ? "#email=" + encodeURIComponent(em) : "");
   }
   // Card step. Sign-up and the job board are free with no card. A card is asked for only when a crew books its first
   // homeowner request (that is what unlocks the homeowner's contact details), or when a crew's access period ends.
@@ -1573,8 +1577,7 @@
     errEl.hidden = false;
     errEl.appendChild(document.createTextNode(t("Add a card to book your first job. You can cancel anytime.") + " "));
     const a1 = h("a", { id: "card-prompt-standard", href: checkoutUrl("contractor", id) }, t("Add a card ($99/mo)"));
-    const a2 = h("a", { id: "card-prompt-founding", href: checkoutUrl("founding", id) }, t("Founding crew rate ($49/mo)"));
-    errEl.appendChild(a1); errEl.appendChild(document.createTextNode(" ")); errEl.appendChild(a2);
+    errEl.appendChild(a1);
     if (errEl.scrollIntoView) errEl.scrollIntoView({ block: "center", behavior: "smooth" });
   }
   function viewPaywall(w) {
@@ -1583,7 +1586,6 @@
       h("h1", { id: "paywall-title" }, t("Your access has ended")),
       h("p", {}, "Pick a plan to keep using HandHop. Your jobs and customers are safe and will be here when you come back."),
       h("p", {}, h("a", { class: "primary block", id: "paywall-trial", href: checkoutUrl("contractor", id) }, "Keep going, $99/mo")),
-      h("p", {}, h("a", { class: "block", id: "paywall-founding", href: checkoutUrl("founding", id) }, "Founding crew rate, $49/mo")),
       h("p", { class: "muted" }, "By continuing to checkout you agree to our Terms of Service and Privacy Policy, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance. Cancel anytime."),
       me.memberships && me.memberships.length > 1 ? h("p", {}, h("button", { class: "link", onclick: () => go("#/ws") }, "Switch workspace")) : null,
       h("p", {}, h("button", { class: "link", onclick: () => signOut() }, t("Sign out")))

@@ -1,4 +1,4 @@
-const CACHE = "handhop-shell-v70";
+const CACHE = "handhop-shell-v71";
 const SHELL = [
   "./",
   "./index.html",
