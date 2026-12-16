@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Free quote calculator for Louisville and Southern Indiana crews: fair price ranges by job and size, plus a ready-to-text quote. English and Spanish.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#99331F">
+  <title>Free quote calculator for local crews · HandHop by KLC</title>
+  <link rel="canonical" href="https://handhop.klcautomation.net/quote-calculator/">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .page .fx-draft { background: #fff4d6; border: 2px dashed #99331F; border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0.6rem 0 1rem; font-weight: 650; }
+    .page .tool-card { background: var(--cream); border: 1px solid var(--line); border-radius: 14px; padding: 0.9rem 0.95rem 1rem; margin: 1.1rem 0; min-width: 0; }
+    .page .tool-card h2 { margin: 0 0 0.45rem; font-family: var(--serif); font-size: 1.3rem; line-height: 1.2; }
+    .page .tool-card p { margin: 0 0 0.6rem; line-height: 1.45; }
+    .page .tool-note { color: var(--muted); font-size: 0.9rem; }
+    .page .tool-final { background: #fff4d6; border: 1px solid #f0d27a; border-radius: 10px; padding: 0.5rem 0.7rem; }
+    .page .tool-form { display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .page .tool-form .wide { grid-column: 1 / -1; }
+    .page .tool-form label { display: block; font-size: 0.9rem; font-weight: 650; margin-bottom: 0.2rem; }
+    .page .tool-form input, .page .tool-form select { width: 100%; max-width: none; min-height: 46px; box-sizing: border-box; font: inherit; }
+    .page .tool-out { margin: 0.8rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
+    .page .tool-out li { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem 0.7rem; display: flex; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+    .page .tool-out b { font-family: var(--serif); color: var(--red); font-size: 1.1rem; }
+    .page .tool-out li.total { border-color: var(--red); }
+    .page .tool-cta { margin-top: 1.2rem; display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .page .tool-cta .btn { flex: 1 1 12rem; text-align: center; justify-content: center; }
+    @media (max-width: 520px) { .page .tool-form { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+  <script src="/hh-track.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="Skip to content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/#crews-map" aria-label="HandHop by KLC">
+        <img class="brand-mark" src="/images/logo.png" width="40" height="40" alt="">
+        <span class="brand-text">HandHop <small>by KLC</small></span>
+      </a>
+      <div class="header-tools">
+        <div class="lang-toggle" data-hh-lang-toggle role="group" aria-label="Language">
+          <button type="button" data-hh-lang="en" aria-pressed="true">EN</button>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <button type="button" data-hh-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <div class="header-actions">
+          <a class="btn btn-quiet" href="/app/" data-i18n="Crew sign in">Crew sign in</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <div class="page-body">
+      <p class="hh-back-row"><a class="hh-back" href="/" data-hh-back aria-label="Back"><svg class="hh-back-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-hh-back-en>Back</span><span data-hh-back-es lang="es" hidden>Volver</span></a></p>
+      <p class="fx-draft"><span data-i18n-show="en">DRAFT for internal review. Not published.</span><span data-i18n-show="es" hidden>BORRADOR para revisión interna. No publicado.</span></p>
+      <h1><span data-i18n-show="en">Free quote calculator for local crews</span><span data-i18n-show="es" hidden>Calculadora gratis de cotizaciones para cuadrillas locales</span></h1>
+      <p class="lead"><span data-i18n-show="en">Pick the job and its size to see typical local ranges for Louisville and Southern Indiana. Add your materials, then copy a quote that is ready to text.</span><span data-i18n-show="es" hidden>Elige el trabajo y su tamaño para ver los rangos típicos de la zona en Louisville y el sur de Indiana. Agrega tus materiales y copia una cotización lista para enviar por mensaje.</span></p>
+      <section class="tool-card" aria-labelledby="q-h">
+        <h2 id="q-h"><span data-i18n-show="en">Build a quote</span><span data-i18n-show="es" hidden>Arma una cotización</span></h2>
+        <p class="tool-final" id="q-final"><strong><span data-i18n-show="en">These are typical local ranges, not HandHop prices. Your crew sets the final price.</span><span data-i18n-show="es" hidden>Son rangos típicos de la zona, no precios de HandHop. Tu cuadrilla fija el precio final.</span></strong></p>
+        <div class="tool-form">
+          <div class="wide"><label for="q-job"><span data-i18n-show="en">Job</span><span data-i18n-show="es" hidden>Trabajo</span></label><select id="q-job"></select></div>
+          <div><label for="q-size"><span data-i18n-show="en">Job size</span><span data-i18n-show="es" hidden>Tamaño del trabajo</span></label><select id="q-size"><option value="0">-</option><option value="1" selected>-</option><option value="2">-</option></select></div>
+          <div><label for="q-mat"><span data-i18n-show="en">Materials you buy ($)</span><span data-i18n-show="es" hidden>Materiales que compras ($)</span></label><input id="q-mat" type="number" inputmode="decimal" min="0" step="5" value="0"></div>
+        </div>
+        <ul class="tool-out" aria-live="polite">
+          <li><span><span data-i18n-show="en">Typical local range for this job</span><span data-i18n-show="es" hidden>Rango típico de la zona para este trabajo</span></span><b id="q-typ">-</b></li>
+          <li><span><span data-i18n-show="en">Typical local range for this size</span><span data-i18n-show="es" hidden>Rango típico de la zona para este tamaño</span></span><b id="q-labor">-</b></li>
+          <li><span><span data-i18n-show="en">Materials</span><span data-i18n-show="es" hidden>Materiales</span></span><b id="q-mats">-</b></li>
+          <li class="total"><span><span data-i18n-show="en">Your quote range (typical range plus materials)</span><span data-i18n-show="es" hidden>Tu rango para cotizar (rango típico más materiales)</span></span><b id="q-total">-</b></li>
+        </ul>
+        <label for="q-text" style="display:block;margin:0.9rem 0 0.25rem;font-weight:650;font-size:0.9rem"><span data-i18n-show="en">Ready-to-send text</span><span data-i18n-show="es" hidden>Texto listo para enviar</span></label>
+        <textarea id="q-text" rows="3" readonly style="width:100%;box-sizing:border-box;font:inherit"></textarea>
+        <div class="tool-cta"><button type="button" class="btn btn-primary" id="q-copy"><span data-i18n-show="en">Copy quote text</span><span data-i18n-show="es" hidden>Copiar texto de la cotización</span></button></div>
+        <p class="tool-note" id="q-copied" role="status"></p>
+        <p class="tool-note"><span data-i18n-show="en">Typical local ranges only. Every job is different. The crew sets the final price, not HandHop.</span><span data-i18n-show="es" hidden>Solo son rangos típicos de la zona. Cada trabajo es distinto. La cuadrilla fija el precio final, no HandHop.</span></p>
+      </section>
+      <section class="tool-card" aria-labelledby="t-join">
+        <h2 id="t-join"><span data-i18n-show="en">Want jobs from homeowners nearby?</span><span data-i18n-show="es" hidden>¿Quieres trabajos de dueños de casa cerca de ti?</span></h2>
+        <p><span data-i18n-show="en">HandHop has zero lead fees. One local crew claims each job, and nobody else gets the homeowner's number.</span><span data-i18n-show="es" hidden>En HandHop no pagas por cada contacto. Una sola cuadrilla local toma cada trabajo y nadie más recibe el número del dueño de casa.</span></p>
+        <div class="tool-cta">
+          <a class="btn btn-primary" href="/join/?next=contractor"><span data-i18n-show="en">Join as a crew</span><span data-i18n-show="es" hidden>Únete como cuadrilla</span></a>
+          <a class="btn btn-quiet" href="/app/?mode=login"><span data-i18n-show="en">Crew sign in</span><span data-i18n-show="es" hidden>Iniciar sesión</span></a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p><span data-i18n-show="en">HandHop by KLC. A Louisville and Southern Indiana job board for crews and for people who need a hand around the house.</span><span data-i18n-show="es" hidden>HandHop by KLC. Un tablón de trabajos de Louisville y el sur de Indiana para cuadrillas y para quien necesita una mano en la casa.</span></p>
+    <p class="footer-contact"><span data-i18n="Questions? Email">Questions? Email</span> <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
+    <p class="footer-links"><a href="/app/" data-i18n="Crew sign in">Crew sign in</a><span aria-hidden="true"> · </span><a href="/privacy/" data-i18n="Privacy Policy">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/" data-i18n="Terms">Terms</a></p>
+  </footer>
+
+  <script src="/i18n.js" defer></script>
+  <script>
+    (function () {
+      "use strict";
+      var RATES = [["Gutter Cleaning", "Limpieza de canaletas", 150, 275], ["Pressure Washing", "Lavado a presión", 200, 450], ["Window Cleaning", "Limpieza de ventanas", 175, 350], ["Handyman Visit", "Visita de handyman", 125, 350], ["Roof Repair", "Reparación de techo", 350, 1200], ["HVAC Tune-Up", "Revisión de HVAC", 89, 165], ["Lawn & Yard Cleanup", "Limpieza de jardín", 120, 300], ["Tree Trimming", "Poda de árboles", 300, 900], ["Hauling & Junk Removal", "Acarreo y retiro de basura", 150, 450], ["Local Moving & Delivery", "Mudanzas locales y entregas", 85, 350], ["Mobile Mechanic", "Mecánico móvil", 95, 225], ["Concrete & Flatwork", "Concreto", 450, 1800], ["Fence Building & Repair", "Construcción y reparación de cercas", 350, 1800], ["Interior Painting (Room)", "Pintura interior (cuarto)", 350, 850], ["Plumbing Repair", "Reparación de plomería", 175, 450], ["Electrical Service Call", "Servicio eléctrico", 150, 400]];
+      var SIZES = { en: ["Small", "Typical", "Large"], es: ["Pequeño", "Normal", "Grande"] };
+      function lang() { return (window.HH_I18N && window.HH_I18N.getLang && window.HH_I18N.getLang()) === "es" ? "es" : "en"; }
+      function $(id) { return document.getElementById(id); }
+      function usd(x) { return "$" + Math.round(x).toLocaleString("en-US"); }
+      function r5(x) { return Math.round(x / 5) * 5; }
+      function fill() {
+        var L = lang(), sel = $("q-job"), keep = sel.value || "0";
+        sel.textContent = "";
+        RATES.forEach(function (r, i) { var o = document.createElement("option"); o.value = String(i); o.textContent = L === "es" ? r[1] : r[0]; sel.appendChild(o); });
+        sel.value = keep;
+        Array.prototype.forEach.call($("q-size").options, function (o, i) { o.textContent = SIZES[L][i]; });
+      }
+      function calc() {
+        var L = lang(), r = RATES[+$("q-job").value] || RATES[0], size = +$("q-size").value || 0;
+        var lo = r[2], hi = r[3], span = (hi - lo) / 3;
+        var a = r5(lo + span * size), b = r5(lo + span * (size + 1));
+        var m = parseFloat($("q-mat").value); m = isFinite(m) && m > 0 ? Math.min(m, 100000) : 0;
+        var to = L === "es" ? " a " : " to ";
+        $("q-typ").textContent = usd(lo) + to + usd(hi);
+        $("q-labor").textContent = usd(a) + to + usd(b);
+        $("q-mats").textContent = usd(m);
+        $("q-total").textContent = usd(a + m) + to + usd(b + m);
+        var job = L === "es" ? r[1].toLowerCase() : r[0].toLowerCase();
+        $("q-text").value = L === "es"
+          ? "Hola, esta es tu cotización para " + job + ": de " + usd(a + m) + " a " + usd(b + m) + (m ? ", materiales incluidos" : "") + ". El precio final lo confirmo al ver el trabajo en persona."
+          : "Hi, here is your quote for " + job + ": " + usd(a + m) + " to " + usd(b + m) + (m ? ", materials included" : "") + ". I will confirm the final price once I see the job in person.";
+        $("q-copied").textContent = "";
+      }
+      function copy() {
+        var L = lang(), t = $("q-text"), ok = function () { $("q-copied").textContent = L === "es" ? "Copiado. Pégalo en tu mensaje." : "Copied. Paste it into your text."; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(ok, function () { t.select(); });
+        else { t.select(); try { document.execCommand("copy"); ok(); } catch (e) {} }
+      }
+      function boot() {
+        fill(); calc();
+        ["q-job", "q-size", "q-mat"].forEach(function (id) { $(id).addEventListener("input", calc); $(id).addEventListener("change", calc); });
+        $("q-copy").addEventListener("click", copy);
+        document.addEventListener("hh:langchange", function () { fill(); calc(); });
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+    })();
+  </script>
+  <script src="/back-nav.js" defer></script>
+</body>
+</html>
