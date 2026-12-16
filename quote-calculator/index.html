@@ -18,6 +18,7 @@
     .page .tool-card h2 { margin: 0 0 0.45rem; font-family: var(--serif); font-size: 1.3rem; line-height: 1.2; }
     .page .tool-card p { margin: 0 0 0.6rem; line-height: 1.45; }
     .page .tool-note { color: var(--muted); font-size: 0.9rem; }
+    .page .tool-final { background: #fff4d6; border: 1px solid #f0d27a; border-radius: 10px; padding: 0.5rem 0.7rem; }
     .page .tool-form { display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .page .tool-form .wide { grid-column: 1 / -1; }
     .page .tool-form label { display: block; font-size: 0.9rem; font-weight: 650; margin-bottom: 0.2rem; }
@@ -58,25 +59,26 @@
       <p class="hh-back-row"><a class="hh-back" href="/" data-hh-back aria-label="Back"><svg class="hh-back-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-hh-back-en>Back</span><span data-hh-back-es lang="es" hidden>Volver</span></a></p>
       <p class="fx-draft"><span data-i18n-show="en">DRAFT for internal review. Not published.</span><span data-i18n-show="es" hidden>BORRADOR para revisión interna. No publicado.</span></p>
       <h1><span data-i18n-show="en">Free quote calculator for local crews</span><span data-i18n-show="es" hidden>Calculadora gratis de cotizaciones para cuadrillas locales</span></h1>
-      <p class="lead"><span data-i18n-show="en">Pick the job and its size to see a fair price range based on typical Louisville and Southern Indiana rates. Add your materials, then copy a quote that is ready to text.</span><span data-i18n-show="es" hidden>Elige el trabajo y su tamaño para ver un rango de precio justo según las tarifas típicas de Louisville y el sur de Indiana. Agrega tus materiales y copia una cotización lista para enviar por mensaje.</span></p>
+      <p class="lead"><span data-i18n-show="en">Pick the job and its size to see typical local ranges for Louisville and Southern Indiana. Add your materials, then copy a quote that is ready to text.</span><span data-i18n-show="es" hidden>Elige el trabajo y su tamaño para ver los rangos típicos de la zona en Louisville y el sur de Indiana. Agrega tus materiales y copia una cotización lista para enviar por mensaje.</span></p>
       <section class="tool-card" aria-labelledby="q-h">
         <h2 id="q-h"><span data-i18n-show="en">Build a quote</span><span data-i18n-show="es" hidden>Arma una cotización</span></h2>
+        <p class="tool-final" id="q-final"><strong><span data-i18n-show="en">These are typical local ranges, not HandHop prices. Your crew sets the final price.</span><span data-i18n-show="es" hidden>Son rangos típicos de la zona, no precios de HandHop. Tu cuadrilla fija el precio final.</span></strong></p>
         <div class="tool-form">
           <div class="wide"><label for="q-job"><span data-i18n-show="en">Job</span><span data-i18n-show="es" hidden>Trabajo</span></label><select id="q-job"></select></div>
           <div><label for="q-size"><span data-i18n-show="en">Job size</span><span data-i18n-show="es" hidden>Tamaño del trabajo</span></label><select id="q-size"><option value="0">-</option><option value="1" selected>-</option><option value="2">-</option></select></div>
           <div><label for="q-mat"><span data-i18n-show="en">Materials you buy ($)</span><span data-i18n-show="es" hidden>Materiales que compras ($)</span></label><input id="q-mat" type="number" inputmode="decimal" min="0" step="5" value="0"></div>
         </div>
         <ul class="tool-out" aria-live="polite">
-          <li><span><span data-i18n-show="en">Typical local range</span><span data-i18n-show="es" hidden>Rango típico de la zona</span></span><b id="q-typ">-</b></li>
-          <li><span><span data-i18n-show="en">Suggested labor for this size</span><span data-i18n-show="es" hidden>Mano de obra sugerida para este tamaño</span></span><b id="q-labor">-</b></li>
+          <li><span><span data-i18n-show="en">Typical local range for this job</span><span data-i18n-show="es" hidden>Rango típico de la zona para este trabajo</span></span><b id="q-typ">-</b></li>
+          <li><span><span data-i18n-show="en">Typical local range for this size</span><span data-i18n-show="es" hidden>Rango típico de la zona para este tamaño</span></span><b id="q-labor">-</b></li>
           <li><span><span data-i18n-show="en">Materials</span><span data-i18n-show="es" hidden>Materiales</span></span><b id="q-mats">-</b></li>
-          <li class="total"><span><span data-i18n-show="en">Quote range to send</span><span data-i18n-show="es" hidden>Rango para cotizar</span></span><b id="q-total">-</b></li>
+          <li class="total"><span><span data-i18n-show="en">Your quote range (typical range plus materials)</span><span data-i18n-show="es" hidden>Tu rango para cotizar (rango típico más materiales)</span></span><b id="q-total">-</b></li>
         </ul>
         <label for="q-text" style="display:block;margin:0.9rem 0 0.25rem;font-weight:650;font-size:0.9rem"><span data-i18n-show="en">Ready-to-send text</span><span data-i18n-show="es" hidden>Texto listo para enviar</span></label>
         <textarea id="q-text" rows="3" readonly style="width:100%;box-sizing:border-box;font:inherit"></textarea>
         <div class="tool-cta"><button type="button" class="btn btn-primary" id="q-copy"><span data-i18n-show="en">Copy quote text</span><span data-i18n-show="es" hidden>Copiar texto de la cotización</span></button></div>
         <p class="tool-note" id="q-copied" role="status"></p>
-        <p class="tool-note"><span data-i18n-show="en">Typical ranges, not set prices. Every job is different, and your price is always your call.</span><span data-i18n-show="es" hidden>Son rangos típicos, no precios fijos. Cada trabajo es distinto y tu precio siempre lo decides tú.</span></p>
+        <p class="tool-note"><span data-i18n-show="en">Typical local ranges only. Every job is different. The crew sets the final price, not HandHop.</span><span data-i18n-show="es" hidden>Solo son rangos típicos de la zona. Cada trabajo es distinto. La cuadrilla fija el precio final, no HandHop.</span></p>
       </section>
       <section class="tool-card" aria-labelledby="t-join">
         <h2 id="t-join"><span data-i18n-show="en">Want jobs from homeowners nearby?</span><span data-i18n-show="es" hidden>¿Quieres trabajos de dueños de casa cerca de ti?</span></h2>
