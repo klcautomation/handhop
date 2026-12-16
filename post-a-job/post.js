@@ -600,41 +600,87 @@
 
   const PHOTO_MAX_EDGE = 1600;
   const PHOTO_MAX_BYTES = 3000000;
+  const PHOTO_MAX_INPUT_BYTES = 30000000;
+  const PHOTO_MAX_COUNT = 5;
   const photoInput = document.getElementById("photo");
-  const previewWrap = document.getElementById("photo-preview-wrap");
-  const preview = document.getElementById("photo-preview");
-  const photoRemove = document.getElementById("photo-remove");
-  let previewUrl = "";
+  const previewList = document.getElementById("photo-preview-list");
+  const photoCount = document.getElementById("photo-count");
+  // Each entry: { id, file, url }. Only the re-encoded canvas output is ever uploaded, never the original file.
+  let photos = [];
+  let photoSeq = 0;
 
-  function clearPhoto() {
-    if (photoInput) photoInput.value = "";
-    if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ""; }
-    if (preview) preview.removeAttribute("src");
-    if (previewWrap) previewWrap.hidden = true;
+  function fmtCount() {
+    if (!photoCount) return;
+    if (!photos.length) { photoCount.hidden = true; photoCount.textContent = ""; return; }
+    photoCount.hidden = false;
+    photoCount.textContent = t("{n} of 5 photos added", { n: photos.length });
   }
 
-  function showPreview(file) {
-    if (!file || !preview || !previewWrap) return;
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = URL.createObjectURL(file);
-    preview.src = previewUrl;
-    previewWrap.hidden = false;
+  function renderPhotos() {
+    if (!previewList) return;
+    previewList.textContent = "";
+    photos.forEach(function (ph, i) {
+      const li = document.createElement("li");
+      li.className = "photo-thumb";
+      li.setAttribute("data-photo-id", String(ph.id));
+      const img = document.createElement("img");
+      img.src = ph.url;
+      img.alt = t("Photo {n} preview", { n: i + 1 });
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn photo-remove";
+      btn.textContent = t("Remove");
+      btn.setAttribute("aria-label", t("Remove photo {n}", { n: i + 1 }));
+      btn.addEventListener("click", function () {
+        const idx = photos.findIndex(function (x) { return x.id === ph.id; });
+        if (idx >= 0) {
+          URL.revokeObjectURL(photos[idx].url);
+          photos.splice(idx, 1);
+        }
+        clearError();
+        renderPhotos();
+        if (photoInput) photoInput.focus();
+      });
+      li.appendChild(img);
+      li.appendChild(btn);
+      previewList.appendChild(li);
+    });
+    previewList.hidden = photos.length === 0;
+    fmtCount();
+  }
+
+  function clearPhotos() {
+    photos.forEach(function (ph) { URL.revokeObjectURL(ph.url); });
+    photos = [];
+    if (photoInput) photoInput.value = "";
+    renderPhotos();
+  }
+
+  function isAllowedImage(file) {
+    const type = String((file && file.type) || "").toLowerCase();
+    if (/^image\/(jpeg|jpg|png|webp)$/.test(type)) return true;
+    // Some phones leave the type blank; fall back to the file name.
+    if (!type) return /\.(jpe?g|png|webp)$/i.test(String(file && file.name || ""));
+    return false;
   }
 
   if (photoInput) {
     photoInput.addEventListener("change", function () {
-      const file = photoInput.files && photoInput.files[0];
-      if (!file) { clearPhoto(); return; }
-      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
-        clearPhoto();
-        showError(t("Please choose a JPEG, PNG, or WebP photo."));
-        return;
-      }
-      clearError();
-      showPreview(file);
+      const picked = Array.prototype.slice.call(photoInput.files || []);
+      photoInput.value = "";
+      if (!picked.length) return;
+      let problem = "";
+      picked.forEach(function (file) {
+        if (photos.length >= PHOTO_MAX_COUNT) { problem = t("You can add up to 5 photos."); return; }
+        if (!isAllowedImage(file)) { problem = t("Please choose a JPEG, PNG, or WebP photo."); return; }
+        if (file.size > PHOTO_MAX_INPUT_BYTES) { problem = t("That photo is too large. Try a smaller one."); return; }
+        photoSeq += 1;
+        photos.push({ id: photoSeq, file: file, url: URL.createObjectURL(file) });
+      });
+      renderPhotos();
+      if (problem) showError(problem); else clearError();
     });
   }
-  if (photoRemove) photoRemove.addEventListener("click", function () { clearPhoto(); clearError(); });
 
   function newPhotoId() {
     if (window.crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -646,53 +692,67 @@
     return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
   }
 
-  // Re-encode through <canvas> so EXIF/GPS never leaves the browser.
-  // Never upload the raw original File object.
-  function compressPhoto(file) {
-    return new Promise(function (resolve, reject) {
-      if (!file) return resolve(null);
-      const type = file.type || "";
-      if (!/^image\/(jpeg|png|webp)$/.test(type)) {
-        return reject(new Error(t("Please choose a JPEG, PNG, or WebP photo.")));
+  // Decode with the EXIF orientation applied, so phone photos are not saved sideways once EXIF is dropped.
+  function decodeImage(file) {
+    if (window.createImageBitmap) {
+      try {
+        return createImageBitmap(file, { imageOrientation: "from-image" }).catch(function () { return decodeViaImg(file); });
+      } catch (e) {
+        return decodeViaImg(file);
       }
+    }
+    return decodeViaImg(file);
+  }
+
+  function decodeViaImg(file) {
+    return new Promise(function (resolve, reject) {
       const url = URL.createObjectURL(file);
       const img = new Image();
-      img.onload = function () {
-        let w = img.naturalWidth || img.width;
-        let h = img.naturalHeight || img.height;
-        const edge = Math.max(w, h) || 1;
-        if (edge > PHOTO_MAX_EDGE) {
-          const scale = PHOTO_MAX_EDGE / edge;
-          w = Math.max(1, Math.round(w * scale));
-          h = Math.max(1, Math.round(h * scale));
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) { URL.revokeObjectURL(url); return reject(new Error(t("That photo could not be read."))); }
-        ctx.drawImage(img, 0, 0, w, h);
-        URL.revokeObjectURL(url);
-        const outType = type === "image/png" ? "image/png" : (type === "image/webp" ? "image/webp" : "image/jpeg");
-        const ext = outType === "image/png" ? "png" : (outType === "image/webp" ? "webp" : "jpg");
-        const qualities = [0.82, 0.7, 0.55];
-        const tryQ = function (i) {
-          const q = outType === "image/png" ? undefined : qualities[Math.min(i, qualities.length - 1)];
-          canvas.toBlob(function (blob) {
-            if (!blob) return reject(new Error(t("That photo could not be read.")));
-            if (blob.size > PHOTO_MAX_BYTES && outType !== "image/png" && i < qualities.length - 1) {
-              return tryQ(i + 1);
-            }
-            if (blob.size > PHOTO_MAX_BYTES) {
-              return reject(new Error(t("That photo is too large. Try a smaller one.")));
-            }
-            resolve({ blob: blob, ext: ext, type: outType });
-          }, outType, q);
-        };
-        tryQ(0);
-      };
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error(t("That photo could not be read."))); };
       img.src = url;
+    });
+  }
+
+  // Shrink to max 1600px and re-encode through <canvas> as JPEG, so EXIF/GPS never leaves the browser.
+  // Never upload the raw original File object.
+  function compressPhoto(file) {
+    if (!file) return Promise.resolve(null);
+    if (!isAllowedImage(file)) return Promise.reject(new Error(t("Please choose a JPEG, PNG, or WebP photo.")));
+    return decodeImage(file).then(function (img) {
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      if (!w || !h) throw new Error(t("That photo could not be read."));
+      const edge = Math.max(w, h) || 1;
+      if (edge > PHOTO_MAX_EDGE) {
+        const scale = PHOTO_MAX_EDGE / edge;
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error(t("That photo could not be read."));
+      // White background so transparent PNG areas do not turn black in JPEG.
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      if (typeof img.close === "function") img.close();
+      const qualities = [0.82, 0.7, 0.55];
+      const tryQ = function (i) {
+        return new Promise(function (resolve, reject) {
+          canvas.toBlob(function (blob) {
+            if (!blob) return reject(new Error(t("That photo could not be read.")));
+            resolve(blob);
+          }, "image/jpeg", qualities[i]);
+        }).then(function (blob) {
+          if (blob.size > PHOTO_MAX_BYTES && i < qualities.length - 1) return tryQ(i + 1);
+          if (blob.size > PHOTO_MAX_BYTES) throw new Error(t("That photo is too large. Try a smaller one."));
+          return { blob: blob, ext: "jpg", type: "image/jpeg" };
+        });
+      };
+      return tryQ(0);
     });
   }
 
@@ -712,6 +772,16 @@
       if (!res || !res.ok) throw new Error(t("We couldn’t attach that photo. Try again, or send the request without a photo."));
       return path;
     });
+  }
+
+  // Upload in order. Resolves to the list of stored paths.
+  function uploadAll(cfg, files) {
+    const paths = [];
+    return files.reduce(function (chain, file) {
+      return chain.then(function () { return compressPhoto(file); })
+        .then(function (packed) { return uploadPhoto(cfg, packed); })
+        .then(function (path) { if (path) paths.push(path); });
+    }, Promise.resolve()).then(function () { return paths; });
   }
 
   form.addEventListener("submit", function (ev) {
@@ -767,13 +837,12 @@
     }
     submit.disabled = true;
     submit.textContent = t("Sending…");
-    const photoFile = photoInput && photoInput.files && photoInput.files[0] ? photoInput.files[0] : null;
+    const photoFiles = photos.slice(0, PHOTO_MAX_COUNT).map(function (ph) { return ph.file; });
     const controller = "AbortController" in window ? new AbortController() : null;
     const timer = window.setTimeout(function () { if (controller) controller.abort(); }, SUBMIT_TIMEOUT_MS);
-    const packedPromise = photoFile ? compressPhoto(photoFile) : Promise.resolve(null);
-    packedPromise
-      .then((packed) => readPublicSupabase().then((cfg) => ({ cfg: cfg, packed: packed })))
-      .then((ctx) => uploadPhoto(ctx.cfg, ctx.packed).then((photoPath) => {
+    readPublicSupabase()
+      .then((cfg) => uploadAll(cfg, photoFiles).then((photoPaths) => ({ cfg: cfg, photoPaths: photoPaths })))
+      .then((ctx) => {
         const body = {
           p_category: jobType,
           p_title: title,
@@ -787,24 +856,30 @@
           p_street_address: street,
           p_source_slot_id: sourceSlotId,
           p_honeypot: "",
-          p_photo_path: photoPath,
+          p_photo_path: ctx.photoPaths[0] || null,
           p_dwell_ms: dwell,
           p_terms_accepted: true,
           p_terms_version: TERMS_VERSION
         };
-        return fetch(ctx.cfg.url + "/rest/v1/rpc/hh_submit_job_request", {
-          method: "POST",
-          headers: rpcHeaders(ctx.cfg.key),
-          body: JSON.stringify(body),
-          signal: controller ? controller.signal : undefined
+        if (ctx.photoPaths.length > 1) body.p_extra_photo_paths = ctx.photoPaths.slice(1);
+        const post = function (b) {
+          return fetch(ctx.cfg.url + "/rest/v1/rpc/hh_submit_job_request", {
+            method: "POST",
+            headers: rpcHeaders(ctx.cfg.key),
+            body: JSON.stringify(b),
+            signal: controller ? controller.signal : undefined
+          });
+        };
+        return post(body).then(function (res) {
+          // If the photos migration is not applied yet, the extra argument is unknown (PGRST202).
+          // Fall back to the old call so the request still goes through with the first photo.
+          if (res && res.status === 404 && body.p_extra_photo_paths) {
+            const fallback = Object.assign({}, body);
+            delete fallback.p_extra_photo_paths;
+            return post(fallback);
+          }
+          return res;
         });
-      }))
-      .then((res) => {
-        if (!res || !res.ok) return res && res.json().catch(function () { return {}; }).then(function (j) {
-          const msg = (j && (j.message || j.error)) || t("We couldn’t send that just now. Please try again in a minute.");
-          throw new Error(msg);
-        });
-        return res.json();
       })
       .then((data) => {
         const row = Array.isArray(data) ? data[0] : data;
@@ -966,6 +1041,7 @@
       const key = btn.getAttribute("data-i18n") || btn.getAttribute("data-title") || btn.textContent;
       btn.textContent = t(key);
     });
+    if (photos.length) renderPhotos();
     if (lastReceiptRow) paintReceipt(lastReceiptRow);
     else if (lastReceiptRow === null) paintReceiptUnknown();
     const copyBtn = document.getElementById("copy-status-link");
