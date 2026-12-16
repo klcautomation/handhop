@@ -41,32 +41,36 @@
       closedTitle: "Online booking is currently closed for this crew", closedBody: "Please contact the crew directly to schedule.",
       esNotice: "",
       errPhotoType: "Photos must be JPG, PNG, or WEBP.", errPhotoSize: "Each photo must be under 8 MB.", errPhotoCount: "Up to 3 photos.",
-      noSlots: "No open times this day.", calTitle: function (s, c) { return s + " with " + c; }
+      noSlots: "No open times this day.", calTitle: function (s, c) { return s + " with " + c; },
+      refLead: "A neighbor shared this link.", refPicked: "We picked the same service for you", refPick: "Pick a service below",
+      refArea: function (z) { return " for the " + z + " area."; }, icsDesc: function (r, q, c) { return "Ref " + r + ". Requested time. " + (q ? "Custom quote provided by " + c + ". " : "") + c + " confirms the arrival window."; }, langLabel: "Language"
     },
     es: {
-      pageTitle: "Reservar una hora", step1: "1. Elija un servicio", step2: "2. Elija día y hora", step3: "3. Su estimado",
-      step4: "4. Sus datos", loading: "Cargando…", slotNote: "Las horas mostradas son horas de inicio disponibles. La cuadrilla confirma su ventana de llegada.",
+      pageTitle: "Reservar una hora", step1: "1. Elige un servicio", step2: "2. Elige día y hora", step3: "3. Tu estimado",
+      step4: "4. Tus datos", loading: "Cargando…", slotNote: "Las horas mostradas son horas de inicio disponibles. La cuadrilla confirma su ventana de llegada.",
       reviewNote: "Los trabajos estimados en $600 o más, y los que se cotizan, los revisa la cuadrilla antes de confirmarlos.",
       firstName: "Nombre", lastName: "Apellido", email: "Correo electrónico", phone: "Teléfono (opcional)", address: "Dirección del servicio",
       notes: "¿Algo que la cuadrilla deba saber? (opcional)", photos: "Fotos del trabajo (opcional, hasta 3)",
-      photosNote: "Los datos de ubicación se eliminan de las fotos en su dispositivo antes de subirlas. Usted sigue siendo dueño de sus fotos.",
-      submit: "Solicitar esta hora", yourRef: "Su número de reserva", addCal: "Agregar a mi calendario", privacy: "Privacidad", terms: "Términos",
+      photosNote: "Los datos de ubicación se eliminan de las fotos en tu dispositivo antes de subirlas. Las fotos siguen siendo tuyas.",
+      submit: "Solicitar esta hora", yourRef: "Tu número de reserva", addCal: "Agregar a mi calendario", privacy: "Privacidad", terms: "Términos",
       estimateLabel: function (c) { return "Estimado. El precio final lo fija " + c + "."; },
       quoteLabel: function (c) { return "Cotización personalizada proporcionada por " + c + "."; },
       quoteOnly: "Cotización personalizada", perHourPerson: "por hora por persona", perHour: "por hora", flat: "precio fijo", minHours: "horas mín.",
-      consent: function (c) { return "Acepto los Términos y la Política de Privacidad. Entiendo que " + c + " presta el servicio y HandHop es solo un software de reservas. La versión en inglés es la que rige."; },
+      consent: function (c) { return "Acepto los Términos y la Política de Privacidad. Entiendo que " + c + " presta el servicio y HandHop es solo un software de reservas."; },
       footer: function (c) { return "Servicios prestados por " + c + ". Software de reservas por HandHop, un producto de KLC Automation LLC."; },
       doneTitleOk: "Solicitud recibida", doneTitlePending: "Solicitud recibida, en revisión",
-      doneBodyOk: function (c) { return c + " le enviará un correo para confirmar su ventana de llegada."; },
-      doneBodyPending: function (c) { return c + " revisará esta solicitud y le enviará un correo para confirmarla o ajustarla."; },
-      errPick: "Primero elija un servicio y una hora.", errFields: "Escriba su nombre, correo y dirección del servicio.",
-      errConsent: "Acepte los Términos para continuar.", errGeneric: "Algo salió mal. Inténtelo de nuevo.",
-      errTaken: "Esa hora se acaba de ocupar. Elija otra.", errRate: "Demasiados intentos. Espere un poco e inténtelo de nuevo.",
-      errUnavailable: "Las reservas en línea no están disponibles para este contratista en este momento.",
-      closedTitle: "La reserva en línea está cerrada por ahora para esta cuadrilla", closedBody: "Comuníquese directamente con la cuadrilla para programar.",
-      esNotice: "La versión en español se ofrece por conveniencia. Si hay alguna diferencia, la versión en inglés de los Términos y la Política de Privacidad es la que rige.",
+      doneBodyOk: function (c) { return c + " te enviará un correo para confirmar tu ventana de llegada."; },
+      doneBodyPending: function (c) { return c + " revisará esta solicitud y te enviará un correo para confirmarla o ajustarla."; },
+      errPick: "Primero elige un servicio y una hora.", errFields: "Escribe tu nombre, correo y dirección del servicio.",
+      errConsent: "Acepta los Términos para continuar.", errGeneric: "Algo salió mal. Intenta de nuevo.",
+      errTaken: "Esa hora se acaba de ocupar. Elige otra.", errRate: "Demasiados intentos. Espera un poco e intenta de nuevo.",
+      errUnavailable: "Las reservas en línea no están disponibles para esta cuadrilla en este momento.",
+      closedTitle: "La reserva en línea está cerrada por ahora para esta cuadrilla", closedBody: "Comunícate directamente con la cuadrilla para programar.",
+      esNotice: "La versión en español es solo para tu comodidad. Si hay alguna diferencia, la versión en inglés de los Términos y la Política de Privacidad es la que aplica.",
       errPhotoType: "Las fotos deben ser JPG, PNG o WEBP.", errPhotoSize: "Cada foto debe pesar menos de 8 MB.", errPhotoCount: "Hasta 3 fotos.",
-      noSlots: "No hay horas disponibles este día.", calTitle: function (s, c) { return s + " con " + c; }
+      noSlots: "No hay horarios disponibles este día.", calTitle: function (s, c) { return s + " con " + c; },
+      refLead: "Un vecino compartió este enlace.", refPicked: "Elegimos el mismo servicio para ti", refPick: "Elige un servicio abajo",
+      refArea: function (z) { return ", en la zona " + z + "."; }, icsDesc: function (r, q, c) { return "Ref. " + r + ". Hora solicitada. " + (q ? "Cotización personalizada proporcionada por " + c + ". " : "") + c + " confirma la ventana de llegada."; }, langLabel: "Idioma"
     }
   };
 
@@ -98,9 +102,15 @@
       var pick = state.catalog.filter(function (s) { return s.service_id === res.serviceId; })[0];
       if (pick && !state.service) { state.service = pick; state.slot = null; renderServices(); renderDays(); renderEstimate(); validate(); }
       var n = $("refNotice");
-      n.textContent = "A neighbor shared this link. " + (pick ? "We picked the same service for you" : "Pick a service below") + (res.zip ? " for the " + res.zip + " area." : ".");
-      n.hidden = false;
+      state.refInfo = { pick: !!pick, zip: res.zip || "" };
+      paintRefNotice();
     }).catch(function () {});
+  }
+
+  function paintRefNotice() {
+    var n = $("refNotice"), i = state.refInfo; if (!i) return;
+    n.textContent = t("refLead") + " " + (i.pick ? t("refPicked") : t("refPick")) + (i.zip ? t("refArea")(i.zip) : ".");
+    n.hidden = false;
   }
 
   function hasFixedPrice(s) {
@@ -125,6 +135,8 @@
     var c = state.contractor || "the contractor";
     $("consentText").textContent = t("consent")(c);
     $("footerLine").textContent = t("footer")(c);
+    paintRefNotice();
+    var lg = document.querySelector(".lang"); if (lg) lg.setAttribute("aria-label", t("langLabel"));
     renderServices(); renderDays(); renderEstimate();
   }
 
@@ -288,7 +300,7 @@
     var esc = function (s) { return String(s).replace(/([,;\\])/g, "\\$1"); };
     var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HandHop//Booking//EN", "BEGIN:VEVENT",
       "UID:" + b.ref + "@handhop", "DTSTAMP:" + icsDate(new Date()), "DTSTART:" + icsDate(b.start), "DTEND:" + icsDate(end),
-      "SUMMARY:" + esc(t("calTitle")(b.service, c)), "DESCRIPTION:" + esc("Ref " + b.ref + ". Requested time. " + (b.quote ? "Custom quote provided by " + c + ". " : "") + c + " confirms the arrival window."),
+      "SUMMARY:" + esc(t("calTitle")(b.service, c)), "DESCRIPTION:" + esc(t("icsDesc")(b.ref, b.quote, c)),
       "END:VEVENT", "END:VCALENDAR"].join("\r\n");
     var a = el("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = b.ref + ".ics";
     document.body.appendChild(a); a.click(); a.remove();
@@ -304,8 +316,16 @@
   function init() {
     state.slug = slugFromUrl();
     var navLang = (navigator.language || "en").slice(0, 2);
-    state.lang = "en"; // English only until the Spanish text has a human review
-    document.querySelectorAll("[data-lang]").forEach(function (b) { b.addEventListener("click", function () { state.lang = b.dataset.lang; if (closedMode) closed(); else applyLang(); }); });
+    // Spanish is on (Dec 16, 2026, Spanish text reviewed). Start in the language picked on the HandHop site (hh_lang),
+    // or ?lang=es / ?lang=en in the link, or the phone language.
+    var saved = null; try { saved = localStorage.getItem("hh_lang"); } catch (x) {}
+    var qLang = new URLSearchParams(location.search).get("lang");
+    state.lang = (qLang === "es" || qLang === "en") ? qLang : (saved === "es" || saved === "en") ? saved : (navLang === "es" ? "es" : "en");
+    document.querySelectorAll("[data-lang]").forEach(function (b) { b.addEventListener("click", function () {
+      state.lang = b.dataset.lang === "es" ? "es" : "en";
+      try { localStorage.setItem("hh_lang", state.lang); } catch (x) {}
+      if (closedMode) closed(); else applyLang();
+    }); });
     $("consent").addEventListener("change", validate);
     $("bookForm").addEventListener("submit", submit);
     $("icsBtn").addEventListener("click", downloadIcs);
