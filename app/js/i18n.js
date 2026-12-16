@@ -1567,6 +1567,9 @@
       "Afternoon openings": "Afternoon openings",
       "Add a job": "Add a job",
       // Online booking prompt + booking setting (Dec 16, 2026)
+      "Turn on Online booking, add your business name and set your services and hours to use Sell the Empty Hour, neighbor referral links and the customer job link.": "Turn on Online booking, add your business name and set your services and hours to use Sell the Empty Hour, neighbor referral links and the customer job link.",
+      "Services and hours set": "Services and hours set",
+      "Set services and hours": "Set services and hours",
       "Unlock 3 crew tools": "Unlock 3 crew tools",
       "Turn on Online booking and add your business name to use Sell the Empty Hour, neighbor referral links and the customer job link.": "Turn on Online booking and add your business name to use Sell the Empty Hour, neighbor referral links and the customer job link.",
       "Business name added": "Business name added",
@@ -1729,6 +1732,9 @@
       "Afternoon openings": "Tardes libres",
       "Add a job": "Agregar un trabajo",
       // Online booking prompt + booking setting (Dec 16, 2026)
+      "Turn on Online booking, add your business name and set your services and hours to use Sell the Empty Hour, neighbor referral links and the customer job link.": "Activa las reservas en línea, agrega el nombre de tu negocio y configura tus servicios y horario para usar Vender una hora libre, los enlaces de referidos de vecinos y el enlace del trabajo para el cliente.",
+      "Services and hours set": "Servicios y horario configurados",
+      "Set services and hours": "Configurar servicios y horario",
       "Unlock 3 crew tools": "Desbloquea 3 herramientas para tu cuadrilla",
       "Turn on Online booking and add your business name to use Sell the Empty Hour, neighbor referral links and the customer job link.": "Activa las reservas en línea y agrega el nombre de tu negocio para usar Vender una hora libre, los enlaces de referidos de vecinos y el enlace del trabajo para el cliente.",
       "Business name added": "Nombre del negocio agregado",
