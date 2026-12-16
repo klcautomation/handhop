@@ -35,7 +35,7 @@
     "{n} min": "{n} min", "1 hour": "1 hora", "{n} hours": "{n} horas",
     "Start times shown to customers": "Horas de inicio que ven los clientes",
     "Every 60 minutes": "Cada 60 minutos", "Every 30 minutes": "Cada 30 minutos",
-    "When you save, your crew's services list becomes exactly the services you picked here.": "Cuando guardas, la lista de servicios de tu cuadrilla queda exactamente con los servicios que elegiste aquí."
+    "When you save with services picked, your crew's services list becomes exactly those services. If you save with none picked, the list stays as it is.": "Cuando guardas con servicios elegidos, la lista de servicios de tu cuadrilla queda exactamente con esos servicios. Si guardas sin elegir ninguno, la lista se queda como está."
   };
   const L = (s, v) => String((isEs() && ES[s]) || s).replace(/\{(\w+)\}/g, (_, k) => (v && v[k] != null ? v[k] : ""));
   const svcLabel = (name) => { try { return A().t(name); } catch (e) { return name; } }; // service names already translated in the app
@@ -128,7 +128,7 @@
         d && d.offeredFrom === "standard" ? h("p", { class: "small muted", id: "bsetup-standard" }, L("Your crew has not saved its services yet, so these are the standard HandHop services. Pick the ones you do.")) : null,
         offered.length ? h("ul", { class: "bs-list" }, svcRows.map((r) => r.el)) : h("p", { class: "small muted", id: "bsetup-no-services" }, L("Your crew has no services yet.")),
         h("p", { class: "small muted" }, L("Typical length (optional)") + ". " + L("Customers see a custom quote, never a set price. You set the final price.")),
-        can ? h("p", { class: "small muted", id: "bsetup-crew-list-note" }, L("When you save, your crew's services list becomes exactly the services you picked here.")) : null),
+        can ? h("p", { class: "small muted", id: "bsetup-crew-list-note" }, L("When you save with services picked, your crew's services list becomes exactly those services. If you save with none picked, the list stays as it is.")) : null),
       h("section", { class: "hh2-card", id: "bsetup-hours" }, h("h2", {}, L("Weekly hours")), h("ul", { class: "bs-list" }, dayRows.map((r) => r.el)),
         h("div", { class: "bs-slot-row" }, h("label", { for: "bs-slot" }, L("Start times shown to customers")), slotSel)),
       can ? null : h("p", { class: "small muted", id: "bsetup-owner-only" }, L("Only the owner or an admin can change this.")),

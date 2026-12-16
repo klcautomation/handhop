@@ -20,6 +20,7 @@
 --      its service_id). Custom-named services (not on the standard list) are left exactly as they are.
 --      Crew services list (Bruce, Dec 16): the save also writes workspaces.services = exactly the standard-list services
 --      that are bookable after the save, in order. That is the crew's own list the public map uses for its trade label.
+--      If no services are picked, the crew's own services list is left unchanged (never emptied).
 --      The standard list is never copied into it on its own: only services the owner picked and saved end up there.
 --      Any entries on the crew list that are not on the standard list are kept as they were.
 --      p_hours: [{weekday, start, end}] up to 7, one range per weekday, end after start by at least 30 minutes.
@@ -148,6 +149,8 @@ begin
 
   -- crew's own services list = exactly the standard-list services that are bookable now (picked and saved), plus any
   -- entries that are not on the standard list. Never filled from the standard list unless the owner picked those services.
+  -- No services picked: leave the crew's own services list unchanged (the map's trade label depends on it).
+  if cardinality(names) > 0 then
   update public.workspaces w2
      set services = array(select s.name from public.workspace_services s
                            where s.workspace_id = ws and s.active and s.name = any(public.hh_allowed_services())
@@ -155,6 +158,7 @@ begin
                     || array(select x from unnest(coalesce(w.services, '{}'::text[])) with ordinality u(x, n)
                               where not (x = any(public.hh_allowed_services())) order by n)
    where w2.id = ws;
+  end if;
 
   -- weekly hours: replace this workspace's rules, with the chosen slot spacing
   delete from public.workspace_availability_rules where workspace_id = ws;
