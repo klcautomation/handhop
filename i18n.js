@@ -457,6 +457,8 @@
     "Free fuel-saving tips": "Free fuel-saving tips",
     "Skip $2,400 to $6,000 a year in lead fees (10 leads a month at $20 to $50 each)": "Skip $2,400 to $6,000 a year in lead fees (10 leads a month at $20 to $50 each)",
     "Free fuel tips": "Free fuel tips",
+    "See everything in the crew app": "See everything in the crew app",
+    "Crew app features": "Crew app features",
     /* split home page (Dec 13, 2026) */
     "Cut your fuel bill, free": "Cut your fuel bill, free",
     "Savings": "Savings",
@@ -929,6 +931,8 @@
     "Free fuel-saving tips": "Consejos gratis para ahorrar combustible",
     "Skip $2,400 to $6,000 a year in lead fees (10 leads a month at $20 to $50 each)": "Evita pagar de $2,400 a $6,000 al año en cargos por contacto (10 contactos al mes a $20 a $50 cada uno)",
     "Free fuel tips": "Consejos de combustible gratis",
+    "See everything in the crew app": "Mira todo lo que trae la app de cuadrillas",
+    "Crew app features": "Funciones de la app de cuadrillas",
     /* split home page (Dec 13, 2026) */
     "Cut your fuel bill, free": "Gasta menos en combustible, gratis",
     "Savings": "Ahorros",
