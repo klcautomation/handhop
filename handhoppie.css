@@ -1,0 +1,107 @@
+/* Ask Hoppy styles. Loaded as a file on the crew app (/app/), whose security policy blocks inline styles. */
+html.hh-hoppie-pad { padding-bottom: 5.5rem; }
+html.hh-hoppie-crew-app #hh-handhoppie-btn, html.hh-hoppie-crew-app #hh-handhoppie-drawer { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+#hh-handhoppie-btn,#hh-handhoppie-drawer,#hh-handhoppie-drawer * { box-sizing: border-box; }
+#hh-handhoppie-btn {
+  position: fixed; z-index: 9999;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  margin: 0; padding: 0.45rem 0.9rem 0.45rem 0.45rem;
+  border: 1px solid #f3ece3; border-radius: 999px;
+  background: linear-gradient(180deg, #9b1c1c 0%, #8f1d1d 100%);
+  color: #fdf7e7; font: 600 0.95rem/1.1 var(--sans, 'Source Sans Pro', 'Segoe UI', system-ui, sans-serif);
+  letter-spacing: 0.01em; cursor: pointer;
+  box-shadow: 0 8px 24px rgba(80, 18, 18, 0.35), 0 0 0 1px rgba(253, 247, 231, 0.35) inset;
+  max-width: calc(100vw - 32px);
+}
+#hh-handhoppie-btn:hover { background: linear-gradient(180deg, #a52424 0%, #7a1818 100%); }
+#hh-handhoppie-btn:focus-visible { outline: 3px solid #fdf7e7; outline-offset: 3px; }
+#hh-handhoppie-btn[hidden] { display: none !important; }
+#hh-handhoppie-btn .hh-hop-mark { width: 32px; height: 32px; flex: none; display: block; }
+#hh-handhoppie-btn .hh-hop-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hh-handhoppie-drawer {
+  position: fixed; z-index: 10000;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: min(392px, calc(100vw - 24px));
+  max-height: min(640px, calc(100dvh - 24px - env(safe-area-inset-top, 0px)));
+  display: flex; flex-direction: column;
+  background: #fffdf9; color: #1a1210;
+  border: 1px solid #e4d8cc; border-radius: 18px;
+  box-shadow: 0 18px 48px rgba(26, 18, 16, 0.28), 0 0 0 1px rgba(253, 247, 231, 0.8) inset;
+  overflow: hidden; font: 1rem/1.45 var(--sans, 'Source Sans Pro', 'Segoe UI', system-ui, sans-serif);
+}
+#hh-handhoppie-drawer[hidden] { display: none !important; }
+#hh-handhoppie-drawer .hh-hop-head {
+  display: flex; align-items: center; gap: 0.65rem;
+  padding: 0.7rem 0.75rem 0.7rem 0.9rem;
+  background: linear-gradient(180deg, #9b1c1c 0%, #8f1d1d 100%);
+  color: #fdf7e7; flex: none;
+}
+#hh-handhoppie-drawer .hh-hop-head .hh-hop-mark { width: 36px; height: 36px; flex: none; }
+#hh-handhoppie-drawer .hh-hop-id { min-width: 0; flex: 1; }
+#hh-handhoppie-drawer .hh-hop-name { font-weight: 700; font-size: 1.02rem; letter-spacing: 0.01em; }
+#hh-handhoppie-drawer .hh-hop-sub { font-size: 0.78rem; opacity: 0.9; }
+#hh-handhoppie-close {
+  appearance: none; border: 0; background: rgba(253,247,231,0.14);
+  color: #fdf7e7; width: 36px; height: 36px; border-radius: 999px;
+  font-size: 1.35rem; line-height: 1; cursor: pointer; flex: none;
+}
+#hh-handhoppie-close:hover, #hh-handhoppie-close:focus-visible { background: rgba(253,247,231,0.28); }
+#hh-handhoppie-close:focus-visible { outline: 2px solid #fdf7e7; outline-offset: 2px; }
+#hh-handhoppie-log {
+  flex: 1 1 auto; overflow-y: auto; padding: 0.85rem 0.85rem 0.4rem;
+  display: flex; flex-direction: column; gap: 0.65rem;
+  min-height: 140px;
+}
+#hh-handhoppie-drawer .hh-hop-msg {
+  max-width: 100%; margin: 0; padding: 0.7rem 0.85rem;
+  border-radius: 14px; background: #f3ece3; color: #1a1210;
+}
+#hh-handhoppie-drawer .hh-hop-msg.is-user {
+  align-self: flex-end; background: #8f1d1d; color: #fdf7e7;
+  border-bottom-right-radius: 6px;
+}
+#hh-handhoppie-drawer .hh-hop-msg.is-bot { border-bottom-left-radius: 6px; }
+#hh-handhoppie-actions { padding: 0.15rem 0.85rem 0.55rem; display: flex; flex-wrap: wrap; gap: 0.4rem; flex: none; }
+#hh-handhoppie-drawer .hh-hop-chip,
+#hh-handhoppie-drawer .hh-hop-cta {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center;
+  margin: 0; padding: 0.42rem 0.7rem; border-radius: 999px; cursor: pointer;
+  font: 600 0.86rem/1.2 inherit; text-decoration: none; text-align: center;
+  border: 1px solid #e4d8cc; background: #fffdf9; color: #8f1d1d;
+}
+#hh-handhoppie-drawer .hh-hop-chip:hover, #hh-handhoppie-drawer .hh-hop-cta:hover { background: #fdf7e7; }
+#hh-handhoppie-drawer .hh-hop-chip:focus-visible, #hh-handhoppie-drawer .hh-hop-cta:focus-visible,
+#hh-handhoppie-send:focus-visible, #hh-handhoppie-input:focus-visible { outline: 2px solid #8f1d1d; outline-offset: 2px; }
+#hh-handhoppie-drawer .hh-hop-cta {
+  background: #8f1d1d; color: #fdf7e7; border-color: #8f1d1d; font-weight: 700;
+  width: 100%; padding: 0.7rem 0.85rem; border-radius: 12px;
+}
+#hh-handhoppie-drawer .hh-hop-cta.hh-hop-secondary { background: #fffdf9; color: #8f1d1d; }
+#hh-handhoppie-form {
+  display: flex; gap: 0.4rem; padding: 0.55rem 0.75rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #e4d8cc; background: #fffdf9; flex: none;
+}
+#hh-handhoppie-input {
+  flex: 1; min-width: 0; margin: 0; padding: 0.6rem 0.75rem;
+  border: 1px solid #e4d8cc; border-radius: 12px; background: #fff; color: #1a1210;
+  font: inherit; font-size: 1rem;
+}
+#hh-handhoppie-send {
+  appearance: none; border: 0; border-radius: 12px; padding: 0.6rem 0.85rem;
+  background: #8f1d1d; color: #fdf7e7; font: 700 0.9rem/1 inherit; cursor: pointer; flex: none;
+}
+#hh-handhoppie-send:hover { background: #7a1818; }
+@media (max-width: 420px) {
+  #hh-handhoppie-drawer {
+    right: 12px; left: 12px; width: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hh-handhoppie-btn, #hh-handhoppie-drawer { transition: none; }
+}
+.hh-hop-skip { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
