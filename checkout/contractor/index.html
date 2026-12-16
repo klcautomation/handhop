@@ -25,6 +25,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/app/checkout.css?v=20261216a">
   <script src="/hh-track.js" defer></script>
 </head>
 <body>
@@ -42,14 +43,12 @@
   <main id="main" class="page">
     <div class="page-body">
       <p class="hh-back-row"><a class="hh-back" href="/" data-hh-back aria-label="Back"><svg class="hh-back-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-hh-back-en>Back</span><span data-hh-back-es lang="es" hidden>Volver</span></a></p>
-      <h1>Choose your HandHop plan</h1>
-      <p class="lead" id="lead">No card is required up front to use the crew app. When you are ready, you can lock in a rate here.</p>
-      <p id="price">Founding crew rate: $49/mo, for as long as you stay subscribed. Standard plan: $99/mo. No per-lead fees. Homeowners stay free.</p>
-      <p>By continuing to checkout you agree to our <a href="/terms/">Terms of Service</a> and <a href="/privacy/">Privacy Policy</a>, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance.</p>
-      <p class="actions" id="actions">
-        <a class="btn btn-primary" id="continue" href="/join/?next=founding">Founding crew rate ($49/mo)</a>
-        <a class="btn btn-quiet" id="standard" href="/join/?next=contractor">Standard plan ($99/mo)</a>
-      </p>
+      <div class="hh-checkout-lang" id="checkout-lang" role="group" aria-label="Language"><button type="button" data-hh-lang="en" aria-pressed="true">EN</button><button type="button" data-hh-lang="es" aria-pressed="false">ES</button></div>
+      <h1 id="page-title">Choose your HandHop plan</h1>
+      <div id="checkout-holder" class="hh-checkout" aria-live="polite">
+        <p class="lead">Sign in to the crew app, then pick your plan here. No card is needed to sign up.</p>
+        <p class="actions"><a class="btn btn-primary" href="/app/#/plan">Sign in to pay</a> <a class="btn btn-quiet" href="/join/?next=contractor">Create your login</a></p>
+      </div>
       <p id="app-link"><a href="/app/">Skip for now and open the crew app</a></p>
     </div>
   </main>
@@ -61,34 +60,10 @@
     <p class="footer-links"><a href="/privacy/">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms of Service</a></p>
     <p class="footer-legal">© 2026 KLC Automation LLC. All rights reserved. HandHop™ is a product of KLC Automation LLC.</p>
   </footer>
-  <script>
-    (function () {
-      var STRIPE_FOUNDING = 'https://buy.stripe.com/dRm00dbTlax81IsgKfes009';
-      var STRIPE_STANDARD = 'https://buy.stripe.com/aFa7sF6z18p086Q79Fes008';
-      var ws = new URLSearchParams(location.search).get("ws") || "";
-      var foundingBtn = document.getElementById("continue");
-      var standardBtn = document.getElementById("standard");
-      var lead = document.getElementById("lead");
-      function stripeUrl(base) {
-        return base + (base.indexOf("?") >= 0 ? "&" : "?") + "client_reference_id=" + encodeURIComponent(ws);
-      }
-      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ws)) {
-        foundingBtn.setAttribute("href", stripeUrl(STRIPE_FOUNDING));
-        foundingBtn.setAttribute("rel", "noopener");
-        foundingBtn.textContent = "Founding crew rate ($49/mo)";
-        standardBtn.setAttribute("href", stripeUrl(STRIPE_STANDARD));
-        standardBtn.setAttribute("rel", "noopener");
-        standardBtn.textContent = "Standard plan ($99/mo)";
-        lead.textContent = "No card is required up front to use the crew app. To lock in a rate, pick the founding $49/mo plan or the $99/mo standard plan. Checkout is a secure card form.";
-      } else {
-        foundingBtn.setAttribute("href", "/join/?next=founding");
-        foundingBtn.textContent = "Create your login first ($49/mo founding rate)";
-        standardBtn.setAttribute("href", "/join/?next=contractor");
-        standardBtn.textContent = "Create your login first ($99/mo standard)";
-        lead.textContent = "Create your HandHop login first, with no card required up front. You can lock in the $49/mo founding rate or the $99/mo standard plan whenever you are ready.";
-      }
-    })();
-  </script>
+  <script src="/app/config.js"></script>
+  <script src="/app/js/adapter-supabase.js?v=20261213c"></script>
+  <script src="/app/js/checkout.js?v=20261216a"></script>
+  <script src="/checkout/checkout-page.js?v=20261216a"></script>
   <script src="/back-nav.js" defer></script>
 </body>
 </html>

@@ -10,12 +10,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="HandHop Crew">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://qxyhgtzyvwzjdpreszvk.supabase.co https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com; style-src 'self'; script-src 'self'; frame-src https://maps.google.com https://www.google.com; connect-src 'self' https://qxyhgtzyvwzjdpreszvk.supabase.co https://api.weather.gov https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://qxyhgtzyvwzjdpreszvk.supabase.co https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://*.stripe.com; style-src 'self'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; frame-src https://maps.google.com https://www.google.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com; connect-src 'self' https://qxyhgtzyvwzjdpreszvk.supabase.co https://api.weather.gov https://nominatim.openstreetmap.org https://api.stripe.com https://checkout.stripe.com https://merchant-ui-api.stripe.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>HandHop Crew</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="stylesheet" href="styles.css?v=20261213c">
+<link rel="stylesheet" href="checkout.css?v=20261216a">
 <script src="/rates-ticker.js"></script>
   <script src="/hh-track.js?v=20261213c" defer></script>
 </head>
@@ -82,6 +83,7 @@
 <script src="js/map.js?v=20261213c"></script>
 <script src="js/trip.js?v=20261213c"></script>
 <script src="js/phase1.js?v=20261213c"></script>
+<script src="js/checkout.js?v=20261216a"></script>
 <script src="js/phase2.js?v=20261213c"></script>
 <script src="js/phase3.js?v=20261213c"></script>
 <script src="js/owner.js?v=20261213c"></script>

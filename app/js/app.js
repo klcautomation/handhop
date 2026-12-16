@@ -1559,9 +1559,8 @@
     const st = b.status || membership && membership.billingStatus;
     return st === "trialing" || st === "active";
   }
-  function checkoutUrl(plan, wsId) {
-    return "https://handhop.klcautomation.net/checkout/" + (plan === "founding" ? "founding" : "contractor") + "/?ws=" + encodeURIComponent(wsId);
-  }
+  // In-app checkout (js/checkout.js): the plan screen inside the crew app, card form mounted on our own page.
+  function checkoutUrl(plan, wsId) { return "#/plan"; }
   // Card step. Sign-up and the job board are free with no card. A card is asked for only when a crew books its first
   // homeowner request (that is what unlocks the homeowner's contact details), or when a crew's access period ends.
   function showCardPrompt(errEl) {
@@ -2403,6 +2402,7 @@
       const [r, a, b] = parts;
       if (r === "login") { try { history.replaceState(null, "", location.pathname + location.search + "#/"); } catch (e) {} return await viewDashboard(); }
       if (r === "ws") return viewWorkspaces();
+      if (r === "plan" && window.HHCheckout) return await window.HHCheckout.viewApp(a, b); // reachable from the paywall
       if (!workspaceAccessAllowed(ws, pick)) return viewPaywall(ws);
       startIncomingAlerts();
       if (!r) return await viewDashboard();
