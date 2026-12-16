@@ -1570,8 +1570,31 @@
   }
   // Card step. Sign-up and the job board are free with no card. A card is asked for only when a crew books its first
   // homeowner request (that is what unlocks the homeowner's contact details), or when a crew's access period ends.
+  // Trial rule: a crew still inside its free trial saves a card that is charged only when the trial ends. The pay-today
+  // payment link charges $99 right away, and no existing link can match the trial days left, so while the trial is running
+  // the card prompt is hidden until in-app checkout ships. Trial running = status trialing and trial end not passed.
+  function trialRunning(w) {
+    const b = (w && w.billing) || {};
+    if (b.exempt || b.founder) return false;
+    if (b.status !== "trialing") return false;
+    if (!b.trialEndsAt) return true;
+    const end = Date.parse(b.trialEndsAt);
+    return !isFinite(end) || end > Date.now();
+  }
+  function trialNote(w) {
+    const b = (w && w.billing) || {};
+    let d = "";
+    try { if (b.trialEndsAt) d = new Date(b.trialEndsAt).toLocaleDateString(loc(), { month: "long", day: "numeric", year: "numeric" }); } catch (e) { d = ""; }
+    return d ? t("You're on your free trial until {date}. No card needed yet.", { date: d }) : t("You're on your free trial. No card needed yet.");
+  }
   function showCardPrompt(errEl) {
     if (!errEl) return;
+    if (trialRunning(ws)) {
+      errEl.textContent = trialNote(ws);
+      errEl.hidden = false;
+      if (errEl.scrollIntoView) errEl.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     const id = wsId;
     errEl.textContent = "";
     errEl.hidden = false;

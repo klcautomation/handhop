@@ -64,8 +64,12 @@
     (function () {
       // HandHop Contractor Plan, $99/mo, no trial. Proven working payment link (Jacob, Dec 16, 2026). The workspace id goes in
       // client_reference_id so the payment lands on the right crew; the signed-in email is filled in on the card form.
+      // Trial rule: a crew still inside its free trial is not sent to this pay-today link (it would charge $99 early), and no
+      // existing link can match the trial days left. They see a note instead until in-app checkout ships.
       // Swap to the embedded checkout (feat/in-app-checkout) later; see NOTES.md "Swap plan".
       var PAY_LINK = "https://buy.stripe.com/4gM14h5uXeNocn6gKfes00d";
+      var SB_URL = "https://qxyhgtzyvwzjdpreszvk.supabase.co";
+      var SB_KEY = "sb_publishable_T_SN-bIc6ZPVczlbVlIvGg_C53uDkGU"; // public anon/publishable key, same one every HandHop page already ships
       var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       var ws = new URLSearchParams(location.search).get("ws") || "";
       var email = "";
@@ -77,13 +81,62 @@
       var btn = document.getElementById("continue");
       var lead = document.getElementById("lead");
       var appLink = document.getElementById("app-link");
-      if (UUID.test(ws)) {
+      var lang = "en";
+      try {
+        var q = new URLSearchParams(location.search).get("lang") || "";
+        var l = q || localStorage.getItem("hh_lang") || localStorage.getItem("hh-lang") || "";
+        if (/^es/i.test(l)) lang = "es";
+      } catch (e) {}
+      function fmtDate(iso) {
+        try { return new Date(iso).toLocaleDateString(lang === "es" ? "es-US" : "en-US", { month: "long", day: "numeric", year: "numeric" }); } catch (e) { return ""; }
+      }
+      function trialRunning(b) {
+        if (!b || b.exempt || b.founder) return false;
+        if (b.status !== "trialing") return false;
+        if (!b.trialEndsAt) return true;
+        var end = Date.parse(b.trialEndsAt);
+        return !isFinite(end) || end > Date.now();
+      }
+      function showTrialNote(b) {
+        var d = b.trialEndsAt ? fmtDate(b.trialEndsAt) : "";
+        var note;
+        if (lang === "es") note = d ? "Estás en tu prueba gratis hasta el " + d + ". Todavía no necesitas agregar una tarjeta." : "Estás en tu prueba gratis. Todavía no necesitas agregar una tarjeta.";
+        else note = d ? "You're on your free trial until " + d + ". No card needed yet." : "You're on your free trial. No card needed yet.";
+        lead.textContent = note;
+        lead.id = "trial-note";
+        lead.setAttribute("lang", lang);
+        document.getElementById("actions").hidden = true;
+        btn.removeAttribute("href");
+        appLink.innerHTML = lang === "es" ? '<a href="/app/">Volver a la app de la cuadrilla</a>' : '<a href="/app/">Back to the crew app</a>';
+      }
+      function showPay() {
         var url = PAY_LINK + "?client_reference_id=" + encodeURIComponent(ws.toLowerCase()) + (email ? "&prefilled_email=" + encodeURIComponent(email) : "");
         btn.setAttribute("href", url);
         btn.setAttribute("rel", "noopener");
         btn.textContent = "Add a card ($99/mo)";
+        btn.hidden = false;
         lead.textContent = "Add a card to keep your crew on HandHop. Checkout is a secure card form, and the payment is tied to your crew account.";
         appLink.innerHTML = '<a href="/app/">Not now, back to the crew app</a>';
+      }
+      function billingLookup() {
+        var tok = null;
+        try { tok = JSON.parse(localStorage.getItem("hh-session") || "null"); } catch (e) { tok = null; }
+        if (!tok || !tok.a) return Promise.resolve(null);
+        return fetch(SB_URL + "/rest/v1/rpc/hh_workspace", {
+          method: "POST",
+          headers: { apikey: SB_KEY, Authorization: "Bearer " + tok.a, "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ ws: ws.toLowerCase() })
+        }).then(function (r) { return r.ok ? r.json() : null; }).then(function (w) { return w && w.billing ? w.billing : null; }).catch(function () { return null; });
+      }
+      if (UUID.test(ws)) {
+        btn.hidden = true; // wait for the trial check before offering the pay-today link
+        var done = false;
+        var fallback = setTimeout(function () { if (!done) { done = true; showPay(); } }, 6000);
+        billingLookup().then(function (b) {
+          if (done) return;
+          done = true; clearTimeout(fallback);
+          if (trialRunning(b)) showTrialNote(b); else showPay();
+        });
       } else {
         btn.setAttribute("href", "/join/?next=contractor");
         btn.textContent = "Create your login first";
