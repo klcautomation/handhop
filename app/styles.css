@@ -1530,3 +1530,7 @@ button.hh-people-tile.on { border-color: #1f6b3a; background: rgba(47, 122, 74, 
 .hh-vis-name { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
 .hh-vis-num { font-size: 0.82rem; color: var(--muted); }
 @media (max-width: 340px) { .hh-vis-tile b { font-size: 1.6rem; } .hh-vis-tile .hh-vis-k, .hh-vis-tile .hh-vis-v { font-size: 0.74rem; } }
+
+/* Honest map note under the availability switch (Dec 16, 2026). */
+.hh-avail { flex-wrap: wrap; }
+.hh-avail #avail-map-note { flex-basis: 100%; margin: 0; font-weight: 400; font-size: 0.85rem; color: var(--muted); }

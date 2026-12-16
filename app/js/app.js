@@ -623,7 +623,8 @@
       h("p", { id: "avail-text" }, myStatus.available ? t("You're available for jobs") : t("You're off right now")),
       h("button", { type: "button", id: "avail", "aria-pressed": String(!!myStatus.available),
         onclick: async (e) => { busy(e.currentTarget, true, "…"); const mid = window.HHSync.rid("m_"); const r = await client.write("setAvailable", [!myStatus.available], { mid, label: "Availability" }); settle(r, mid); route(); } },
-        myStatus.available ? t("I'm off") : t("I'm available")));
+        myStatus.available ? t("I'm off") : t("I'm available")),
+      h("p", { class: "tiny muted", id: "avail-map-note" }, t("While you're available, homeowners see your crew on the HandHop map for today, by town only.")));
 
     const pendingNew = newJobs.map((o) => h("article", { class: "card job pending", "data-pending": o.id },
       h("div", { class: "when" }, fmtDay(o.args[1].date) + (o.args[1].start ? " · " + fmtTime(o.args[1].start) : "")),
