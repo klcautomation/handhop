@@ -18,6 +18,12 @@
 --     customer.subscription.deleted at period end sets 'canceled', which ends access unless the workspace is a founder,
 --     internal, or G's (hh_access_allowed is unchanged).
 --  5) checkout.session.completed in mode 'setup' (card updates) is logged and ignored.
+--  6) A subscription-mode session that took no money today is a trial start (card saved, first charge at trial end) and
+--     gives 'trialing', not 'active'. Stripe test mode (Dec 16 fake-card run) sends such a session as payment_status 'paid'
+--     with amount_total 0, so 'paid' alone is not proof of a charge. No money today = payment_status 'no_payment_required',
+--     or amount_total 0, or a trial_end on the session or in its metadata.
+--  7) A no-money session for a crew that is active, past_due, unpaid or paused and already has a saved subscription id or
+--     customer id never replaces those ids with different ones. The event is logged with skipped 'ids_kept'.
 --  3) No workspace found: the event is still logged as no_workspace (same as before) AND copied to public.hh_stripe_review with
 --     the payer email (checkout sessions only) and the workspaces whose owner/admin login has that email. Nothing is applied
 --     automatically from an email match. A person looks at the list and runs a reviewed SQL fix.
@@ -60,6 +66,10 @@ declare
   obj jsonb;
   pay_email text;
   cands uuid[];
+  cur_cust text;
+  amt bigint;
+  no_money boolean;
+  keep_ids boolean;
 begin
   if coalesce(p_event_id, '') = '' or coalesce(p_type, '') = '' then
     perform public.hh_fail('invalid', 'Missing event');
@@ -102,13 +112,29 @@ begin
         values (p_event_id, p_type, jsonb_build_object('ok', false, 'reason', 'no_workspace', 'review', true, 'emailMatches', coalesce(array_length(cands, 1), 0)));
       return jsonb_build_object('ok', false, 'reason', 'no_workspace', 'review', true);
     end if;
-    select subscription_status, stripe_subscription_id into cur_st, cur_sub from public.workspaces where id = ws;
+    select subscription_status, stripe_subscription_id, stripe_customer_id into cur_st, cur_sub, cur_cust from public.workspaces where id = ws;
+    begin amt := nullif(obj->>'amount_total', '')::bigint; exception when others then amt := null; end;
+    no_money := coalesce(obj->>'mode', '') = 'subscription' and (
+         coalesce(obj->>'payment_status', '') = 'no_payment_required'
+      or amt = 0
+      or nullif(obj->>'trial_end', '') is not null
+      or nullif(obj->'metadata'->>'trial_end', '') is not null);
     st := case
       when obj->>'status' = 'expired' then null
+      when no_money then 'trialing'
       when coalesce(obj->>'payment_status', '') = 'paid' then 'active'
-      when coalesce(obj->>'payment_status', '') = 'no_payment_required' then 'trialing'
       else null
     end;
+    -- A no-money session never swaps the saved ids of a crew that is paying or behind on payment.
+    keep_ids := no_money and coalesce(cur_st, '') in ('active', 'past_due', 'unpaid', 'paused')
+      and ((cur_sub is not null and sub is not null and sub <> cur_sub)
+        or (cur_cust is not null and cust is not null and cust <> cur_cust));
+    if keep_ids then
+      insert into public.stripe_events (event_id, event_type, result)
+        values (p_event_id, p_type, jsonb_build_object('ok', true, 'workspaceId', ws, 'skipped', 'ids_kept', 'status', cur_st,
+          'keptSubscription', cur_sub, 'keptCustomer', cur_cust, 'sessionSubscription', sub, 'sessionCustomer', cust));
+      return jsonb_build_object('ok', true, 'workspaceId', ws, 'skipped', 'ids_kept', 'status', cur_st, 'accessAllowed', public.hh_access_allowed(ws));
+    end if;
     -- A subscription event for this same subscription already wrote the real status: keep it.
     if sub is not null and cur_sub = sub and coalesce(cur_st, '') in ('active', 'past_due', 'unpaid', 'canceled', 'paused') then
       st := null;
@@ -118,9 +144,12 @@ begin
     if st = 'trialing' and coalesce(cur_st, '') in ('active', 'past_due', 'unpaid', 'paused') then
       st := null;
     end if;
+    -- Fill an empty saved id, but never overwrite a different saved id on a paying or behind crew from a no-money session.
     update public.workspaces
-       set stripe_customer_id = coalesce(cust, stripe_customer_id),
-           stripe_subscription_id = coalesce(sub, stripe_subscription_id),
+       set stripe_customer_id = case when no_money and coalesce(cur_st, '') in ('active', 'past_due', 'unpaid', 'paused')
+                                     then coalesce(stripe_customer_id, cust) else coalesce(cust, stripe_customer_id) end,
+           stripe_subscription_id = case when no_money and coalesce(cur_st, '') in ('active', 'past_due', 'unpaid', 'paused')
+                                     then coalesce(stripe_subscription_id, sub) else coalesce(sub, stripe_subscription_id) end,
            subscription_status = coalesce(st, subscription_status)
      where id = ws;
     insert into public.stripe_events (event_id, event_type, result)
