@@ -864,7 +864,7 @@
       btn("jobs", can("lead:decide") ? "#/list" : "#/my-jobs", t("Jobs"), JOBS.includes(here)),
       btn("crews", "#/crews", t("Crews"), here === "crews" || here === "payouts"),
       btn("reviews", "#/reviews", t("Reviews"), here === "reviews"),
-      btn("more", "#/more", t("More"), here === "more" || here === "settings" || here === "rates"));
+      btn("more", "#/more", t("More"), here === "more" || here === "settings" || here === "rates" || here === "booking-setup"));
   }
   function back() { return h("button", { class: "link back", id: "back", onclick: () => go("#/") }, t("‹ Back")); }
   function viewOffline() {
@@ -2440,6 +2440,7 @@
       }
       if (window.HHOwner) {
         if (r === "settings") return await window.HHOwner.viewSettings();
+        if (r === "booking-setup" && window.HHBookingSetup) return await window.HHBookingSetup.view();
         if (r === "owner") return await window.HHOwner.viewOwner();
       }
       return viewNotFound();
