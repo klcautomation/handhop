@@ -105,3 +105,13 @@ html.hh-hoppie-crew-app #hh-handhoppie-btn, html.hh-hoppie-crew-app #hh-handhopp
   #hh-handhoppie-btn, #hh-handhoppie-drawer { transition: none; }
 }
 .hh-hop-skip { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+/* Crew app only: sit above the RATES ticker and the bottom nav, using their real heights. */
+html.hh-hoppie-crew-app #hh-handhoppie-btn, html.hh-hoppie-crew-app #hh-handhoppie-drawer { bottom: var(--hh-hop-bottom, calc(80px + env(safe-area-inset-bottom, 0px))); }
+@media (max-width: 768px) {
+  html.hh-hoppie-crew-app #hh-handhoppie-btn { width: 48px; height: 48px; padding: 7px; gap: 0; justify-content: center; }
+  html.hh-hoppie-crew-app #hh-handhoppie-btn .hh-hop-label { display: none; }
+  html.hh-hoppie-crew-app #hh-handhoppie-drawer {
+    bottom: var(--hh-hop-bottom, calc(80px + env(safe-area-inset-bottom, 0px)));
+    max-height: calc(100dvh - var(--hh-hop-bottom, 80px) - 12px - env(safe-area-inset-top, 0px));
+  }
+}
