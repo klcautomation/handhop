@@ -396,6 +396,7 @@
     const account = h("section", { class: "hh2-card", id: "settings-account" }, h("h2", {}, L("Account")),
       h("div", { class: "hh-more-list" },
         me && me.memberships && me.memberships.length > 1 ? h("button", { type: "button", class: "hh-more-row", id: "settings-switch", onclick: () => A().go("#/ws") }, L("Switch workspace")) : null,
+        ownerish() && window.HHCheckout ? h("button", { type: "button", class: "hh-more-row", id: "settings-billing", onclick: () => A().go("#/billing") }, window.HHCheckout.L("Plan and billing")) : null,
         h("button", { type: "button", class: "hh-more-row", id: "settings-rates", onclick: () => A().go("#/rates") }, L("Typical local rates")),
         h("button", { type: "button", class: "hh-more-row", id: "settings-crew-faq", onclick: () => { window.open("https://handhop.klcautomation.net/crew-faq/", "_blank", "noopener"); } }, L("Crew licensing FAQ")),
         h("button", { type: "button", class: "hh-more-row hh-more-quiet", id: "settings-signout", onclick: () => A().signOut() }, L("Sign out"))));

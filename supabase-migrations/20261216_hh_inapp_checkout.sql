@@ -1,6 +1,7 @@
 -- 20261216_hh_inapp_checkout.sql
 -- HandHop in-app checkout (feat/in-app-checkout). Apply order: 5th of the Dec 16 set, after 20261216_hh_request_photos.sql.
--- Additive and safe to re-run. Touches only public.hh_apply_stripe_event, one new review table and one owner-only list function.
+-- Additive and safe to re-run. Touches only public.hh_apply_stripe_event, one new review table, one owner-only list function
+-- and one service-role helper that saves a new Stripe customer id.
 -- Does not touch public.jobs, does not change any workspace row, and does not change hh_access_allowed / hh_card_on_file.
 --
 -- What changes in hh_apply_stripe_event:
@@ -11,6 +12,11 @@
 --     same subscription is never downgraded by the session event.
 --  2) customer.subscription.*: subscription id, then customer id, then metadata.workspace_id (set on every in-app subscription).
 --     An event for an older, different subscription that is ending no longer overwrites the workspace's current one.
+--  4) customer.subscription.updated with cancel_at_period_end = true (crew tapped Cancel plan) keeps the current status, so
+--     access continues until the period ends. The pending cancel itself is read live from Stripe by the manage action.
+--     customer.subscription.deleted at period end sets 'canceled', which ends access unless the workspace is a founder,
+--     internal, or G's (hh_access_allowed is unchanged).
+--  5) checkout.session.completed in mode 'setup' (card updates) is logged and ignored.
 --  3) No workspace found: the event is still logged as no_workspace (same as before) AND copied to public.hh_stripe_review with
 --     the payer email (checkout sessions only) and the workspaces whose owner/admin login has that email. Nothing is applied
 --     automatically from an email match. A person looks at the list and runs a reviewed SQL fix.
@@ -62,6 +68,13 @@ begin
   obj := coalesce(p_payload, '{}'::jsonb);
 
   if p_type = 'checkout.session.completed' then
+    -- Setup-mode sessions (Plan and billing > Update card) move no money and must not change billing. The edge function
+    -- sets the new card as the default itself.
+    if coalesce(obj->>'mode', '') = 'setup' then
+      insert into public.stripe_events (event_id, event_type, result)
+        values (p_event_id, p_type, jsonb_build_object('ok', true, 'ignored', 'setup_session'));
+      return jsonb_build_object('ok', true, 'ignored', 'setup_session');
+    end if;
     begin
       ws := nullif(obj->>'client_reference_id', '')::uuid;
     exception when others then ws := null;

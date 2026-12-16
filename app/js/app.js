@@ -1570,8 +1570,7 @@
     errEl.hidden = false;
     errEl.appendChild(document.createTextNode(t("Add a card to book your first job. You can cancel anytime.") + " "));
     const a1 = h("a", { id: "card-prompt-standard", href: checkoutUrl("contractor", id) }, t("Add a card ($99/mo)"));
-    const a2 = h("a", { id: "card-prompt-founding", href: checkoutUrl("founding", id) }, t("Founding crew rate ($49/mo)"));
-    errEl.appendChild(a1); errEl.appendChild(document.createTextNode(" ")); errEl.appendChild(a2);
+    errEl.appendChild(a1); // founding price removed: prices are Jacob's call and the founding offer is off
     if (errEl.scrollIntoView) errEl.scrollIntoView({ block: "center", behavior: "smooth" });
   }
   function viewPaywall(w) {
@@ -1580,7 +1579,6 @@
       h("h1", { id: "paywall-title" }, t("Your access has ended")),
       h("p", {}, "Pick a plan to keep using HandHop. Your jobs and customers are safe and will be here when you come back."),
       h("p", {}, h("a", { class: "primary block", id: "paywall-trial", href: checkoutUrl("contractor", id) }, "Keep going, $99/mo")),
-      h("p", {}, h("a", { class: "block", id: "paywall-founding", href: checkoutUrl("founding", id) }, "Founding crew rate, $49/mo")),
       h("p", { class: "muted" }, "By continuing to checkout you agree to our Terms of Service and Privacy Policy, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance. Cancel anytime."),
       me.memberships && me.memberships.length > 1 ? h("p", {}, h("button", { class: "link", onclick: () => go("#/ws") }, "Switch workspace")) : null,
       h("p", {}, h("button", { class: "link", onclick: () => signOut() }, t("Sign out")))
@@ -2403,6 +2401,7 @@
       if (r === "login") { try { history.replaceState(null, "", location.pathname + location.search + "#/"); } catch (e) {} return await viewDashboard(); }
       if (r === "ws") return viewWorkspaces();
       if (r === "plan" && window.HHCheckout) return await window.HHCheckout.viewApp(a, b); // reachable from the paywall
+      if (r === "billing" && window.HHCheckout && window.HHCheckout.viewBilling) return await window.HHCheckout.viewBilling(a, b);
       if (!workspaceAccessAllowed(ws, pick)) return viewPaywall(ws);
       startIncomingAlerts();
       if (!r) return await viewDashboard();

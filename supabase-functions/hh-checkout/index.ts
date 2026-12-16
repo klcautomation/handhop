@@ -6,6 +6,12 @@
 //   { action: "options", workspaceId }                      -> plans, publishable key, current billing state
 //   { action: "create",  workspaceId, plan, lang, returnTo } -> { clientSecret, sessionId } for initEmbeddedCheckout
 //   { action: "status",  workspaceId, sessionId }            -> session state; syncs a finished session into the workspace
+//   { action: "manage",  workspaceId }                       -> plan status, next charge / end date, card brand + last4
+//   { action: "update_card", workspaceId, lang }             -> { clientSecret, sessionId } for an embedded setup-mode session
+//   { action: "card_done", workspaceId, sessionId }          -> finished setup session: new card becomes the default
+//   { action: "cancel",  workspaceId }                       -> cancel_at_period_end = true, returns the end date
+//   { action: "resume",  workspaceId }                       -> cancel_at_period_end = false
+// Billing stays inside HandHop: no Stripe-hosted Customer Portal.
 //
 // Security: the caller's token is checked with the Supabase auth server (not just decoded), then the caller must be
 // an owner or admin of workspaceId (memberships table, read with the service role). Every session carries
@@ -13,7 +19,7 @@
 // webhook can always find the workspace. Price ids come from env only; the browser never sends an amount or price.
 //
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY (or a restricted key with Checkout Sessions write,
-// Customers write, Subscriptions read), STRIPE_PUBLISHABLE_KEY, HH_PRICE_STANDARD, optional HH_PRICE_FOUNDING,
+// Customers write, Subscriptions read and write, PaymentMethods read, SetupIntents read), STRIPE_PUBLISHABLE_KEY, HH_PRICE_STANDARD, optional HH_PRICE_FOUNDING,
 // optional HH_SITE_ORIGIN (default https://handhop.klcautomation.net), optional HH_EXTRA_ORIGINS (comma list, tests only).
 
 export type Env = { get(name: string): string | undefined };
@@ -143,6 +149,89 @@ export function makeHandler(deps: Deps) {
     return supa("/rest/v1/rpc/hh_apply_stripe_event", { method: "POST", body: JSON.stringify({ p_event_id: eventId, p_type: type, p_payload: payload }) });
   }
 
+
+  // ---------- billing management (inside the app) ----------
+  const idOf = (x: unknown): string | null => typeof x === "string" ? x : (x && typeof x === "object" && typeof (x as { id?: string }).id === "string" ? (x as { id: string }).id : null);
+  const LIVE = ["active", "trialing", "past_due", "unpaid"];
+
+  async function loadSub(w: Record<string, any>) {
+    if (!w.stripe_subscription_id || !/^sub_[A-Za-z0-9]{6,64}$/.test(w.stripe_subscription_id)) return null;
+    return await stripe("GET", "/subscriptions/" + w.stripe_subscription_id + "?expand[]=default_payment_method&expand[]=customer");
+  }
+  function periodEnd(sub: Record<string, any>): number | null {
+    if (typeof sub.current_period_end === "number") return sub.current_period_end;
+    const it = sub.items && sub.items.data && sub.items.data[0];
+    return it && typeof it.current_period_end === "number" ? it.current_period_end : null;
+  }
+  const iso = (sec: unknown) => typeof sec === "number" && sec > 0 ? new Date(sec * 1000).toISOString() : null;
+
+  async function cardOf(sub: Record<string, any> | null, w: Record<string, any>) {
+    let pm: Record<string, any> | null = sub && sub.default_payment_method && typeof sub.default_payment_method === "object" ? sub.default_payment_method : null;
+    let pmId = pm ? pm.id : (sub ? idOf(sub.default_payment_method) : null);
+    const cust = sub && sub.customer && typeof sub.customer === "object" ? sub.customer : null;
+    if (!pmId && cust) pmId = idOf(cust.invoice_settings && cust.invoice_settings.default_payment_method);
+    if (!pmId && w.stripe_customer_id && /^cus_[A-Za-z0-9]{6,64}$/.test(w.stripe_customer_id)) {
+      const c = await stripe("GET", "/customers/" + w.stripe_customer_id);
+      pmId = idOf(c.invoice_settings && c.invoice_settings.default_payment_method);
+    }
+    if (!pm && pmId && /^pm_[A-Za-z0-9]{6,64}$/.test(pmId)) pm = await stripe("GET", "/payment_methods/" + pmId);
+    if (!pm) return null;
+    if (pm.card) return { brand: String(pm.card.brand || "card"), last4: String(pm.card.last4 || ""), expMonth: pm.card.exp_month || null, expYear: pm.card.exp_year || null, type: "card" };
+    return { brand: String(pm.type || "card"), last4: "", expMonth: null, expYear: null, type: String(pm.type || "") };
+  }
+
+  async function manageInfo(w: Record<string, any>) {
+    const base = { ...billingState(w), canManage: false, cancelAtPeriodEnd: false, endsAt: null as string | null, nextChargeAt: null as string | null,
+      amountCents: null as number | null, interval: null as string | null, card: null as unknown, subscriptionStatus: null as string | null };
+    if (w.exempt) return base;
+    const sub = await loadSub(w);
+    if (!sub || !LIVE.includes(String(sub.status))) return { ...base, subscriptionStatus: sub ? String(sub.status) : null, canRestart: true };
+    const end = periodEnd(sub);
+    const canceling = sub.cancel_at_period_end === true || typeof sub.cancel_at === "number";
+    const endsAt = sub.cancel_at_period_end === true ? iso(end) : (typeof sub.cancel_at === "number" ? iso(sub.cancel_at) : null);
+    const item = sub.items && sub.items.data && sub.items.data[0];
+    const price = item && item.price;
+    const trialing = sub.status === "trialing";
+    const nextChargeAt = canceling ? null : (trialing && sub.trial_end ? iso(sub.trial_end) : iso(end));
+    return { ...base, canManage: true, subscriptionStatus: String(sub.status), cancelAtPeriodEnd: canceling, endsAt, nextChargeAt,
+      trialEndsAt: trialing && sub.trial_end ? iso(sub.trial_end) : base.trialEndsAt,
+      amountCents: price && typeof price.unit_amount === "number" ? price.unit_amount : null,
+      interval: price && price.recurring ? String(price.recurring.interval || "") : null,
+      card: await cardOf(sub, w) };
+  }
+
+  async function liveSub(w: Record<string, any>) {
+    if (w.exempt) throw new HttpError(409, "exempt");
+    const sub = await loadSub(w);
+    if (!sub || !LIVE.includes(String(sub.status))) throw new HttpError(409, "no_subscription");
+    const custId = idOf(sub.customer);
+    if (w.stripe_customer_id && custId && custId !== w.stripe_customer_id) throw new HttpError(409, "no_subscription"); // saved ids disagree: do not touch
+    return sub;
+  }
+
+  async function setCancel(w: Record<string, any>, on: boolean) {
+    const sub = await liveSub(w);
+    const upd = await stripe("POST", "/subscriptions/" + sub.id, form({ cancel_at_period_end: on ? "true" : "false" }));
+    return { ...sub, ...upd, default_payment_method: sub.default_payment_method, customer: sub.customer };
+  }
+
+  async function finishCardUpdate(w: Record<string, any>, s: Record<string, any>) {
+    if (s.status !== "complete") return { sessionStatus: s.status, cardUpdated: false };
+    if (s.metadata && s.metadata.purpose !== "card_update") throw new HttpError(400, "invalid");
+    const custId = idOf(s.customer);
+    if (!w.stripe_customer_id || custId !== w.stripe_customer_id) throw new HttpError(403, "forbidden");
+    const siId = idOf(s.setup_intent);
+    if (!siId || !/^seti_[A-Za-z0-9]{6,64}$/.test(siId)) throw new HttpError(502, "stripe_error");
+    const si = await stripe("GET", "/setup_intents/" + siId + "?expand[]=payment_method");
+    const pmId = idOf(si.payment_method);
+    if (si.status !== "succeeded" || !pmId) return { sessionStatus: s.status, cardUpdated: false };
+    await stripe("POST", "/customers/" + custId, form({ "invoice_settings[default_payment_method]": pmId }));
+    if (w.stripe_subscription_id && /^sub_[A-Za-z0-9]{6,64}$/.test(w.stripe_subscription_id)) {
+      await stripe("POST", "/subscriptions/" + w.stripe_subscription_id, form({ default_payment_method: pmId }));
+    }
+    return { sessionStatus: s.status, cardUpdated: true };
+  }
+
   async function handle(req: Request): Promise<Response> {
     const cors = corsHeaders(req.headers.get("origin"), env);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -202,6 +291,7 @@ export function makeHandler(deps: Deps) {
         const s = await stripe("GET", "/checkout/sessions/" + sid + "?expand[]=subscription");
         const owner = (s.metadata && s.metadata.workspace_id) || s.client_reference_id;
         if (owner !== w.id) throw new HttpError(403, "forbidden"); // someone else's session id
+        if (s.mode === "setup") return json(200, { ok: true, ...(await finishCardUpdate(w, s)), billing: billingState(await billingWorkspace(who.id, w.id)) }, cors);
         let synced = false;
         if (s.status === "complete") {
           // Same rows the webhook writes; event ids are prefixed so the real webhook events still log on their own.
@@ -212,6 +302,47 @@ export function makeHandler(deps: Deps) {
         }
         const fresh = await billingWorkspace(who.id, w.id);
         return json(200, { ok: true, sessionStatus: s.status, paymentStatus: s.payment_status, synced, billing: billingState(fresh) }, cors);
+      }
+
+      if (action === "manage") {
+        return json(200, { ok: true, billing: await manageInfo(w) }, cors);
+      }
+
+      if (action === "update_card") {
+        const sub = await liveSub(w);
+        const customer = idOf(sub.customer) || w.stripe_customer_id;
+        if (!customer) throw new HttpError(409, "no_subscription");
+        const lang = body.lang === "es" ? "es-419" : "en";
+        const s = await stripe("POST", "/checkout/sessions", form({
+          ui_mode: "embedded",
+          mode: "setup",
+          currency: "usd",
+          customer,
+          client_reference_id: w.id,
+          "metadata[workspace_id]": w.id,
+          "metadata[purpose]": "card_update",
+          "metadata[source]": "handhop_inapp_checkout",
+          locale: lang,
+          return_url: site() + "/app/#/billing/card/{CHECKOUT_SESSION_ID}",
+          redirect_on_completion: "if_required",
+        }));
+        return json(200, { ok: true, clientSecret: s.client_secret, sessionId: s.id }, cors);
+      }
+
+      if (action === "card_done") {
+        const sid = String(body.sessionId || "");
+        if (!SESSION_ID.test(sid)) throw new HttpError(400, "invalid");
+        const s = await stripe("GET", "/checkout/sessions/" + sid);
+        if (s.mode !== "setup") throw new HttpError(400, "invalid");
+        const owner = (s.metadata && s.metadata.workspace_id) || s.client_reference_id;
+        if (owner !== w.id) throw new HttpError(403, "forbidden");
+        const r = await finishCardUpdate(w, s);
+        return json(200, { ok: true, ...r, billing: await manageInfo(await billingWorkspace(who.id, w.id)) }, cors);
+      }
+
+      if (action === "cancel" || action === "resume") {
+        await setCancel(w, action === "cancel");
+        return json(200, { ok: true, billing: await manageInfo(await billingWorkspace(who.id, w.id)) }, cors);
       }
 
       throw new HttpError(400, "invalid");
