@@ -1563,3 +1563,9 @@ button.hh-people-tile.on { border-color: #1f6b3a; background: rgba(47, 122, 74, 
 /* Honest map note under the availability switch (Dec 16, 2026). */
 .hh-avail { flex-wrap: wrap; }
 .hh-avail #avail-map-note { flex-basis: 100%; margin: 0; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+
+/* Sub-screen header: "< Back" on the left steps back one screen, "Home" on the right jumps to the dashboard (Dec 16, 2026). */
+.hh-subnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hh-subnav .back { padding-left: 0; }
+.hh-home-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-right: 0; }
+.hh-home-btn .ico-svg { flex: none; }
