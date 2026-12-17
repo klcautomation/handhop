@@ -1,9 +1,9 @@
 // HandHop Crew offline shell. Same-origin app files only; backend data is never cached here.
-const VERSION = "20261216f-hard-reset"; // the release build stamps this, so each release gets a fresh cache
+const VERSION = "20261216g-hard-reset"; // the release build stamps this, so each release gets a fresh cache
 const CACHE = "hh-crew-shell-" + VERSION;
-const SHELL = ["./", "index.html", "styles.css?v=20261216f", "manifest.webmanifest", "config.js", "js/checkout.js?v=20261216f", "checkout.css?v=20261216f", "js/boot.js?v=20261216f", "js/core.js?v=20261216f", "js/sync-client.js?v=20261216f",
-  "js/adapter-supabase.js?v=20261216f", "js/app.js?v=20261216f", "js/phase1.js?v=20261216f", "js/phase2.js?v=20261216f",
-  "js/phase3.js?v=20261216f", "js/owner.js?v=20261216f", "js/booking-setup.js?v=20261216f", "js/weather.js?v=20261216f", "js/i18n.js?v=20261216f", "js/map.js?v=20261216f", "js/trip.js?v=20261216f", "/rates-ticker.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/favicon-32.png"];
+const SHELL = ["./", "index.html", "styles.css?v=20261216g", "manifest.webmanifest", "config.js", "js/checkout.js?v=20261216g", "checkout.css?v=20261216g", "js/boot.js?v=20261216g", "js/core.js?v=20261216g", "js/sync-client.js?v=20261216g",
+  "js/adapter-supabase.js?v=20261216g", "js/app.js?v=20261216g", "js/phase1.js?v=20261216g", "js/phase2.js?v=20261216g",
+  "js/phase3.js?v=20261216g", "js/owner.js?v=20261216g", "js/booking-setup.js?v=20261216g", "js/weather.js?v=20261216g", "js/i18n.js?v=20261216g", "js/map.js?v=20261216g", "js/trip.js?v=20261216g", "/rates-ticker.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/favicon-32.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
   // p18: keep ONLY this build's cache. Every other hh-crew-shell-* goes, and so does any handhop-shell-v<N> older than the public worker's

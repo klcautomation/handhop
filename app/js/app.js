@@ -74,6 +74,7 @@
       list: [["path", { d: "M8 6h13M8 12h13M8 18h13" }], ["circle", { cx: "4.5", cy: "6", r: "1" }], ["circle", { cx: "4.5", cy: "12", r: "1" }], ["circle", { cx: "4.5", cy: "18", r: "1" }]],
       jobs: [["rect", { x: "8", y: "3.5", width: "12", height: "17", rx: "2" }], ["path", { d: "M8 7H6.5A2.5 2.5 0 0 0 4 9.5v9A2.5 2.5 0 0 0 6.5 21H16" }], ["path", { d: "M11 9h6M11 13h6M11 17h3" }]],
       slot: [["rect", { x: "4", y: "5", width: "16", height: "15", rx: "2" }], ["path", { d: "M8 3v4M16 3v4M4 10h16" }]],
+      home: [["path", { d: "M3.5 11 12 4l8.5 7" }], ["path", { d: "M5.5 9.5V20h13V9.5" }], ["path", { d: "M10 20v-5.5h4V20" }]],
       inbox: [["path", { d: "M4 13.5 6.2 4.8A2 2 0 0 1 8.1 3.5h7.8a2 2 0 0 1 1.9 1.3L20 13.5v6a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5z" }], ["path", { d: "M4 13.5h4.2a3 3 0 0 0 2.4 1.2h2.8a3 3 0 0 0 2.4-1.2H20" }]]
     };
     (map[name] || map.plus).forEach((spec) => add(spec[0], spec[1]));
@@ -866,7 +867,47 @@
       btn("reviews", "#/reviews", t("Reviews"), here === "reviews"),
       btn("more", "#/more", t("More"), here === "more" || here === "settings" || here === "rates" || here === "booking-setup"));
   }
-  function back() { return h("button", { class: "link back", id: "back", onclick: () => go("#/") }, t("‹ Back")); }
+  // ---------- Back steps back one screen; Home jumps to the dashboard (Dec 16, 2026) ----------
+  // Every in-app screen change is a hash change, which pushes a browser history entry. Each entry this app renders gets a
+  // small marker in history.state (d = how many in-app steps sit before it in this tab). "< Back" and the phone's back
+  // button then both walk the real history, so Money goes back to More and a job goes back to the list it was opened from.
+  // When nothing of ours is behind (a deep link opened straight on a sub-screen, or the app opened from another page),
+  // Back swaps in the parent screen instead, so it never leaves the app and never loops.
+  const NAV = "hhNav";
+  let navDepthMem = 0; // fallback copy of d for the current entry, in case something clears history.state
+  const navMarked = () => { const s = history.state; return !!(s && s[NAV] && typeof s[NAV].d === "number"); };
+  const navDepth = () => (navMarked() ? history.state[NAV].d : navDepthMem);
+  function navStamp(d) {
+    navDepthMem = d;
+    const s = history.state && typeof history.state === "object" ? history.state : {};
+    try { history.replaceState(Object.assign({}, s, { [NAV]: { d } }), ""); } catch (e) {}
+  }
+  function navHere() { // after a screen renders: an entry without our marker is a new step pushed on top of the last one
+    if (navMarked()) { navDepthMem = history.state[NAV].d; return; }
+    navStamp(navDepthMem + 1);
+  }
+  function navParent() {
+    let parts;
+    try { parts = (location.hash.replace(/^#\/?/, "") || "").split("/").map((p) => decodeURIComponent(p)); } catch (e) { return "#/"; }
+    const [r, a, b] = parts;
+    if (r === "job" && a && b === "accept") return "#/job/" + encodeURIComponent(a);
+    if (r === "job") return can("lead:decide") ? "#/list" : "#/my-jobs";
+    if (r === "booking-setup") return "#/settings";
+    if (!r || ["more", "crews", "reviews", "settings", "list", "ws", "login"].includes(r)) return "#/";
+    return "#/more"; // Money, Payments, Add an expense, My Jobs, Job map and the other More screens
+  }
+  function goBack() {
+    if (navDepth() > 0) { history.back(); return; }
+    const parent = navParent();
+    try { history.replaceState(null, "", location.pathname + location.search + parent); navStamp(0); route(); }
+    catch (e) { go(parent); }
+  }
+  function goHome() { if (!/^#\/?$/.test(location.hash || "#/")) location.hash = "#/"; else route(); }
+  function back() {
+    return h("div", { class: "hh-subnav", id: "subnav" },
+      h("button", { type: "button", class: "link back", id: "back", onclick: () => goBack() }, t("‹ Back")),
+      h("button", { type: "button", class: "link hh-home-btn", id: "home-btn", onclick: () => goHome() }, svgIcon("home"), h("span", {}, t("Home"))));
+  }
   function viewOffline() {
     show(syncBar(), h("h1", {}, t("No saved copy yet")), h("p", {}, "This phone has no saved copy of your jobs. Connect once and they'll be here with no signal."),
       h("button", { class: "primary block", onclick: () => route() }, t("Try again")));
@@ -2502,7 +2543,7 @@
   async function syncNow() { client.online = navigator.onLine; if (client.online && client.token) { const before = client.outbox.length + client.failed.length; await client.flush().catch(() => {}); return before !== client.outbox.length + client.failed.length; } return false; }
   window.addEventListener("online", async () => { client.online = true; await syncNow(); route(); });
   window.addEventListener("offline", () => { client.online = false; route(); });
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", async () => { await route(); navHere(); });
   document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible") { await syncNow(); pollIncomingRequests(); route(); } });
   window.addEventListener("focus", () => { pollIncomingRequests(); });
   setInterval(async () => { const changed = await syncNow(); if (changed || today() !== lastRouteDay) { if (!/^#\/map/.test(location.hash) && (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) route(); } }, 30000);
@@ -2531,7 +2572,7 @@
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => { swReg = reg; checkForUpdate(); }).catch(() => {});
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
   }
-  (async () => { if (B && B.ready) await B.ready; await syncNow(); route(); })();
+  (async () => { if (B && B.ready) await B.ready; await syncNow(); await route(); if (!navMarked()) navStamp(0); else navDepthMem = navDepth(); })(); // the entry the app opened on is step 0
 
   if (window.HH_I18N && typeof window.HH_I18N.onChange === "function") {
     window.HH_I18N.onChange(function () { route(); });

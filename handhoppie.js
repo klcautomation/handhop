@@ -278,7 +278,7 @@
         var l = document.createElement("link");
         l.id = "hh-handhoppie-css";
         l.rel = "stylesheet";
-        l.href = "/handhoppie.css?v=20261216f";
+        l.href = "/handhoppie.css?v=20261216g";
         document.head.appendChild(l);
       }
       return;
