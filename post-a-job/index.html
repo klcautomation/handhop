@@ -53,36 +53,16 @@
     <div class="page-body">
       <p class="hh-back-row"><a class="hh-back" href="/" data-hh-back aria-label="Back"><svg class="hh-back-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-hh-back-en>Back</span><span data-hh-back-es lang="es" hidden>Volver</span></a></p>
       <h1 data-i18n="Post a Job">Post a Job</h1>
-      <p class="lead" data-i18n="Tell crews nearby what you need. Homeowners stay free. We review requests before they appear on the board.">Tell crews nearby what you need. Homeowners stay free. We review requests before they appear on the board.</p>
+      <p class="lead" data-i18n="Tell crews nearby what you need. Homeowners stay free. One local crew nearby can claim your job right away. Nobody else gets your phone number.">Tell crews nearby what you need. Homeowners stay free. One local crew nearby can claim your job right away. Nobody else gets your phone number.</p>
 
       <aside id="weather-banner" class="weather-banner" data-weather-banner hidden aria-live="polite"></aside>
 
       <aside class="slot-banner" id="slot-banner" hidden></aside>
 
       <form class="job-form" id="job-form" novalidate>
-        <p>
-          <label for="name"><span data-i18n="Name">Name</span> <span class="req" aria-hidden="true">*</span></label>
-          <input id="name" name="name" type="text" autocomplete="name" required maxlength="120">
-        </p>
-        <p>
-          <label for="email"><span data-i18n="Email">Email</span> <span class="req" aria-hidden="true">*</span></label>
-          <input id="email" name="email" type="email" autocomplete="email" required maxlength="120">
-        </p>
-        <p>
-          <label for="phone" data-i18n="Phone">Phone</label>
-          <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40">
-        </p>
-        <p>
-          <label for="street"><span data-i18n="Street address">Street address</span> <span class="optional" data-i18n="(kept private)">(kept private)</span></label>
-          <input id="street" name="street" type="text" autocomplete="street-address" maxlength="160">
-        </p>
-        <p>
-          <label for="city"><span data-i18n="Town or ZIP">Town or ZIP</span> <span class="req" aria-hidden="true">*</span></label>
-          <input id="city" name="city" type="text" autocomplete="address-level2" required maxlength="80">
-        </p>
         <fieldset class="quick-picks" id="job-chips">
-          <legend data-i18n="Job type">Job type</legend>
-          <div class="chips" role="group" aria-label="Job type" data-i18n-aria="Job type">
+          <legend><span data-i18n="Job type">Job type</span> <span class="req" aria-hidden="true">*</span></legend>
+          <div class="chips" role="group" aria-label="Job type" data-i18n-aria="Job type" aria-required="true" aria-describedby="job-type-error">
             <button type="button" class="chip" data-chip="job" data-category="Gutters" data-title="Gutter cleaning" data-i18n="Gutter cleaning">Gutter cleaning</button>
             <button type="button" class="chip" data-chip="job" data-category="Yard work" data-title="Yard cleanup" data-i18n="Yard cleanup">Yard cleanup</button>
             <button type="button" class="chip" data-chip="job" data-category="Handyman" data-title="Handyman fix" data-i18n="Handyman fix">Handyman fix</button>
@@ -93,11 +73,12 @@
             <button type="button" class="chip" data-chip="job" data-category="Concrete" data-title="Concrete & flatwork" data-i18n="Concrete">Concrete</button>
             <button type="button" class="chip" data-chip="job" data-category="Fence Building" data-title="Fence building & repair" data-i18n="Fence Building">Fence Building</button>
             <button type="button" class="chip" data-chip="job" data-category="Cleaning" data-title="Cleaning" data-i18n="Cleaning">Cleaning</button>
+            <button type="button" class="chip" data-chip="job" data-category="Property maintenance" data-title="Property maintenance" data-i18n="Property maintenance">Property maintenance</button>
+            <button type="button" class="chip" data-chip="job" data-category="Other" data-title="" data-i18n="Other">Other</button>
           </div>
         </fieldset>
-        <p>
-          <label for="jobType"><span data-i18n="Job type">Job type</span> <span class="req" aria-hidden="true">*</span></label>
-          <select id="jobType" name="jobType" required>
+        <p class="error small" id="job-type-error" role="alert" hidden></p>
+        <select id="jobType" name="jobType" required hidden tabindex="-1" aria-hidden="true">
             <option value="" data-i18n="Choose one">Choose one</option>
             <option value="Cleaning" data-i18n="Cleaning">Cleaning</option>
             <option value="Gutters" data-i18n="Gutters">Gutters</option>
@@ -111,24 +92,20 @@
             <option value="Fence Building" data-i18n="Fence Building">Fence Building</option>
             <option value="Property maintenance" data-i18n="Property maintenance">Property maintenance</option>
             <option value="Other" data-i18n="Other">Other</option>
-          </select>
-        </p>
+        </select>
         <p>
           <label for="title"><span data-i18n="Short title">Short title</span> <span class="optional" data-i18n="(optional)">(optional)</span></label>
           <input id="title" name="title" type="text" maxlength="90">
         </p>
         <fieldset class="quick-picks" id="timing-chips">
-          <legend data-i18n="When do you need this?">When do you need this?</legend>
+          <legend><span data-i18n="When do you need this?">When do you need this?</span> <span class="optional" data-i18n="(optional)">(optional)</span></legend>
           <div class="chips" role="group" aria-label="When do you need this?" data-i18n-aria="When do you need this?">
             <button type="button" class="chip" data-chip="timing" data-timing="Today" data-i18n="Today">Today</button>
             <button type="button" class="chip" data-chip="timing" data-timing="This week" data-i18n="This week">This week</button>
             <button type="button" class="chip" data-chip="timing" data-timing="Flexible" data-i18n="Flexible">Flexible</button>
           </div>
         </fieldset>
-        <p>
-          <label for="timing"><span data-i18n="When do you need this?">When do you need this?</span> <span class="optional" data-i18n="(optional)">(optional)</span></label>
-          <input id="timing" name="timing" type="text" maxlength="80">
-        </p>
+        <input id="timing" name="timing" type="hidden">
         <p>
           <label for="budget"><span data-i18n="Budget note">Budget note</span> <span class="optional" data-i18n="(optional)">(optional)</span></label>
           <input id="budget" name="budget" type="text" maxlength="80">
@@ -137,6 +114,14 @@
           <label for="description"><span data-i18n="Description">Description</span> <span class="req" aria-hidden="true">*</span></label>
           <textarea id="description" name="description" required maxlength="2000"></textarea>
         </p>
+        <p>
+          <label for="street"><span data-i18n="Street address">Street address</span> <span class="optional" data-i18n="(kept private)">(kept private)</span></label>
+          <input id="street" name="street" type="text" autocomplete="street-address" maxlength="160">
+        </p>
+        <p>
+          <label for="city"><span data-i18n="Town or ZIP">Town or ZIP</span> <span class="req" aria-hidden="true">*</span></label>
+          <input id="city" name="city" type="text" autocomplete="address-level2" required maxlength="80">
+        </p>
         <div class="photo-field" id="photo-field">
           <label for="photo"><span data-i18n="Add photos of the problem">Add photos of the problem</span> <span class="optional" data-i18n="(optional, up to 5)">(optional, up to 5)</span></label>
           <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-note photo-count">
@@ -144,6 +129,18 @@
           <ul class="photo-preview-list" id="photo-preview-list" hidden aria-live="polite"></ul>
           <span class="photo-count small" id="photo-count" hidden></span>
         </div>
+        <p>
+          <label for="name"><span data-i18n="Name">Name</span> <span class="req" aria-hidden="true">*</span></label>
+          <input id="name" name="name" type="text" autocomplete="name" required maxlength="120">
+        </p>
+        <p>
+          <label for="email"><span data-i18n="Email">Email</span> <span class="req" aria-hidden="true">*</span></label>
+          <input id="email" name="email" type="email" autocomplete="email" required maxlength="120">
+        </p>
+        <p>
+          <label for="phone" data-i18n="Phone">Phone</label>
+          <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40">
+        </p>
         <p class="hp" aria-hidden="true">
           <label for="company">Company</label>
           <input id="company" name="_honey" type="text" tabindex="-1" autocomplete="off">
@@ -159,7 +156,7 @@
       </form>
 
       <div class="form-success" id="form-success" hidden>
-        <p data-i18n="Thanks, your request was sent. We review requests before they appear on the board.">Thanks, your request was sent. We review requests before they appear on the board.</p>
+        <p data-i18n="Thanks, your request was sent. One local crew nearby can claim your job right away. Nobody else gets your phone number.">Thanks, your request was sent. One local crew nearby can claim your job right away. Nobody else gets your phone number.</p>
         <p class="ref" id="form-ref" hidden></p>
         <p class="status-actions" id="status-link-actions" hidden>
           <a class="btn" id="view-status" href="#" data-i18n="View live request status">View live request status</a>

@@ -764,7 +764,9 @@
     "Plumbing Repair": "Plumbing Repair",
     "Electrical Service Call": "Electrical Service Call",
     "WEATHER": "WEATHER",
-    "ALERT": "ALERT"
+    "ALERT": "ALERT",
+    "All rights reserved.": "All rights reserved.",
+    "HandHop™ is a product of KLC Automation LLC.": "HandHop™ is a product of KLC Automation LLC.",
     },
     es: {
     /* legal + hauling/moving (Dec 1, 2026) */
@@ -1544,7 +1546,9 @@
     "Concrete & Flatwork": "Concreto",
     "Fence Building & Repair": "Construcción y reparación de cercas",
     "WEATHER": "CLIMA",
-    "ALERT": "ALERTA"
+    "ALERT": "ALERTA",
+    "All rights reserved.": "Todos los derechos reservados.",
+    "HandHop™ is a product of KLC Automation LLC.": "HandHop™ es un producto de KLC Automation LLC.",
     }
   };
 

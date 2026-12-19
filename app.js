@@ -440,11 +440,15 @@
         jobs
           .map((j) => {
             const badge = j.example
-              ? '<span class="example-badge">Example</span> '
+              ? `<span class="example-badge">${esc(t("Example"))}</span> `
               : (j.live ? '<span class="live-badge">Open job</span> ' : "");
+            // Sample jobs are HandHop's own copy, so they follow the EN | ES toggle. Real jobs keep the homeowner's words.
+            const svc = j.example ? t(j.service) : j.service;
+            const ttl = j.example ? t(j.title) : j.title;
+            const tmg = j.example && j.timing ? t(j.timing) : j.timing;
             return (
-              `<article class="job-card"><div class="job-label">${badge}${esc(j.service)}</div>` +
-              `<div class="job-body"><h3>${esc(j.title)}</h3><p>${esc(j.city)} · ${esc(j.timing || t("Timing flexible"))}</p>` +
+              `<article class="job-card"><div class="job-label">${badge}${esc(svc)}</div>` +
+              `<div class="job-body"><h3>${esc(ttl)}</h3><p>${esc(j.city)} · ${esc(tmg || t("Timing flexible"))}</p>` +
               `<div class="job-bottom"><strong>${esc(budgetLabel(j))}</strong>${button("View job", "view", j.id, "btn")}</div></div></article>`
             );
           })
@@ -795,12 +799,12 @@
       ? button("Pick Up Jobs", "join", "", "primary")
       : button("I’m interested", "join", "", "primary");
     show(
-      j.title,
+      j.example ? t(j.title) : j.title,
       `<div class="panel-body">` +
         (j.example ? `<p class="job-label"><span class="example-badge">${t("Example")}</span> ${esc(t(j.service))}</p>` : (j.live ? `<p class="job-label"><span class="live-badge">${t("Open job")}</span> ${esc(t(j.service))}</p>` : `<p>${esc(j.city)} · ${esc(t(j.service))} · ${esc(budgetLabel(j))}</p>`)) +
         (j.example || j.live ? `<p>${esc(j.city)} · ${esc(budgetLabel(j))}</p>` : "") +
-        (j.detail ? `<p class="detail">${esc(j.detail)}</p>` : "") +
-        `<p>${esc(j.timing || t("Timing to be arranged"))}</p>` +
+        (j.detail ? `<p class="detail">${esc(j.example ? t(j.detail) : j.detail)}</p>` : "") +
+        `<p>${esc(j.example && j.timing ? t(j.timing) : (j.timing || t("Timing to be arranged")))}</p>` +
         exampleNote +
         action +
         "</div>"

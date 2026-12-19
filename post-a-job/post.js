@@ -479,7 +479,8 @@
   }
 
   function jobChipKey(btn) {
-    return (btn && (btn.getAttribute("data-title") || btn.textContent.trim())) || "";
+    // Stable key that does not change when the EN | ES toggle swaps the chip label (the "Other" chip has no title).
+    return (btn && (btn.getAttribute("data-title") || btn.getAttribute("data-category") || btn.textContent.trim())) || "";
   }
 
   function syncJobChips() {
@@ -528,6 +529,7 @@
     }
     activeJobChip = jobChipKey(btn);
     syncJobChips();
+    if (cat) setJobTypeError(false);
   }
 
   function applyWeatherChips(wx) {
@@ -559,6 +561,19 @@
     syncJobChips();
   }
 
+  function setJobTypeError(on) {
+    const box = document.getElementById("job-type-error");
+    const group = document.querySelector("#job-chips .chips");
+    if (box) {
+      box.textContent = on ? t("Please choose a job type.") : "";
+      box.hidden = !on;
+    }
+    if (group) {
+      if (on) group.setAttribute("aria-invalid", "true");
+      else group.removeAttribute("aria-invalid");
+    }
+  }
+
   function bindChips() {
     const jobType = document.getElementById("jobType");
     const title = document.getElementById("title");
@@ -578,7 +593,10 @@
       timingWrap.addEventListener("click", function (e) {
         const btn = e.target && e.target.closest ? e.target.closest('[data-chip="timing"]') : null;
         if (!btn || !timingWrap.contains(btn)) return;
-        if (timing) timing.value = btn.getAttribute("data-timing") || "";
+        if (timing) {
+          const pick = btn.getAttribute("data-timing") || "";
+          timing.value = timing.value.trim() === pick ? "" : pick;
+        }
         syncTimingChips();
       });
     }
@@ -798,7 +816,18 @@
     const timing = (form.timing.value || "").trim();
     const budget = (form.budget.value || "").trim();
     const description = (form.description.value || "").trim();
-    if (!name || !email || !city || !jobType || !description) {
+    if (!jobType) {
+      setJobTypeError(true);
+      showError(t("Please choose a job type."));
+      const firstChip = document.querySelector('#job-chips [data-chip="job"]');
+      if (firstChip) {
+        firstChip.focus();
+        if (firstChip.scrollIntoView) firstChip.scrollIntoView({ block: "center" });
+      }
+      return;
+    }
+    setJobTypeError(false);
+    if (!name || !email || !city || !description) {
       showError(t("Please fill in every required field, including email."));
       if (!email) form.email.focus();
       return;
@@ -1037,6 +1066,8 @@
 
   document.addEventListener("hh:langchange", function () {
     if (window.HH_I18N && typeof window.HH_I18N.applyDom === "function") window.HH_I18N.applyDom();
+    const jtErr = document.getElementById("job-type-error");
+    if (jtErr && !jtErr.hidden) jtErr.textContent = t("Please choose a job type.");
     document.querySelectorAll('[data-chip="job"]').forEach(function (btn) {
       const key = btn.getAttribute("data-i18n") || btn.getAttribute("data-title") || btn.textContent;
       btn.textContent = t(key);
