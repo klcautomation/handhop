@@ -500,6 +500,9 @@
       can("slot:read") ? moreRow("more-open-slot", can("slot:write") ? t("Post an afternoon opening") : t("Afternoon openings"), "#/open-slot") : null,
       moreRow("more-alerts", t("Alerts") + (unseen ? " (" + unseen + ")" : ""), "#/alerts"),
       extras.map(asMoreRow),
+      h("button", { type: "button", class: "hh-more-row hh-more-row-stack", id: "more-snap-spot", onclick: () => go("#/snap-spot") },
+        h("span", { class: "hh-more-title" }, t("Snap and Spot")),
+        h("span", { class: "hh-more-sub" }, t("Photo parts, estimates, and upgrades"))),
       moreRow("more-rates", t("Typical local rates"), "#/rates"),
       me.platformAdmin && window.HHOwner ? moreRow("more-owner", t("Owner Stats & Issues"), "#/owner") : null,
       me.platformAdmin ? moreRow("klc-admin-link", t("KLC admin"), "#/admin") : null,
@@ -865,7 +868,7 @@
       btn("jobs", can("lead:decide") ? "#/list" : "#/my-jobs", t("Jobs"), JOBS.includes(here)),
       btn("crews", "#/crews", t("Crews"), here === "crews" || here === "payouts"),
       btn("reviews", "#/reviews", t("Reviews"), here === "reviews"),
-      btn("more", "#/more", t("More"), here === "more" || here === "settings" || here === "rates" || here === "booking-setup"));
+      btn("more", "#/more", t("More"), here === "more" || here === "settings" || here === "rates" || here === "booking-setup" || here === "snap-spot"));
   }
   // ---------- Back steps back one screen; Home jumps to the dashboard (Dec 16, 2026) ----------
   // Every in-app screen change is a hash change, which pushes a browser history entry. Each entry this app renders gets a
@@ -2516,6 +2519,7 @@
       if (r === "crews") return await viewCrews();
       if (r === "more") return await viewMore();
       if (r === "rates") return viewRates();
+      if (r === "snap-spot" && window.HHSnapSpot) return await window.HHSnapSpot.view();
       if (r === "bookings" && window.HHPhase1 && can("lead:decide")) return await window.HHPhase1.viewBookings();
       if (window.HHPhase2) {
         if (r === "calendar") return await window.HHPhase2.viewCalendar();
