@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Free invoice maker for Louisville and Southern Indiana crews: add line items, tax and discount, then print, save as PDF, or copy a ready-to-send summary. No account needed. English and Spanish.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#99331F">
+  <title>Free invoice maker for local crews · HandHop by KLC</title>
+  <link rel="canonical" href="https://handhop.klcautomation.net/invoice-maker/">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .page .tool-card { background: var(--cream); border: 1px solid var(--line); border-radius: 14px; padding: 0.9rem 0.95rem 1rem; margin: 1.1rem 0; min-width: 0; }
+    .page .tool-card h2 { margin: 0 0 0.45rem; font-family: var(--serif); font-size: 1.3rem; line-height: 1.2; }
+    .page .tool-card p { margin: 0 0 0.6rem; line-height: 1.45; }
+    .page .tool-note { color: var(--muted); font-size: 0.9rem; }
+    .page .tool-form { display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .page .tool-form .wide { grid-column: 1 / -1; }
+    .page .tool-form label, .page .inv-lbl { display: block; font-size: 0.9rem; font-weight: 650; margin-bottom: 0.2rem; }
+    .page .tool-form input, .page .tool-form select, .page .tool-form textarea { width: 100%; max-width: none; min-height: 46px; box-sizing: border-box; font: inherit; padding: 0.5rem 0.6rem; border: 1px solid #c9b8ab; border-radius: 3px; background: #fff; color: var(--ink); }
+    .page .tool-form textarea { min-height: 4.5rem; resize: vertical; }
+    .page .tool-cta { margin-top: 1.2rem; display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .page .tool-cta .btn { flex: 1 1 10rem; text-align: center; justify-content: center; }
+    .page .inv-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.2rem 0 0.7rem; }
+    .page .inv-presets button { font: inherit; font-size: 0.9rem; font-weight: 650; border: 1px solid var(--red); color: var(--red); background: var(--paper); border-radius: 999px; padding: 0.35rem 0.8rem; min-height: 40px; cursor: pointer; }
+    .page .inv-items { display: grid; gap: 0.6rem; }
+    .page .inv-item { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem; display: grid; gap: 0.45rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-width: 0; }
+    .page .inv-item .wide { grid-column: 1 / -1; }
+    .page .inv-item input { width: 100%; max-width: none; min-height: 44px; box-sizing: border-box; font: inherit; padding: 0.45rem 0.55rem; border: 1px solid #c9b8ab; border-radius: 3px; background: #fff; color: var(--ink); }
+    .page .inv-item-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .page .inv-line-total { font-weight: 700; }
+    .page .inv-line-total b { font-family: var(--serif); color: var(--red); font-size: 1.1rem; }
+    .page .inv-remove { font: inherit; font-size: 0.88rem; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem 0.7rem; min-height: 38px; cursor: pointer; color: var(--ink); }
+    .page .inv-add { margin-top: 0.6rem; }
+    .page .tool-out { margin: 0.8rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
+    .page .tool-out li { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem 0.7rem; display: flex; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+    .page .tool-out b { font-family: var(--serif); color: var(--red); font-size: 1.1rem; }
+    .page .tool-out li.total { border: 2px solid var(--red); }
+    .page .tool-out li.total b { font-size: 1.35rem; }
+    .page .inv-summary { width: 100%; box-sizing: border-box; font: inherit; margin-top: 0.6rem; padding: 0.5rem 0.6rem; border: 1px solid #c9b8ab; border-radius: 3px; background: #fff; color: var(--ink); }
+    @media (min-width: 760px) {
+      .page .inv-item { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1.3fr); }
+      .page .inv-item .wide { grid-column: 1 / -1; }
+    }
+    @media (max-width: 520px) { .page .tool-form { grid-template-columns: minmax(0, 1fr); } }
+
+    /* Printable invoice: hidden on screen, shown only when printing */
+    #inv-print { display: none; }
+    @media print {
+      @page { size: letter; margin: 0.55in; }
+      html, body { background: #fff !important; color: #000 !important; }
+      .site-header, .site-footer, .skip, .hh-back-row, .page > .page-body > h1, .page > .page-body > .lead, .page .tool-card, .no-print,
+      [id^="hh-pie"], .hh-pie, .hoppy, #hoppy, .rates-ticker { display: none !important; }
+      main.page, .page-body { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+      #inv-print { display: block !important; font: 11pt/1.4 Georgia, "Times New Roman", serif; color: #000; }
+      #inv-print .p-head { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 3px solid #99331F; padding-bottom: 0.5rem; }
+      #inv-print .p-from-name { font-size: 18pt; font-weight: 700; }
+      #inv-print .p-title { font-size: 24pt; font-weight: 700; letter-spacing: 0.08em; color: #99331F; text-align: right; }
+      #inv-print .p-meta { text-align: right; }
+      #inv-print .p-muted { color: #333; white-space: pre-line; }
+      #inv-print .p-bill { display: flex; gap: 2rem; margin: 0.9rem 0; }
+      #inv-print .p-bill > div { flex: 1; }
+      #inv-print .p-label { font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.06em; color: #555; font-weight: 700; }
+      #inv-print table { width: 100%; border-collapse: collapse; margin-top: 0.4rem; }
+      #inv-print th { text-align: left; background: #f4ece2 !important; border-bottom: 1.5px solid #99331F; padding: 0.35rem 0.4rem; font-size: 9.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #inv-print td { padding: 0.35rem 0.4rem; border-bottom: 1px solid #ccc; vertical-align: top; }
+      #inv-print .num { text-align: right; white-space: nowrap; }
+      #inv-print .p-totals { width: 50%; margin: 0.6rem 0 0 auto; border-collapse: collapse; }
+      #inv-print .p-totals td { border-bottom: none; padding: 0.2rem 0.4rem; }
+      #inv-print .p-totals tr.p-grand td { border-top: 2px solid #99331F; font-weight: 700; font-size: 13pt; }
+      #inv-print .p-notes { margin-top: 1rem; border-top: 1px solid #ccc; padding-top: 0.5rem; white-space: pre-line; }
+      #inv-print .p-thanks { margin-top: 1.2rem; text-align: center; font-style: italic; }
+      #inv-print tr { break-inside: avoid; }
+    }
+  </style>
+  <script src="/hh-track.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="Skip to content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/#crews-map" aria-label="HandHop by KLC">
+        <img class="brand-mark" src="/images/logo.png" width="40" height="40" alt="">
+        <span class="brand-text">HandHop <small>by KLC</small></span>
+      </a>
+      <div class="header-tools">
+        <div class="lang-toggle" data-hh-lang-toggle role="group" aria-label="Language">
+          <button type="button" data-hh-lang="en" aria-pressed="true">EN</button>
+          <span class="lang-sep" aria-hidden="true">|</span>
+          <button type="button" data-hh-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <div class="header-actions">
+          <a class="btn btn-quiet" href="/app/" data-i18n="Crew sign in">Crew sign in</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <div class="page-body">
+      <p class="hh-back-row"><a class="hh-back" href="/features/#free" data-hh-back aria-label="Back"><svg class="hh-back-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-hh-back-en>Back</span><span data-hh-back-es lang="es" hidden>Volver</span></a></p>
+      <h1><span data-i18n-show="en">Free invoice maker for local crews</span><span data-i18n-show="es" hidden>Creador de facturas gratis para cuadrillas locales</span></h1>
+      <p class="lead"><span data-i18n-show="en">Fill in the job, add your line items, and get clean totals with tax and discount. Then print it, save it as a PDF, or copy a summary ready to text or email. No account needed, and your draft stays on this device.</span><span data-i18n-show="es" hidden>Llene los datos del trabajo, agregue sus partidas y obtenga totales claros con impuesto y descuento. Luego imprímala, guárdela como PDF o copie un resumen listo para enviar por mensaje o correo. No necesita cuenta, y su borrador se queda en este dispositivo.</span></p>
+
+      <form id="inv-form" novalidate autocomplete="on">
+        <section class="tool-card" aria-labelledby="inv-from-h">
+          <h2 id="inv-from-h"><span data-i18n-show="en">Your crew or business</span><span data-i18n-show="es" hidden>Su cuadrilla o negocio</span></h2>
+          <div class="tool-form">
+            <div class="wide"><label for="f-name"><span data-i18n-show="en">Crew or business name</span><span data-i18n-show="es" hidden>Nombre de la cuadrilla o negocio</span></label><input id="f-name" name="organization" autocomplete="organization" maxlength="80"></div>
+            <div><label for="f-phone"><span data-i18n-show="en">Phone</span><span data-i18n-show="es" hidden>Teléfono</span></label><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30"></div>
+            <div><label for="f-email"><span data-i18n-show="en">Email</span><span data-i18n-show="es" hidden>Correo electrónico</span></label><input id="f-email" type="email" inputmode="email" autocomplete="email" maxlength="80"></div>
+            <div class="wide"><label for="f-town"><span data-i18n-show="en">Town (optional)</span><span data-i18n-show="es" hidden>Ciudad (opcional)</span></label><input id="f-town" maxlength="60" placeholder="Louisville, KY"></div>
+          </div>
+        </section>
+
+        <section class="tool-card" aria-labelledby="inv-to-h">
+          <h2 id="inv-to-h"><span data-i18n-show="en">Customer</span><span data-i18n-show="es" hidden>Cliente</span></h2>
+          <div class="tool-form">
+            <div class="wide"><label for="c-name"><span data-i18n-show="en">Customer or homeowner name</span><span data-i18n-show="es" hidden>Nombre del cliente o dueño de casa</span></label><input id="c-name" maxlength="80"></div>
+            <div><label for="c-addr"><span data-i18n-show="en">Address or town</span><span data-i18n-show="es" hidden>Dirección o ciudad</span></label><input id="c-addr" maxlength="120"></div>
+            <div><label for="c-contact"><span data-i18n-show="en">Phone or email</span><span data-i18n-show="es" hidden>Teléfono o correo electrónico</span></label><input id="c-contact" maxlength="80"></div>
+          </div>
+        </section>
+
+        <section class="tool-card" aria-labelledby="inv-det-h">
+          <h2 id="inv-det-h"><span data-i18n-show="en">Invoice details</span><span data-i18n-show="es" hidden>Datos de la factura</span></h2>
+          <div class="tool-form">
+            <div><label for="i-num"><span data-i18n-show="en">Invoice number</span><span data-i18n-show="es" hidden>Número de factura</span></label><input id="i-num" maxlength="30"></div>
+            <div><label for="i-date"><span data-i18n-show="en">Invoice date</span><span data-i18n-show="es" hidden>Fecha de la factura</span></label><input id="i-date" type="date"></div>
+            <div><label for="i-terms"><span data-i18n-show="en">Payment terms</span><span data-i18n-show="es" hidden>Condiciones de pago</span></label><select id="i-terms"><option value="done">-</option><option value="7">-</option><option value="15">-</option><option value="30">-</option></select></div>
+            <div><label for="i-due"><span data-i18n-show="en">Due date</span><span data-i18n-show="es" hidden>Fecha de vencimiento</span></label><input id="i-due" readonly tabindex="-1" aria-readonly="true"></div>
+          </div>
+        </section>
+
+        <section class="tool-card" aria-labelledby="inv-items-h">
+          <h2 id="inv-items-h"><span data-i18n-show="en">Line items</span><span data-i18n-show="es" hidden>Partidas</span></h2>
+          <p class="inv-lbl"><span data-i18n-show="en">Quick add</span><span data-i18n-show="es" hidden>Agregar rápido</span></p>
+          <div class="inv-presets" id="inv-presets">
+            <button type="button" data-preset="labor">+ <span data-i18n-show="en">Labor</span><span data-i18n-show="es" hidden>Mano de obra</span></button>
+            <button type="button" data-preset="materials">+ <span data-i18n-show="en">Materials</span><span data-i18n-show="es" hidden>Materiales</span></button>
+            <button type="button" data-preset="haul">+ <span data-i18n-show="en">Haul away</span><span data-i18n-show="es" hidden>Retiro de escombros</span></button>
+            <button type="button" data-preset="diag">+ <span data-i18n-show="en">Diagnostic or service call</span><span data-i18n-show="es" hidden>Diagnóstico o visita de servicio</span></button>
+          </div>
+          <div class="inv-items" id="inv-items"></div>
+          <button type="button" class="btn btn-quiet inv-add" id="inv-add"><span data-i18n-show="en">Add a line</span><span data-i18n-show="es" hidden>Agregar una partida</span></button>
+        </section>
+
+        <section class="tool-card" aria-labelledby="inv-tot-h">
+          <h2 id="inv-tot-h"><span data-i18n-show="en">Tax, discount and totals</span><span data-i18n-show="es" hidden>Impuesto, descuento y totales</span></h2>
+          <div class="tool-form">
+            <div><label for="i-tax"><span data-i18n-show="en">Tax % (optional)</span><span data-i18n-show="es" hidden>Impuesto % (opcional)</span></label><input id="i-tax" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="0"></div>
+            <div><label for="i-disc"><span data-i18n-show="en">Discount $ (optional)</span><span data-i18n-show="es" hidden>Descuento $ (opcional)</span></label><input id="i-disc" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div>
+          </div>
+          <ul class="tool-out" aria-live="polite">
+            <li><span><span data-i18n-show="en">Subtotal</span><span data-i18n-show="es" hidden>Subtotal</span></span><b id="t-sub">$0.00</b></li>
+            <li><span><span data-i18n-show="en">Discount</span><span data-i18n-show="es" hidden>Descuento</span></span><b id="t-disc">$0.00</b></li>
+            <li><span><span data-i18n-show="en">Tax</span><span data-i18n-show="es" hidden>Impuesto</span> <span id="t-tax-pct"></span></span><b id="t-tax">$0.00</b></li>
+            <li class="total"><span><span data-i18n-show="en">Total due</span><span data-i18n-show="es" hidden>Total a pagar</span></span><b id="t-total">$0.00</b></li>
+          </ul>
+          <div class="tool-form" style="margin-top:0.8rem">
+            <div class="wide"><label for="i-notes"><span data-i18n-show="en">Notes or payment instructions</span><span data-i18n-show="es" hidden>Notas o instrucciones de pago</span></label><textarea id="i-notes" rows="3" maxlength="600"></textarea></div>
+          </div>
+        </section>
+
+        <section class="tool-card" aria-labelledby="inv-act-h">
+          <h2 id="inv-act-h"><span data-i18n-show="en">Send or save your invoice</span><span data-i18n-show="es" hidden>Envíe o guarde su factura</span></h2>
+          <div class="tool-cta" style="margin-top:0.4rem">
+            <button type="button" class="btn btn-primary" id="inv-print-btn"><span data-i18n-show="en">Print / Save PDF</span><span data-i18n-show="es" hidden>Imprimir / Guardar PDF</span></button>
+            <button type="button" class="btn" id="inv-copy"><span data-i18n-show="en">Copy text summary</span><span data-i18n-show="es" hidden>Copiar resumen en texto</span></button>
+            <button type="button" class="btn btn-quiet" id="inv-clear"><span data-i18n-show="en">Clear / New invoice</span><span data-i18n-show="es" hidden>Borrar / Nueva factura</span></button>
+          </div>
+          <p class="tool-note" id="inv-status" role="status" aria-live="polite"></p>
+          <label for="inv-summary" class="inv-lbl" style="margin-top:0.6rem"><span data-i18n-show="en">Text summary</span><span data-i18n-show="es" hidden>Resumen en texto</span></label>
+          <textarea id="inv-summary" class="inv-summary" rows="8" readonly></textarea>
+          <p class="tool-note"><span data-i18n-show="en">Tip: in the print window, choose Save as PDF to keep a copy. Your draft is saved on this device only and is never sent to HandHop.</span><span data-i18n-show="es" hidden>Consejo: en la ventana de impresión, elija Guardar como PDF para quedarse con una copia. Su borrador se guarda solo en este dispositivo y nunca se envía a HandHop.</span></p>
+        </section>
+      </form>
+
+      <section class="tool-card" aria-labelledby="t-join">
+        <h2 id="t-join"><span data-i18n-show="en">Want jobs from homeowners nearby?</span><span data-i18n-show="es" hidden>¿Quiere trabajos de dueños de casa cerca de usted?</span></h2>
+        <p><span data-i18n-show="en">Join HandHop and pick up jobs from homeowners in Louisville and Southern Indiana with no lead fees. One local crew claims each job, and nobody else gets the homeowner's number.</span><span data-i18n-show="es" hidden>Únase a HandHop y tome trabajos de dueños de casa en Louisville y el sur de Indiana sin pagar por cada contacto. Una sola cuadrilla local toma cada trabajo y nadie más recibe el número del dueño de casa.</span></p>
+        <div class="tool-cta">
+          <a class="btn btn-primary" href="/join/"><span data-i18n-show="en">Join as a crew</span><span data-i18n-show="es" hidden>Únase como cuadrilla</span></a>
+          <a class="btn btn-quiet" href="/app/?mode=login"><span data-i18n-show="en">Crew sign in</span><span data-i18n-show="es" hidden>Iniciar sesión</span></a>
+        </div>
+      </section>
+
+      <div id="inv-print" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p><span data-i18n-show="en">HandHop by KLC. A Louisville and Southern Indiana job board for crews and for people who need a hand around the house.</span><span data-i18n-show="es" hidden>HandHop by KLC. Un tablón de trabajos de Louisville y el sur de Indiana para cuadrillas y para quien necesita una mano en la casa.</span></p>
+    <p class="footer-contact"><span data-i18n="Questions? Email">Questions? Email</span> <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
+    <p class="footer-links"><a href="/app/" data-i18n="Crew sign in">Crew sign in</a><span aria-hidden="true"> · </span><a href="/privacy/" data-i18n="Privacy Policy">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/" data-i18n="Terms">Terms</a></p>
+    <p class="footer-legal"><span data-i18n-show="en">© 2026 KLC Automation LLC. All rights reserved. HandHop™ is a product of KLC Automation LLC.</span><span data-i18n-show="es" hidden lang="es">© 2026 KLC Automation LLC. Todos los derechos reservados. HandHop™ es un producto de KLC Automation LLC.</span></p>
+  </footer>
+
+  <script src="/i18n.js" defer></script>
+  <script>
+    (function () {
+      "use strict";
+      var KEY = "hh_invoice_draft_v1", SEQ = "hh_invoice_seq_v1";
+      var T = {
+        en: {
+          terms: { done: "Due on completion", "7": "Net 7", "15": "Net 15", "30": "Net 30" },
+          presets: { labor: "Labor", materials: "Materials", haul: "Haul away", diag: "Diagnostic or service call" },
+          desc: "Description", qty: "Qty", unit: "Unit price ($)", line: "Line total", remove: "Remove",
+          itemN: "Line ", notesPh: "Cash, check, Venmo, or Zelle accepted",
+          invoice: "INVOICE", from: "From", billTo: "Bill to", num: "Invoice number", date: "Invoice date", due: "Due date", termsL: "Payment terms",
+          sub: "Subtotal", disc: "Discount", tax: "Tax", total: "Total due", notes: "Notes and payment instructions", thanks: "Thank you for your business.",
+          summaryTitle: "Invoice", copied: "Copied. Paste it into your text or email.", copyFail: "Select the summary below and copy it.",
+          confirmClear: "Clear this invoice and start a new one?", cleared: "Cleared. A new invoice is ready.", restored: "Your saved draft is back."
+        },
+        es: {
+          terms: { done: "Pago al terminar el trabajo", "7": "A 7 días", "15": "A 15 días", "30": "A 30 días" },
+          presets: { labor: "Mano de obra", materials: "Materiales", haul: "Retiro de escombros", diag: "Diagnóstico o visita de servicio" },
+          desc: "Descripción", qty: "Cantidad", unit: "Precio unitario ($)", line: "Total de la partida", remove: "Quitar",
+          itemN: "Partida ", notesPh: "Se acepta efectivo, cheque, Venmo o Zelle",
+          invoice: "FACTURA", from: "De", billTo: "Facturar a", num: "Número de factura", date: "Fecha de la factura", due: "Fecha de vencimiento", termsL: "Condiciones de pago",
+          sub: "Subtotal", disc: "Descuento", tax: "Impuesto", total: "Total a pagar", notes: "Notas e instrucciones de pago", thanks: "Gracias por su preferencia.",
+          summaryTitle: "Factura", copied: "Copiado. Péguelo en su mensaje o correo.", copyFail: "Seleccione el resumen de abajo y cópielo.",
+          confirmClear: "¿Desea borrar esta factura y empezar una nueva?", cleared: "Borrada. Ya tiene una factura nueva.", restored: "Recuperamos su borrador guardado."
+        }
+      };
+      var state = null;
+      function lang() { return (window.HH_I18N && window.HH_I18N.getLang && window.HH_I18N.getLang()) === "es" ? "es" : "en"; }
+      function tr() { return T[lang()]; }
+      function $(id) { return document.getElementById(id); }
+      function pad(n, w) { var s = String(n); while (s.length < w) s = "0" + s; return s; }
+      function todayISO() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1, 2) + "-" + pad(d.getDate(), 2); }
+      function parseISO(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+      function fmtDate(s) { var d = parseISO(s); if (!d) return ""; return d.toLocaleDateString(lang() === "es" ? "es-419" : "en-US", { year: "numeric", month: "long", day: "numeric" }); }
+      function addDays(s, n) { var d = parseISO(s); if (!d) return ""; d.setDate(d.getDate() + n); return d.getFullYear() + "-" + pad(d.getMonth() + 1, 2) + "-" + pad(d.getDate(), 2); }
+      function num(v) { var x = parseFloat(String(v).replace(/[^0-9.\-]/g, "")); return isFinite(x) ? x : 0; }
+      function cents(x) { return Math.round((x + Number.EPSILON) * 100) / 100; }
+      function money(x) { var n = cents(x); return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function qtyFmt(x) { return (Math.round(x * 1000) / 1000).toLocaleString("en-US", { maximumFractionDigits: 3 }); }
+      function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+      function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+      function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+
+      function nextNumber() {
+        var y = new Date().getFullYear(), seq = { year: y, n: 0 };
+        try { var s = JSON.parse(lsGet(SEQ) || "null"); if (s && s.year === y && isFinite(s.n)) seq = s; } catch (e) {}
+        seq.n = (+seq.n || 0) + 1;
+        lsSet(SEQ, JSON.stringify(seq));
+        return "INV-" + y + "-" + pad(seq.n, 3);
+      }
+      function blank() { return { from: { name: "", phone: "", email: "", town: "" }, to: { name: "", addr: "", contact: "" }, num: nextNumber(), date: todayISO(), terms: "done", items: [blankItem()], tax: "", disc: "", notes: "" }; }
+      function blankItem(desc, preset) { return { desc: desc || "", preset: preset || "", qty: "1", price: "" }; }
+
+      function save() { lsSet(KEY, JSON.stringify(state)); }
+      function load() {
+        try {
+          var s = JSON.parse(lsGet(KEY) || "null");
+          if (s && s.items && s.items.length) { state = s; return true; }
+        } catch (e) {}
+        state = blank(); return false;
+      }
+
+      function readForm() {
+        state.from = { name: $("f-name").value, phone: $("f-phone").value, email: $("f-email").value, town: $("f-town").value };
+        state.to = { name: $("c-name").value, addr: $("c-addr").value, contact: $("c-contact").value };
+        state.num = $("i-num").value; state.date = $("i-date").value || todayISO(); state.terms = $("i-terms").value;
+        state.tax = $("i-tax").value; state.disc = $("i-disc").value; state.notes = $("i-notes").value;
+        var rows = $("inv-items").querySelectorAll(".inv-item");
+        state.items = Array.prototype.map.call(rows, function (r) {
+          return { desc: r.querySelector(".it-desc").value, preset: r.getAttribute("data-preset") || "", qty: r.querySelector(".it-qty").value, price: r.querySelector(".it-price").value };
+        });
+      }
+      function fillForm() {
+        var f = state.from || {}, t = state.to || {};
+        $("f-name").value = f.name || ""; $("f-phone").value = f.phone || ""; $("f-email").value = f.email || ""; $("f-town").value = f.town || "";
+        $("c-name").value = t.name || ""; $("c-addr").value = t.addr || ""; $("c-contact").value = t.contact || "";
+        $("i-num").value = state.num || ""; $("i-date").value = state.date || todayISO();
+        $("i-terms").value = state.terms || "done";
+        $("i-tax").value = state.tax || ""; $("i-disc").value = state.disc || ""; $("i-notes").value = state.notes || "";
+        renderItems();
+      }
+      function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+      function field(labelText, input, wide) {
+        var d = el("div", wide ? "wide" : null), l = el("label", null, labelText);
+        var id = "inv-" + Math.random().toString(36).slice(2, 9); input.id = id; l.htmlFor = id;
+        d.appendChild(l); d.appendChild(input); return d;
+      }
+      function renderItems() {
+        var L = tr(), box = $("inv-items"); box.textContent = "";
+        state.items.forEach(function (it, i) {
+          var row = el("div", "inv-item"); row.setAttribute("data-preset", it.preset || "");
+          row.setAttribute("aria-label", L.itemN + (i + 1));
+          var desc = el("input", "it-desc"); desc.type = "text"; desc.maxLength = 160;
+          desc.value = it.desc || "";
+          var qty = el("input", "it-qty"); qty.type = "number"; qty.inputMode = "decimal"; qty.min = "0"; qty.step = "0.25"; qty.value = it.qty == null ? "1" : it.qty;
+          var price = el("input", "it-price"); price.type = "number"; price.inputMode = "decimal"; price.min = "0"; price.step = "0.01"; price.value = it.price || ""; price.placeholder = "0.00";
+          row.appendChild(field(L.desc, desc, true));
+          row.appendChild(field(L.qty, qty));
+          row.appendChild(field(L.unit, price));
+          var foot = el("div", "inv-item-foot");
+          var lt = el("span", "inv-line-total"); lt.appendChild(document.createTextNode(L.line + ": ")); lt.appendChild(el("b", "it-total", money(0)));
+          var rm = el("button", "inv-remove", L.remove); rm.type = "button";
+          rm.addEventListener("click", function () {
+            readForm(); state.items.splice(i, 1); if (!state.items.length) state.items.push(blankItem());
+            renderItems(); update(); save();
+          });
+          foot.appendChild(lt); foot.appendChild(rm); row.appendChild(foot);
+          box.appendChild(row);
+        });
+      }
+      function lineTotal(it) { var q = Math.max(0, num(it.qty)), p = Math.max(0, num(it.price)); return cents(q * p); }
+      function totals() {
+        var sub = cents(state.items.reduce(function (a, it) { return a + lineTotal(it); }, 0));
+        var disc = Math.min(Math.max(0, num(state.disc)), sub);
+        var pct = Math.min(Math.max(0, num(state.tax)), 100);
+        var tax = cents((sub - disc) * pct / 100);
+        return { sub: sub, disc: cents(disc), pct: pct, tax: tax, total: cents(sub - disc + tax) };
+      }
+      function dueText() {
+        var L = tr();
+        if (state.terms === "done" || !state.terms) return L.terms.done;
+        return fmtDate(addDays(state.date, +state.terms)) + " (" + L.terms[state.terms] + ")";
+      }
+      function itemDesc(it) { return (it.desc || "").trim(); }
+      function update() {
+        var L = tr(), tt = totals();
+        var rows = $("inv-items").querySelectorAll(".inv-item");
+        Array.prototype.forEach.call(rows, function (r, i) { var b = r.querySelector(".it-total"); if (b && state.items[i]) b.textContent = money(lineTotal(state.items[i])); });
+        $("t-sub").textContent = money(tt.sub);
+        $("t-disc").textContent = tt.disc ? "-" + money(tt.disc) : money(0);
+        $("t-tax").textContent = money(tt.tax);
+        $("t-tax-pct").textContent = tt.pct ? "(" + qtyFmt(tt.pct) + "%)" : "";
+        $("t-total").textContent = money(tt.total);
+        $("i-due").value = dueText();
+        $("inv-summary").value = summary();
+        renderPrint();
+      }
+      function usedItems() { return state.items.filter(function (it) { return itemDesc(it) || num(it.price); }); }
+      function summary() {
+        var L = tr(), tt = totals(), out = [];
+        out.push(L.summaryTitle + " " + (state.num || ""));
+        if (state.from.name) out.push(L.from + ": " + state.from.name + (state.from.town ? ", " + state.from.town : ""));
+        if (state.from.phone || state.from.email) out.push([state.from.phone, state.from.email].filter(Boolean).join(" | "));
+        if (state.to.name) out.push(L.billTo + ": " + state.to.name);
+        out.push(L.date + ": " + fmtDate(state.date));
+        out.push(L.due + ": " + dueText());
+        out.push("");
+        usedItems().forEach(function (it) { out.push("- " + (itemDesc(it) || L.desc) + ": " + qtyFmt(Math.max(0, num(it.qty))) + " x " + money(Math.max(0, num(it.price))) + " = " + money(lineTotal(it))); });
+        out.push("");
+        out.push(L.sub + ": " + money(tt.sub));
+        if (tt.disc) out.push(L.disc + ": -" + money(tt.disc));
+        if (tt.tax) out.push(L.tax + " (" + qtyFmt(tt.pct) + "%): " + money(tt.tax));
+        out.push(L.total + ": " + money(tt.total));
+        if ((state.notes || "").trim()) { out.push(""); out.push(state.notes.trim()); }
+        return out.join("\n");
+      }
+      function renderPrint() {
+        var L = tr(), tt = totals(), p = $("inv-print"); p.textContent = "";
+        var head = el("div", "p-head"), left = el("div"), right = el("div");
+        left.appendChild(el("div", "p-from-name", state.from.name || ""));
+        left.appendChild(el("div", "p-muted", [state.from.town, state.from.phone, state.from.email].filter(Boolean).join("\n")));
+        right.appendChild(el("div", "p-title", L.invoice));
+        var meta = el("div", "p-meta p-muted");
+        meta.textContent = L.num + ": " + (state.num || "") + "\n" + L.date + ": " + fmtDate(state.date) + "\n" + L.due + ": " + dueText();
+        right.appendChild(meta);
+        head.appendChild(left); head.appendChild(right); p.appendChild(head);
+        var bill = el("div", "p-bill"), b1 = el("div");
+        b1.appendChild(el("div", "p-label", L.billTo));
+        b1.appendChild(el("div", null, state.to.name || ""));
+        b1.appendChild(el("div", "p-muted", [state.to.addr, state.to.contact].filter(Boolean).join("\n")));
+        bill.appendChild(b1); p.appendChild(bill);
+        var table = el("table"), thead = el("thead"), hr = el("tr");
+        [[L.desc, ""], [L.qty, "num"], [L.unit, "num"], [L.line, "num"]].forEach(function (h) { var th = el("th", h[1], h[0]); th.scope = "col"; hr.appendChild(th); });
+        thead.appendChild(hr); table.appendChild(thead);
+        var tb = el("tbody");
+        usedItems().forEach(function (it) {
+          var r = el("tr");
+          r.appendChild(el("td", null, itemDesc(it)));
+          r.appendChild(el("td", "num", qtyFmt(Math.max(0, num(it.qty)))));
+          r.appendChild(el("td", "num", money(Math.max(0, num(it.price)))));
+          r.appendChild(el("td", "num", money(lineTotal(it))));
+          tb.appendChild(r);
+        });
+        table.appendChild(tb); p.appendChild(table);
+        var tot = el("table", "p-totals"), ttb = el("tbody");
+        function trow(label, val, cls) { var r = el("tr", cls); r.appendChild(el("td", null, label)); r.appendChild(el("td", "num", val)); ttb.appendChild(r); }
+        trow(L.sub, money(tt.sub));
+        if (tt.disc) trow(L.disc, "-" + money(tt.disc));
+        if (tt.tax) trow(L.tax + " (" + qtyFmt(tt.pct) + "%)", money(tt.tax));
+        trow(L.total, money(tt.total), "p-grand");
+        tot.appendChild(ttb); p.appendChild(tot);
+        if ((state.notes || "").trim()) { var n = el("div", "p-notes"); n.appendChild(el("div", "p-label", L.notes)); n.appendChild(document.createTextNode(state.notes.trim())); p.appendChild(n); }
+        p.appendChild(el("div", "p-thanks", L.thanks));
+      }
+      function fillTerms() {
+        var L = tr();
+        Array.prototype.forEach.call($("i-terms").options, function (o) { o.textContent = L.terms[o.value]; });
+        $("i-notes").placeholder = L.notesPh;
+      }
+      function changed() { readForm(); update(); save(); $("inv-status").textContent = ""; }
+      function addItem(desc, preset) {
+        readForm();
+        var last = state.items[state.items.length - 1];
+        if (last && !itemDesc(last) && !num(last.price) && desc) { last.desc = desc; last.preset = preset || ""; }
+        else state.items.push(blankItem(desc, preset));
+        renderItems(); update(); save();
+        var rows = $("inv-items").querySelectorAll(".inv-item");
+        var target = rows[rows.length - 1];
+        if (target) { var q = target.querySelector(desc ? ".it-price" : ".it-desc"); if (q) q.focus(); }
+      }
+      function copy() {
+        var t = $("inv-summary"), ok = function () { $("inv-status").textContent = tr().copied; }, no = function () { t.focus(); t.select(); $("inv-status").textContent = tr().copyFail; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(ok, no);
+        else { t.select(); try { document.execCommand("copy") ? ok() : no(); } catch (e) { no(); } }
+      }
+      function clearAll() {
+        if (!window.confirm(tr().confirmClear)) return;
+        var keep = { name: state.from.name, phone: state.from.phone, email: state.from.email, town: state.from.town };
+        lsDel(KEY);
+        state = blank(); state.from = keep;
+        fillForm(); update(); save();
+        $("inv-status").textContent = tr().cleared;
+      }
+      function boot() {
+        var restored = load();
+        fillTerms(); fillForm(); update();
+        if (restored) $("inv-status").textContent = tr().restored;
+        $("inv-form").addEventListener("input", changed);
+        $("inv-form").addEventListener("change", changed);
+        $("inv-form").addEventListener("submit", function (e) { e.preventDefault(); });
+        $("inv-items").addEventListener("input", function (e) {
+          var row = e.target.closest && e.target.closest(".inv-item");
+          if (row && e.target.classList.contains("it-desc") && row.getAttribute("data-preset")) row.setAttribute("data-preset", "");
+        });
+        $("inv-add").addEventListener("click", function () { addItem("", ""); });
+        Array.prototype.forEach.call($("inv-presets").querySelectorAll("button"), function (b) {
+          b.addEventListener("click", function () { var k = b.getAttribute("data-preset"); addItem(tr().presets[k], k); });
+        });
+        $("inv-print-btn").addEventListener("click", function () { readForm(); update(); window.print(); });
+        $("inv-copy").addEventListener("click", copy);
+        $("inv-clear").addEventListener("click", clearAll);
+        window.addEventListener("beforeprint", function () { readForm(); update(); });
+        document.addEventListener("hh:langchange", function () {
+          readForm();
+          state.items.forEach(function (it) {
+            if (it.preset) { ["en", "es"].forEach(function (l) { if (it.desc === T[l].presets[it.preset]) it.desc = tr().presets[it.preset]; }); }
+          });
+          fillTerms(); renderItems(); update(); save(); $("inv-status").textContent = "";
+        });
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+    })();
+  </script>
+  <script src="/back-nav.js" defer></script>
+</body>
+</html>
