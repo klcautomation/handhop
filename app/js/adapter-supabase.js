@@ -324,6 +324,23 @@
       if (rel.startsWith("/storage/v1/")) return this.url + rel;
       return this.url + "/storage/v1" + rel;
     }
+    async spotPhoto(token, payload) {
+      const s = await this._session(token);
+      const r = await this._http("/functions/v1/hh-photo-spot", {
+        method: "POST",
+        headers: { apikey: this.key, Authorization: "Bearer " + s.a, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload || {})
+      });
+      let j = null;
+      const txt = await r.text();
+      try { j = txt ? JSON.parse(txt) : null; } catch (e) { j = null; }
+      if (r.status === 401) throw new BackendError("Please sign in again.", "unauthenticated");
+      if (r.status === 403) throw new BackendError("Not allowed", "forbidden");
+      if (r.status === 404 || r.status === 503) return { ok: false, configured: false, error: "unavailable" };
+      if (r.status === 429) return Object.assign({ ok: false, error: "cap_reached" }, j || {});
+      if (!r.ok || !j) return { ok: false, error: "server" };
+      return j;
+    }
   }
   return { SupabaseServer, BackendError };
 });
