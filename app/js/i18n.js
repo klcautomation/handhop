@@ -2021,6 +2021,46 @@
     updateToggles();
     bindToggles();
   }
+  // Past-due scheduled job closeout + How Did We Do? review follow-up (branch only).
+  (function () {
+    var en = {
+      "Mark this job completed": "Mark this job completed",
+      "Your scheduled job has passed. Is it finished?": "Your scheduled job has passed. Is it finished?",
+      "Mark it completed, then send the homeowner a How Did We Do? note to collect a Verified Crew Review on HandHop.": "Mark it completed, then send the homeowner a How Did We Do? note to collect a Verified Crew Review on HandHop.",
+      "{n} scheduled jobs are past their date. This is the oldest one.": "{n} scheduled jobs are past their date. This is the oldest one.",
+      "Open My Jobs": "Open My Jobs",
+      "How Did We Do?": "How Did We Do?",
+      "Send the homeowner this note so they can leave a Verified Crew Review. Reviews stay here on HandHop.": "Send the homeowner this note so they can leave a Verified Crew Review. Reviews stay here on HandHop.",
+      "Review page": "Review page",
+      "Copy review message": "Copy review message",
+      "Copy review link": "Copy review link",
+      "Copied. Paste it into a text or email to the homeowner.": "Copied. Paste it into a text or email to the homeowner.",
+      "Could not copy. Select the message and copy it.": "Could not copy. Select the message and copy it.",
+      "Email homeowner": "Email homeowner",
+      "This scheduled job is past its date. Mark it completed when it is finished.": "This scheduled job is past its date. Mark it completed when it is finished.",
+      "Saved on this phone. The review step opens once it syncs.": "Saved on this phone. The review step opens once it syncs."
+    };
+    var es = {
+      "Mark this job completed": "Marcar este trabajo como completado",
+      "Your scheduled job has passed. Is it finished?": "La fecha de su trabajo programado ya pasó. ¿Ya terminó?",
+      "Mark it completed, then send the homeowner a How Did We Do? note to collect a Verified Crew Review on HandHop.": "Márquelo como completado y luego envíe al propietario una nota de ¿Cómo lo hicimos? para obtener una reseña verificada de la cuadrilla en HandHop.",
+      "{n} scheduled jobs are past their date. This is the oldest one.": "{n} trabajos programados ya pasaron su fecha. Este es el más antiguo.",
+      "Open My Jobs": "Abrir Mis trabajos",
+      "How Did We Do?": "¿Cómo lo hicimos?",
+      "Send the homeowner this note so they can leave a Verified Crew Review. Reviews stay here on HandHop.": "Envíe esta nota al propietario para que pueda dejar una reseña verificada de la cuadrilla. Las reseñas se quedan aquí en HandHop.",
+      "Review page": "Página de reseñas",
+      "Copy review message": "Copiar mensaje de reseña",
+      "Copy review link": "Copiar enlace de reseña",
+      "Copied. Paste it into a text or email to the homeowner.": "Copiado. Péguelo en un mensaje de texto o correo para el propietario.",
+      "Could not copy. Select the message and copy it.": "No se pudo copiar. Seleccione el mensaje y cópielo.",
+      "Email homeowner": "Enviar correo al propietario",
+      "This scheduled job is past its date. Mark it completed when it is finished.": "Este trabajo programado ya pasó su fecha. Márquelo como completado cuando esté terminado.",
+      "Saved on this phone. The review step opens once it syncs.": "Guardado en este teléfono. El paso de la reseña se abre cuando se sincronice."
+    };
+    Object.keys(en).forEach(function (k) { if (!Object.prototype.hasOwnProperty.call(STRINGS.en, k)) STRINGS.en[k] = en[k]; });
+    Object.keys(es).forEach(function (k) { STRINGS.es[k] = es[k]; });
+  })();
+
 
   lang = detect();
   try { document.documentElement.lang = lang; } catch (e) {}
