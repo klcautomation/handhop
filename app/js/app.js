@@ -497,6 +497,7 @@
       moreRow("more-money", t("Money"), "#/money"),
       can("money:all") ? moreRow("more-payments", t("Payments"), "#/payments") : null,
       moreRow("more-expense", t("Add an expense"), "#/expense"),
+      moreRow("more-voice-quote", t("Voice to Quote"), "#/voice-quote"),
       can("slot:read") ? moreRow("more-open-slot", can("slot:write") ? t("Post an afternoon opening") : t("Afternoon openings"), "#/open-slot") : null,
       moreRow("more-alerts", t("Alerts") + (unseen ? " (" + unseen + ")" : ""), "#/alerts"),
       extras.map(asMoreRow),
@@ -865,7 +866,7 @@
       btn("jobs", can("lead:decide") ? "#/list" : "#/my-jobs", t("Jobs"), JOBS.includes(here)),
       btn("crews", "#/crews", t("Crews"), here === "crews" || here === "payouts"),
       btn("reviews", "#/reviews", t("Reviews"), here === "reviews"),
-      btn("more", "#/more", t("More"), here === "more" || here === "settings" || here === "rates" || here === "booking-setup"));
+      btn("more", "#/more", t("More"), here === "more" || here === "settings" || here === "rates" || here === "booking-setup" || here === "voice-quote"));
   }
   // ---------- Back steps back one screen; Home jumps to the dashboard (Dec 16, 2026) ----------
   // Every in-app screen change is a hash change, which pushes a browser history entry. Each entry this app renders gets a
@@ -2530,6 +2531,7 @@
       if (window.HHOwner) {
         if (r === "settings") return await window.HHOwner.viewSettings();
         if (r === "booking-setup" && window.HHBookingSetup) return await window.HHBookingSetup.view();
+        if (r === "voice-quote" && window.HHVoiceQuote) return window.HHVoiceQuote.view();
         if (r === "owner") return await window.HHOwner.viewOwner();
       }
       return viewNotFound();
