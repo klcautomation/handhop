@@ -1569,3 +1569,34 @@ button.hh-people-tile.on { border-color: #1f6b3a; background: rgba(47, 122, 74, 
 .hh-subnav .back { padding-left: 0; }
 .hh-home-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-right: 0; }
 .hh-home-btn .ico-svg { flex: none; }
+
+/* Voice to Quote / Voz a Presupuesto (#/voice-quote), Dec 20, 2026 */
+.vq-mic-wrap { display: flex; justify-content: center; margin: 4px 0 8px; }
+button.vq-mic { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 360px; min-height: 64px; font-size: 1.25rem; border-radius: 999px; }
+button.vq-mic.vq-listening { background: #1f6b3a; border-color: #1f6b3a; }
+.vq-mic-ico { display: inline-flex; }
+.vq-msg:empty, .vq-interim:empty { display: none; }
+#vq-dictate textarea { min-height: 110px; }
+#vq-build { margin-top: 12px; }
+.vq-samples { display: flex; flex-wrap: wrap; gap: 8px; }
+button.vq-sample { flex: 1 1 140px; min-width: 0; }
+.vq-h3 { margin: 16px 0 6px; }
+.vq-rows { list-style: none; margin: 0; padding: 0; }
+.vq-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+.vq-amt { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.vq-amt input { min-width: 0; padding-left: 8px; padding-right: 6px; }
+button.vq-remove { padding: 8px 6px; }
+.vq-add-row { margin: 4px 0 8px; }
+.vq-upgrade { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.vq-upgrade-label { font-weight: 700; flex: 1 0 100%; }
+.vq-upgrade-text { flex: 1 1 160px; min-width: 0; }
+.vq-total-row { display: flex; justify-content: space-between; align-items: center; font-size: 1.25rem; border-top: 1.5px solid var(--line); padding-top: 12px; margin: 16px 0 4px; }
+textarea.vq-preview { white-space: pre-wrap; font-size: 1rem; }
+.vq-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.vq-actions > * { flex: 1 1 150px; min-width: 0; text-align: center; }
+a.vq-link-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; }
+@media (max-width: 520px) {
+  .vq-row { grid-template-columns: minmax(0, 130px) 1fr auto; gap: 6px; }
+  .vq-row > input[type="text"] { grid-column: 1 / -1; }
+  .vq-amt { max-width: 150px; }
+}
