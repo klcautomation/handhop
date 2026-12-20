@@ -506,8 +506,114 @@
       me.memberships.length > 1 ? moreRow("switch-ws", t("Switch workspace"), "#/ws") : null,
       h("button", { type: "button", class: "hh-more-row hh-more-quiet", id: opts.id === "more-screen-list" ? "more-signout" : "signout", onclick: () => signOut() }, t("Sign out")));
   }
+  // ---------- Past-due scheduled homeowner job closeout (branch only) ----------
+  // A homeowner request this workspace claimed and scheduled, whose scheduled date and time have passed, and that is
+  // not completed or released yet. Reads only the signed-in crew's own list (hh_list_job_requests); the completion
+  // uses the same authenticated hh_complete_job_request call as the "Mark completed" button on the request card.
+  const REVIEW_PAGE = "https://handhop.klcautomation.net/post-a-job/";
+  const CLOSEOUT_KEY = () => "hh-closeout-review:" + (me ? me.id : "") + ":" + (wsId || "");
+  function louHM() {
+    try { return new Intl.DateTimeFormat("en-GB", { timeZone: "America/Kentucky/Louisville", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()); }
+    catch (e) { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  }
+  function isPastDueScheduled(r) {
+    if (!r || !isMine(r) || !can("request:act")) return false;
+    if (r.status === "completed" || r.status === "closed" || r.status === "cancelled") return false;
+    if (C.requestStage(r) !== "scheduled") return false;
+    const d = String(r.scheduledDate || ""), tm = String(r.scheduledTime || "").slice(0, 5);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+    const day = today();
+    if (d < day) return true;
+    return d === day && !!tm && tm < louHM();
+  }
+  function pastDueScheduled(list) {
+    return (Array.isArray(list) ? list : []).filter(isPastDueScheduled)
+      .sort((a, b) => (String(a.scheduledDate) + " " + String(a.scheduledTime || "")).localeCompare(String(b.scheduledDate) + " " + String(b.scheduledTime || "")));
+  }
+  function readCloseoutReview() {
+    try { const v = JSON.parse(sessionStorage.getItem(CLOSEOUT_KEY()) || "null"); return v && v.id ? v : null; } catch (e) { return null; }
+  }
+  function saveCloseoutReview(r) {
+    try {
+      sessionStorage.setItem(CLOSEOUT_KEY(), JSON.stringify({ id: r.id, title: r.title || "", town: r.townOrZip || "", date: r.scheduledDate || "",
+        first: firstNameOf(r.customerName), phone: e164(r.customerPhone), email: r.customerEmail || "" }));
+    } catch (e) { /* private mode */ }
+  }
+  function clearCloseoutReview() { try { sessionStorage.removeItem(CLOSEOUT_KEY()); } catch (e) { /* private mode */ } }
+  // The homeowner's private status link holds the review form, and its token is only ever given to the homeowner.
+  // So the crew shares the HandHop request status page and asks the homeowner to open the status link HandHop sent them.
+  function reviewMessage(v) {
+    const es = (window.HH_I18N && HH_I18N.getLang && HH_I18N.getLang()) === "es";
+    const hi = v.first ? (es ? "Hola, " + v.first + ":" : "Hi " + v.first + ",") : (es ? "Hola:" : "Hi,");
+    return es
+      ? hi + " gracias por elegir una cuadrilla local en HandHop. ¿Cómo lo hicimos? Abra el enlace de estado de su solicitud que le envió HandHop (" + REVIEW_PAGE + ") y deje su reseña verificada de la cuadrilla. Su reseña se queda en HandHop. ¡Gracias!"
+      : hi + " thank you for choosing a local crew on HandHop. How did we do? Open the status link for your request that HandHop sent you (" + REVIEW_PAGE + ") and leave your Verified Crew Review. Your review stays on HandHop. Thank you!";
+  }
+  async function copyTextSafe(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall back */ }
+    try {
+      const ta = h("textarea", { readonly: true, "aria-hidden": "true", style: "position:fixed;left:-9999px;top:0" });
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand("copy"); ta.remove(); return ok;
+    } catch (e) { return false; }
+  }
+  async function markPastDueCompleted(r, btn, errEl) {
+    busy(btn, true, t("Saving…"));
+    const mid = window.HHSync.rid("m_");
+    const res = await client.write("completeJobRequest", [wsId, r.id], { mid, label: t("Mark this job completed") });
+    const st = settle(res, mid, errEl);
+    if (st !== "ok") { busy(btn, false, t("Mark this job completed")); if (st === "queued" && errEl) errEl.textContent = t("Saved on this phone. The review step opens once it syncs."); return; }
+    saveCloseoutReview(r);
+    toast(t("Marked completed"));
+    route();
+  }
+  function closeoutWhen(v) {
+    return [v.title || t("Job"), v.town, v.date ? fmtDay(v.date) : ""].filter(Boolean).join(" · ");
+  }
+  function pastDueCloseoutCard(r, n) {
+    const err = inlineErr("closeout-err");
+    const v = { title: r.title, town: r.townOrZip, date: r.scheduledDate };
+    return h("section", { class: "hh-next hh-closeout", id: "next-step", "data-closeout": "past-due", "data-request": r.id },
+      h("p", { class: "hh-next-kicker" }, t("Next step")),
+      h("h2", { class: "hh-next-title", id: "next-title" }, t("Your scheduled job has passed. Is it finished?")),
+      h("p", { class: "hh-closeout-job wrap-any", id: "closeout-job" }, closeoutWhen(v)),
+      h("p", { class: "hh-next-body" }, t("Mark it completed, then send the homeowner a How Did We Do? note to collect a Verified Crew Review on HandHop.")),
+      n > 1 ? h("p", { class: "small muted", id: "closeout-more" }, t("{n} scheduled jobs are past their date. This is the oldest one.", { n })) : null,
+      err,
+      h("div", { class: "hh-next-actions" },
+        h("button", { type: "button", class: "primary hh-next-cta", id: "closeout-complete", onclick: (e) => markPastDueCompleted(r, e.currentTarget, err) }, t("Mark this job completed")),
+        h("button", { type: "button", class: "link hh-next-alt", id: "closeout-open", onclick: () => go("#/my-jobs") }, t("Open My Jobs"))));
+  }
+  function reviewFollowUpCard(v, opts) {
+    opts = opts || {};
+    const msg = reviewMessage(v);
+    const status = h("p", { class: "small hh-review-status", id: opts.inline ? null : "review-followup-status", role: "status", "aria-live": "polite" });
+    const copyBtn = (label, text, id) => h("button", { type: "button", class: id === "review-copy-msg" ? "primary hh-next-cta" : "btn", id: opts.inline ? null : id, "data-review-copy": id, onclick: async () => {
+      status.textContent = (await copyTextSafe(text)) ? t("Copied. Paste it into a text or email to the homeowner.") : t("Could not copy. Select the message and copy it.");
+    } }, label);
+    const es = (window.HH_I18N && HH_I18N.getLang && HH_I18N.getLang()) === "es";
+    const kids = [
+      h("p", { class: "hh-next-kicker" }, t("Marked completed")),
+      h("h2", { class: "hh-next-title", id: opts.inline ? null : "next-title" }, t("How Did We Do?")),
+      h("p", { class: "hh-closeout-job wrap-any" }, closeoutWhen(v)),
+      h("p", { class: "hh-next-body" }, t("Send the homeowner this note so they can leave a Verified Crew Review. Reviews stay here on HandHop.")),
+      h("div", { class: "hh-next-actions" },
+        copyBtn(t("Copy review message"), msg, "review-copy-msg"),
+        copyBtn(t("Copy review link"), REVIEW_PAGE, "review-copy-link"),
+        v.phone ? h("a", { class: "btn", "data-review-sms": "1", href: "sms:" + v.phone + "?&body=" + encodeURIComponent(msg) }, t("Text homeowner")) : null,
+        v.email ? h("a", { class: "btn", "data-review-mail": "1", href: "mailto:" + v.email + "?subject=" + encodeURIComponent(es ? "¿Cómo lo hicimos?" : "How Did We Do?") + "&body=" + encodeURIComponent(msg) }, t("Email homeowner")) : null),
+      h("p", { class: "small hh-review-page" }, t("Review page") + ": ", h("a", { href: REVIEW_PAGE, target: "_blank", rel: "noopener noreferrer", "data-review-link": "1" }, "handhop.klcautomation.net/post-a-job/")),
+      h("p", { class: "hh-review-msg wrap-any", "data-review-msg": "1" }, msg),
+      status,
+      h("div", { class: "hh-next-actions" }, h("button", { type: "button", class: "link hh-next-alt", "data-review-done": "1", id: opts.inline ? null : "review-followup-done", onclick: () => { clearCloseoutReview(); route(); } }, t("Done"))),
+    ];
+    return h("section", { class: "hh-next hh-closeout hh-review-followup" + (opts.inline ? " hh-review-inline" : ""), id: opts.inline ? null : "next-step", "data-closeout": "review", "data-request": v.id }, kids);
+  }
+
   function nextStepCard(s) {
     let title, body, cta, hash, alt = null;
+    if (s.closeoutReview) return reviewFollowUpCard(s.closeoutReview);
+    if (s.pastDue) return pastDueCloseoutCard(s.pastDue, s.pastDueN || 1);
     if (s.newN > 0) {
       title = s.newN === 1 ? t("You have 1 new lead nearby. Tap to see it.") : t("You have {n} new leads nearby. Tap to see them.", { n: s.newN });
       body = t("Neighbors posted these nearby. Each number goes to one crew only.");
@@ -639,7 +745,7 @@
       h("button", { type: "button", class: "link", id: "see-all-jobs", onclick: () => go(can("lead:decide") ? "#/list" : "#/my-jobs") }, t("See all jobs")));
 
     show(header, window.HHOwner ? window.HHOwner.switcher() : null, B && B.bannerShort ? h("p", { class: "test-banner" }, B.bannerShort) : null, syncBar(),
-      nextStepCard({ newN, newHash, nextJob, owed, toScheduleN, followN }), window.HHOwner && window.HHOwner.bookingPromptCard ? window.HHOwner.bookingPromptCard() : null, tiles, window.HHOwner && window.HHOwner.peopleCard ? window.HHOwner.peopleCard() : null, window.HHOwner && window.HHOwner.visitorsCard ? window.HHOwner.visitorsCard() : null, trust, more, avail, todayBox, bottomBar());
+      (() => { const pd = pastDueScheduled(incoming); return nextStepCard({ newN, newHash, nextJob, owed, toScheduleN, followN, closeoutReview: readCloseoutReview(), pastDue: pd[0] || null, pastDueN: pd.length }); })(), window.HHOwner && window.HHOwner.bookingPromptCard ? window.HHOwner.bookingPromptCard() : null, tiles, window.HHOwner && window.HHOwner.peopleCard ? window.HHOwner.peopleCard() : null, window.HHOwner && window.HHOwner.visitorsCard ? window.HHOwner.visitorsCard() : null, trust, more, avail, todayBox, bottomBar());
   }
   // ---------- More (#/more), Crews (#/crews), Reviews (#/reviews), typical rates (#/rates) ----------
   async function viewMore() {
@@ -1338,7 +1444,9 @@
       const rows = C.filterMyJobs(jobs, me.id, f);
       // Jobs are scheduled work. A claimed request with no date yet is still a lead, so it sits in "Leads to schedule".
       const leadsToSchedule = f === "done" ? [] : claimed.filter((r) => C.requestStage(r) === "claimed");
-      const reqJobs = claimed.filter((r) => { const st = C.requestStage(r); return f === "all" ? (st === "scheduled" || st === "completed") : f === "done" ? st === "completed" : st === "scheduled"; })
+      const pendingReview = readCloseoutReview();
+      // A job just closed out from the past-due prompt stays in Active until the crew finishes the How Did We Do? step.
+      const reqJobs = claimed.filter((r) => { const st = C.requestStage(r); return f === "all" ? (st === "scheduled" || st === "completed") : f === "done" ? st === "completed" : (st === "scheduled" || (st === "completed" && !!pendingReview && pendingReview.id === r.id)); })
         .sort((a, b) => reqWhen(a).localeCompare(reqWhen(b)));
       chips.replaceChildren(
         chip(t("Active"), f === "active", { id: "my-jobs-active", onclick: () => { myJobsFilter = "active"; render(); } }),
@@ -2018,13 +2126,15 @@
       if (settle(res, mid, err) === "error") return busy(btn, false, t("Release back to the pool"));
       toast("Released back to the pool"); route();
     } }, t("Release back to pool")) : null;
+    const pastDue = isPastDueScheduled(r);
     const complete = canAct && mine && stage === "scheduled" ? h("button", { class: "primary", type: "button", id: "req-complete-" + r.id, onclick: async (e) => {
+      if (pastDue) return markPastDueCompleted(r, e.currentTarget, err);
       const btn = e.currentTarget; busy(btn, true, t("Saving…"));
       const mid = window.HHSync.rid("m_");
       const res = await client.write("completeJobRequest", [wsId, r.id], { mid, label: t("Mark completed") });
       if (settle(res, mid, err) === "error") return busy(btn, false, t("Mark completed"));
       toast("Marked completed"); route();
-    } }, t("Mark completed")) : null;
+    } }, pastDue ? t("Mark this job completed") : t("Mark completed")) : null;
     const slot = r.sourceSlot;
     const slotLine = slot ? [fmtStamp(slot.date), slot.area, slot.window].filter(Boolean).join(" · ") : "";
     const lines = [
@@ -2076,6 +2186,11 @@
           : t("Photo attached, unlocks when you claim it")));
       }
       lines.push(h("div", { class: "actions request-actions" }, book, approve, pass));
+    }
+    if (mine) {
+      const rv = readCloseoutReview();
+      if (rv && rv.id === r.id && r.status === "completed") lines.push(reviewFollowUpCard(rv, { inline: true }));
+      else if (pastDue) lines.push(h("p", { class: "small muted closeout-hint", "data-closeout": "past-due" }, t("This scheduled job is past its date. Mark it completed when it is finished.")));
     }
     lines.push(readToggleBtn("request", r.id));
     const card = h("article", { class: "card request-card", "data-request": r.id, "data-status": r.status, "data-claimed": mine ? "mine" : "open" }, lines);

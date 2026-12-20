@@ -1569,3 +1569,16 @@ button.hh-people-tile.on { border-color: #1f6b3a; background: rgba(47, 122, 74, 
 .hh-subnav .back { padding-left: 0; }
 .hh-home-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-right: 0; }
 .hh-home-btn .ico-svg { flex: none; }
+
+/* Past-due scheduled job closeout + How Did We Do? review follow-up (branch only) */
+.hh-closeout { border-color: var(--brand); }
+.hh-closeout-job { margin: 0 0 var(--space-1); font-weight: 700; }
+.hh-closeout .hh-next-cta { min-height: 48px; }
+@media (max-width: 899px) { .hh-review-followup { padding-right: 64px; } }
+.hh-review-page { margin: var(--space-1) 0; }
+.hh-review-msg { margin: 0 0 var(--space-2); padding: 12px 14px; border-radius: 12px; background: var(--bg, #f6f6f4); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+.hh-review-followup .hh-next-actions { margin-top: var(--space-1); }
+.hh-review-followup .hh-next-actions .btn { min-height: 44px; }
+.hh-review-status:empty { display: none; }
+.hh-review-inline { margin-top: 12px; padding: 14px; }
+.closeout-hint { margin: 6px 0 0; }
