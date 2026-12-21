@@ -3,28 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Continue to HandHop founding-crew checkout. 90-day free trial, then $49/mo.">
+  <meta name="description" content="Founding crew spot. $49 today, then $49 a month locked for life. Regular price $99.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#99331F">
-  <title>Founding crew checkout · HandHop by KLC</title>
-  <link rel="canonical" href="https://handhop.klcautomation.net/checkout/founding/">
+  <title>Founding crew spot · HandHop by KLC</title>
+  <link rel="canonical" href="https://handhop.klcautomation.net/pay/founding/">
+  <meta http-equiv="refresh" content="0;url=/pay/founding/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HandHop by KLC">
-  <meta property="og:title" content="Founding crew checkout · HandHop by KLC">
-  <meta property="og:description" content="Continue to HandHop founding-crew checkout. 90-day free trial, then $49/mo.">
-  <meta property="og:url" content="https://handhop.klcautomation.net/checkout/founding/">
+  <meta property="og:title" content="Founding crew spot · HandHop by KLC">
+  <meta property="og:description" content="Founding crew spot. $49 today, then $49 a month locked for life. Regular price $99.">
+  <meta property="og:url" content="https://handhop.klcautomation.net/pay/founding/">
   <meta property="og:image" content="https://handhop.klcautomation.net/images/banner.jpg">
-  <meta property="og:image:width" content="1500">
-  <meta property="og:image:height" content="500">
-  <meta property="og:image:alt" content="HandHop: Pick a Pro, or pick up jobs. A Southern Indiana street at dusk, with a pickup truck parked at a porch.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Founding crew checkout · HandHop by KLC">
-  <meta name="twitter:description" content="Continue to HandHop founding-crew checkout. 90-day free trial, then $49/mo.">
+  <meta name="twitter:title" content="Founding crew spot · HandHop by KLC">
+  <meta name="twitter:description" content="Founding crew spot. $49 today, then $49 a month locked for life. Regular price $99.">
   <meta name="twitter:image" content="https://handhop.klcautomation.net/images/banner.jpg">
-  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles.css">
+  <script>
+    (function () {
+      window.location.replace("/pay/founding/" + location.search + location.hash);
+    })();
+  </script>
   <script src="/hh-track.js" defer></script>
 </head>
 <body>
@@ -41,54 +43,21 @@
 
   <main id="main" class="page">
     <div class="page-body">
-      <p class="hh-back-row"><a class="hh-back" href="/" data-hh-back aria-label="Back"><svg class="hh-back-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-hh-back-en>Back</span><span data-hh-back-es lang="es" hidden>Volver</span></a></p>
-      <h1>Join as a founding crew</h1>
-      <p class="lead" id="lead">Your 90-day free trial starts as soon as you create a login. No card is required up front to use the crew app. The founding rate locks in $49/mo after the trial, for as long as you stay subscribed.</p>
-      <p id="price">90-day free trial, then $49/mo for as long as you stay subscribed. The standard plan is $99/mo after the trial. No per-lead fees. Homeowners stay free.</p>
-      <p>By continuing to checkout you agree to our <a href="/terms/">Terms of Service</a> and <a href="/privacy/">Privacy Policy</a>, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance.</p>
-      <p class="actions" id="actions">
-        <a class="btn btn-primary" id="continue" href="/join/?next=founding">Start 90-day trial ($49/mo founding rate after)</a>
-        <a class="btn btn-quiet" id="standard" href="/join/?next=contractor">Standard plan ($99/mo after trial)</a>
+      <h1>Founding crew spot</h1>
+      <p class="lead">$49 today, then $49 a month locked for life. Regular price $99.</p>
+      <p>Taking you to the founding crew offer.</p>
+      <p class="actions">
+        <a class="btn btn-primary" href="/pay/founding/">Continue to the $49/mo pay-today founding offer</a>
       </p>
-      <p id="app-link"><a href="/app/">Skip for now and open the crew app</a></p>
     </div>
   </main>
 
   <footer class="site-footer">
     <p>HandHop by KLC. A Southern Indiana job board for crews and for people who need a hand around the house.</p>
     <p class="footer-contact">Questions? Email <a href="mailto:handhop@klcautomation.net">handhop@klcautomation.net</a></p>
-    <p class="footer-disclaimer" data-i18n="HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.">HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.</p>
+    <p class="footer-disclaimer">HandHop by KLC Automation LLC is a neutral connection platform only. Service providers are independent businesses solely responsible for their own licensing, insurance, and work.</p>
     <p class="footer-links"><a href="/privacy/">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/">Terms of Service</a></p>
     <p class="footer-legal">© 2026 KLC Automation LLC. All rights reserved. HandHop™ is a product of KLC Automation LLC.</p>
   </footer>
-  <script>
-    (function () {
-      var STRIPE_FOUNDING = 'https://buy.stripe.com/dRm00dbTlax81IsgKfes009';
-      var STRIPE_STANDARD = 'https://buy.stripe.com/aFa7sF6z18p086Q79Fes008';
-      var ws = new URLSearchParams(location.search).get("ws") || "";
-      var foundingBtn = document.getElementById("continue");
-      var standardBtn = document.getElementById("standard");
-      var lead = document.getElementById("lead");
-      function stripeUrl(base) {
-        return base + (base.indexOf("?") >= 0 ? "&" : "?") + "client_reference_id=" + encodeURIComponent(ws);
-      }
-      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ws)) {
-        foundingBtn.setAttribute("href", stripeUrl(STRIPE_FOUNDING));
-        foundingBtn.setAttribute("rel", "noopener");
-        foundingBtn.textContent = "Start 90-day trial ($49/mo founding rate after)";
-        standardBtn.setAttribute("href", stripeUrl(STRIPE_STANDARD));
-        standardBtn.setAttribute("rel", "noopener");
-        standardBtn.textContent = "Standard plan ($99/mo after trial)";
-        lead.textContent = "No card is required up front to use the crew app. To lock in the founding $49/mo rate, or to pick the $99/mo standard plan, continue to a secure checkout card form. No charge during the 90-day trial.";
-      } else {
-        foundingBtn.setAttribute("href", "/join/?next=founding");
-        foundingBtn.textContent = "Create your login first ($49/mo founding rate)";
-        standardBtn.setAttribute("href", "/join/?next=contractor");
-        standardBtn.textContent = "Create your login first ($99/mo standard)";
-        lead.textContent = "Create your HandHop login to start the 90-day free trial with no card required up front. You can lock in the $49/mo founding rate, or pick the $99/mo standard plan, whenever you are ready.";
-      }
-    })();
-  </script>
-  <script src="/back-nav.js" defer></script>
 </body>
 </html>
