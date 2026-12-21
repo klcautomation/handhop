@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Create your HandHop contractor login and workspace.">
+  <meta name="description" content="Replace expensive contractor apps with one local crew toolkit built for Louisville and Southern Indiana. Safe Job, Free Invoice Maker, Voice to Quote, Snap and Spot, and local jobs with zero per-lead fees.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#99331F">
   <title data-i18n="Join as a crew · HandHop by KLC">Join as a crew · HandHop by KLC</title>
@@ -11,7 +11,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HandHop by KLC">
   <meta property="og:title" content="Join as a crew · HandHop by KLC">
-  <meta property="og:description" content="Create your HandHop contractor login and workspace.">
+  <meta property="og:description" content="Replace expensive contractor apps with one local crew toolkit built for Louisville and Southern Indiana.">
   <meta property="og:url" content="https://handhop.klcautomation.net/join/">
   <meta property="og:image" content="https://handhop.klcautomation.net/images/banner.jpg">
   <meta property="og:image:width" content="1500">
@@ -19,7 +19,7 @@
   <meta property="og:image:alt" content="HandHop: Pick a Pro, or pick up jobs. A Southern Indiana street at dusk, with a pickup truck parked at a porch.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Join as a crew · HandHop by KLC">
-  <meta name="twitter:description" content="Create your HandHop contractor login and workspace.">
+  <meta name="twitter:description" content="Replace expensive contractor apps with one local crew toolkit built for Louisville and Southern Indiana.">
   <meta name="twitter:image" content="https://handhop.klcautomation.net/images/banner.jpg">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
@@ -37,6 +37,22 @@
     }
     .page #join-form .pw-field .pw-toggle:hover { background: #f8ece9; }
     .page #join-form .pw-field .pw-toggle:focus-visible { outline: 3px solid #99331f; outline-offset: 0; }
+    /* HOP-56: contractor conversion hero on /join/ */
+    .page .join-hero { margin: 0 0 1rem; }
+    .page .join-hero h1 { font-size: clamp(1.6rem, 5.6vw, 2.35rem); line-height: 1.15; margin-bottom: 0.6rem; }
+    .page .join-hero .lead { margin-bottom: 0.8rem; }
+    .page .join-cta { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.4rem 0 0.3rem; }
+    .page .join-cta .btn { flex: 1 1 14rem; text-align: center; justify-content: center; min-height: 52px; }
+    .page .join-cta .btn-secondary { background: var(--paper); color: var(--red); border: 2px solid var(--red); }
+    .page .join-note { font-size: 0.92rem; color: var(--muted); margin: 0.3rem 0 0.9rem; }
+    .page .join-tools { list-style: none; margin: 0.4rem 0 1.1rem; padding: 0; display: grid; gap: 0.55rem; }
+    .page .join-tools li { background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 10px; padding: 0.55rem 0.75rem; min-width: 0; }
+    .page .join-tools strong { display: block; font-size: 1rem; line-height: 1.25; }
+    .page .join-tools strong a { color: var(--red-dark); }
+    .page .join-tools .join-tool-desc { display: block; margin-top: 0.12rem; font-size: 0.94rem; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+    .page .join-day1-title { font-family: var(--serif); font-size: 1.2rem; margin: 0.4rem 0 0.2rem; }
+    .page .join-form-title { font-family: var(--serif); font-size: 1.35rem; margin: 1.2rem 0 0.3rem; }
+    @media (min-width: 700px) { .page .join-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } .page .join-cta .btn { flex: 0 1 auto; } }
   </style>
   <script>
     try { if (sessionStorage.getItem("hh-rates-ticker-dismissed") === "1") document.documentElement.classList.add("hh-rates-ticker-dismissed"); } catch (e) {}
@@ -69,8 +85,25 @@
   <main id="main" class="page">
     <div class="page-body">
       <p class="hh-back-row"><a class="hh-back" href="/" data-hh-back aria-label="Back"><svg class="hh-back-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-hh-back-en>Back</span><span data-hh-back-es lang="es" hidden>Volver</span></a></p>
-      <h1 data-i18n="Join as a crew">Join as a crew</h1>
-      <p class="lead"><span data-i18n-show="en">Set up your crew workspace. No card to sign up and no card to see the job board. Always free for homeowners. Crews pay zero lead fees.</span><span data-i18n-show="es" hidden>Configura el espacio de trabajo de tu cuadrilla. No necesitas tarjeta para registrarte ni para ver el tablón de trabajos. Siempre gratis para dueños de casa. Las cuadrillas pagan cero cargos por contacto.</span></p>
+      <div class="join-hero">
+      <h1><span data-i18n-show="en">Replace expensive contractor apps with one local crew toolkit built for Louisville and Southern Indiana.</span><span data-i18n-show="es" lang="es" hidden>Reemplace las apps costosas para contratistas con un solo kit de herramientas para cuadrillas locales, hecho para Louisville y el sur de Indiana.</span></h1>
+      <p class="lead"><span data-i18n-show="en">Get Day-1 value before your first local job even arrives: protect outside jobs, send invoices, build quotes, and claim local jobs with zero per-lead fees.</span><span data-i18n-show="es" lang="es" hidden>Obtenga valor desde el primer día, antes de que llegue su primer trabajo local: proteja trabajos externos, envíe facturas, prepare cotizaciones y tome trabajos locales con cero cargos por contacto.</span></p>
+      <div class="join-cta">
+        <a class="btn btn-primary" href="#join-form" id="join-hero-cta"><span data-i18n-show="en">Create your crew account</span><span data-i18n-show="es" lang="es" hidden>Cree su cuenta de cuadrilla</span></a>
+        <a class="btn btn-secondary" href="/app/"><span data-i18n-show="en">Open the crew app</span><span data-i18n-show="es" lang="es" hidden>Abra la app de cuadrillas</span></a>
+      </div>
+      <p class="join-note"><span data-i18n-show="en">Want proof first? Try the <a href="/invoice-maker/">Free Invoice Maker</a> or <a href="/safe-job/">HandHop Safe Job</a> right now, no login needed.</span><span data-i18n-show="es" lang="es" hidden>¿Quiere comprobarlo primero? Pruebe ahora el <a href="/invoice-maker/">Creador de facturas gratis</a> o <a href="/safe-job/">HandHop Trabajo Seguro</a>, sin iniciar sesión.</span></p>
+      <p class="join-note"><span data-i18n-show="en">No card to sign up and no card to see the job board. Always free for homeowners.</span><span data-i18n-show="es" lang="es" hidden>No necesita tarjeta para registrarse ni para ver el tablón de trabajos. Siempre gratis para dueños de casa.</span></p>
+      </div>
+
+      <h2 class="join-day1-title"><span data-i18n-show="en">What your crew gets on Day 1</span><span data-i18n-show="es" lang="es" hidden>Lo que su cuadrilla obtiene desde el primer día</span></h2>
+      <ul class="join-tools">
+        <li><strong><span data-i18n-show="en"><a href="/safe-job/">HandHop Safe Job</a></span><span data-i18n-show="es" lang="es" hidden><a href="/safe-job/">HandHop Trabajo Seguro</a></span></strong><span class="join-tool-desc"><span data-i18n-show="en">Lock outside jobs from social groups, texts, calls, or referrals: written scope, payment rules, safety check-in, and a printable evidence pack.</span><span data-i18n-show="es" lang="es" hidden>Proteja trabajos externos de grupos locales, mensajes, llamadas o recomendaciones: alcance por escrito, reglas de pago, registro de seguridad y un paquete de evidencia imprimible.</span></span></li>
+        <li><strong><span data-i18n-show="en"><a href="/invoice-maker/">Free Invoice Maker</a></span><span data-i18n-show="es" lang="es" hidden><a href="/invoice-maker/">Creador de facturas gratis</a></span></strong><span class="join-tool-desc"><span data-i18n-show="en">Send clean PDF invoices from your truck. No login needed to try it.</span><span data-i18n-show="es" lang="es" hidden>Envíe facturas PDF claras desde su camioneta. No necesita iniciar sesión para probarlo.</span></span></li>
+        <li><strong><span data-i18n-show="en">Voice to Quote</span><span data-i18n-show="es" lang="es" hidden>Voz a Presupuesto</span></strong><span class="join-tool-desc"><span data-i18n-show="en">Speak your job notes and get itemized quotes, ready to copy, text, or email.</span><span data-i18n-show="es" lang="es" hidden>Diga en voz alta las notas del trabajo y obtenga cotizaciones detalladas, listas para copiar, enviar por mensaje o por correo.</span></span></li>
+        <li><strong><span data-i18n-show="en">Snap and Spot</span><span data-i18n-show="es" lang="es" hidden>Foto y Detecta</span></strong><span class="join-tool-desc"><span data-i18n-show="en">Take a photo to check likely parts and upgrade options before you quote.</span><span data-i18n-show="es" lang="es" hidden>Tome una foto para revisar las piezas probables y las opciones de mejora antes de cotizar.</span></span></li>
+        <li><strong><span data-i18n-show="en">Local homeowner jobs, zero per-lead fees</span><span data-i18n-show="es" lang="es" hidden>Trabajos locales de dueños de casa, cero cargos por contacto</span></strong><span class="join-tool-desc"><span data-i18n-show="en">Homeowners post what they need. One nearby crew claims the job, and nobody else gets the homeowner's number.</span><span data-i18n-show="es" lang="es" hidden>Los dueños de casa publican lo que necesitan. Una sola cuadrilla cercana toma el trabajo, y nadie más recibe el número del dueño de casa.</span></span></li>
+      </ul>
 
       <section class="join-perks" aria-labelledby="join-perks-title">
         <h2 id="join-perks-title" data-i18n="What crews get on HandHop">What crews get on HandHop</h2>
@@ -82,6 +115,7 @@
           <li data-i18n="Jobs, quotes, payments, and Verified Crew Reviews in one app, in English and Spanish">Jobs, quotes, payments, and Verified Crew Reviews in one app, in English and Spanish</li>
         </ul>
       </section>
+      <h2 class="join-form-title" id="join-form-title"><span data-i18n-show="en">Create your crew account</span><span data-i18n-show="es" lang="es" hidden>Cree su cuenta de cuadrilla</span></h2>
       <form id="join-form" method="post" novalidate>
         <div class="grid">
           <p>
@@ -128,7 +162,7 @@
         </fieldset>
 
         <p class="join-legal-note" data-i18n="Hauling, junk removal, moving, and delivery work may need extra licenses, registrations, and cargo or auto coverage. You are responsible for holding whatever your work requires.">Hauling, junk removal, moving, and delivery work may need extra licenses, registrations, and cargo or auto coverage. You are responsible for holding whatever your work requires.</p>
-        <p class="join-legal-note"><span data-i18n-show="en">Not sure what licenses or permits your jobs need? <a href="/crew-faq/">Read the crew licensing FAQ</a>.</span><span data-i18n-show="es" hidden>¿No sabes qué licencias o permisos necesitan tus trabajos? <a href="/crew-faq/">Lee las preguntas frecuentes sobre licencias para cuadrillas</a>.</span></p>
+        <p class="join-legal-note"><span data-i18n-show="en">Not sure what licenses or permits your jobs need? <a href="/crew-faq/">Read the crew licensing FAQ</a>.</span><span data-i18n-show="es" hidden>¿No sabe qué licencias o permisos necesitan sus trabajos? <a href="/crew-faq/">Lea las preguntas frecuentes sobre licencias para cuadrillas</a>.</span></p>
 
         <p class="consent">
           <label class="consent-card" for="terms"><input id="terms" name="terms" type="checkbox" required><span class="consent-text"><strong data-i18n-html="I agree to the <a href=&quot;/terms/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>Terms of Service</a> and <a href=&quot;/privacy/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>Privacy Policy</a>. I am 18 or older and an independent business, not an employee of KLC Automation LLC.">I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>. I am 18 or older and an independent business, not an employee of KLC Automation LLC.</strong><small data-i18n="I am solely responsible for my licenses, permits, insurance (including auto and cargo for hauling or moving), taxes, pricing, and work. I will defend and hold harmless KLC Automation LLC as the Terms describe, and I agree to get emails and texts about jobs and my account.">I am solely responsible for my licenses, permits, insurance (including auto and cargo for hauling or moving), taxes, pricing, and work. I will defend and hold harmless KLC Automation LLC as the Terms describe, and I agree to get emails and texts about jobs and my account.</small></span></label>
@@ -199,6 +233,76 @@
   </aside>
 
   <script src="/i18n.js" defer></script>
+  <script defer>
+    // Formal "usted" Spanish on /join/ only. i18n.js keeps its dictionary private and applies
+    // it on DOMContentLoaded and on every EN/ES switch, so this repaints the translated
+    // data-i18n nodes and script messages on this page after each apply. Shared entries used
+    // by other pages stay untouched.
+    (function () {
+      var FORMAL = {
+        "Join as a crew": "Únase como cuadrilla",
+        "Join as a crew · HandHop by KLC": "Únase como cuadrilla · HandHop by KLC",
+        "Already have a login? Sign in": "¿Ya tiene una cuenta? Inicie sesión",
+        "Skip $2,400 to $6,000 a year in lead fees (10 leads a month at $20 to $50 each)": "Evite pagar de $2,400 a $6,000 al año en cargos por contacto (10 contactos al mes a $20 a $50 cada uno)",
+        "Fill open afternoons and show on the live crews map": "Llene sus tardes libres y aparezca en el mapa de cuadrillas en vivo",
+        "Services you take": "Servicios que realiza",
+        "Towns you cover": "Zonas que cubre",
+        "Hauling, junk removal, moving, and delivery work may need extra licenses, registrations, and cargo or auto coverage. You are responsible for holding whatever your work requires.": "Los trabajos de acarreo, retiro de basura, mudanzas y entregas pueden necesitar licencias, registros y cobertura de carga o de auto adicionales. Usted es responsable de tener lo que su trabajo requiera.",
+        "Enter a crew or business name.": "Escriba el nombre de la cuadrilla o del negocio.",
+        "Use 8 to 72 characters for the password.": "Use entre 8 y 72 caracteres para la contraseña.",
+        "Pick at least one service.": "Elija al menos un servicio.",
+        "Pick at least one town.": "Elija al menos una zona.",
+        "Please check the box to agree to the Terms of Service and Privacy Policy.": "Marque la casilla para aceptar los Términos de servicio y la Política de privacidad.",
+        "That email already has a login. Sign in instead.": "Ese correo ya tiene un acceso. Inicie sesión en su lugar.",
+        "Your login was created, but the workspace could not be set up. Email handhop@klcautomation.net.": "Su acceso se creó, pero no se pudo configurar el espacio de trabajo. Escriba a handhop@klcautomation.net.",
+        "Couldn't create the login. Try again.": "No se pudo crear el acceso. Inténtelo de nuevo."
+      };
+      // Script-written messages (button label, validation errors) are already translated by the
+      // time they reach the page, so map the informal Spanish output back to the formal form.
+      var INFORMAL_OUT = {
+        "Únete como cuadrilla": "Únase como cuadrilla",
+        "Escribe el nombre de la cuadrilla o del negocio.": "Escriba el nombre de la cuadrilla o del negocio.",
+        "Usa entre 8 y 72 caracteres para la contraseña.": "Use entre 8 y 72 caracteres para la contraseña.",
+        "Elige al menos un servicio.": "Elija al menos un servicio.",
+        "Elige al menos un pueblo.": "Elija al menos una zona.",
+        "Marca la casilla para aceptar los Términos de servicio y la Política de privacidad.": "Marque la casilla para aceptar los Términos de servicio y la Política de privacidad.",
+        "Ese correo ya tiene un acceso. Inicia sesión en su lugar.": "Ese correo ya tiene un acceso. Inicie sesión en su lugar.",
+        "Tu acceso se creó, pero no se pudo configurar el espacio de trabajo. Escribe a handhop@klcautomation.net.": "Su acceso se creó, pero no se pudo configurar el espacio de trabajo. Escriba a handhop@klcautomation.net.",
+        "No se pudo crear el acceso. Inténtalo de nuevo.": "No se pudo crear el acceso. Inténtelo de nuevo."
+      };
+      function isEs() {
+        try { return window.HH_I18N && window.HH_I18N.getLang() === "es"; } catch (e) { return false; }
+      }
+      function formalize() {
+        if (!isEs()) return;
+        document.querySelectorAll("[data-i18n]").forEach(function (el) {
+          var v = FORMAL[el.getAttribute("data-i18n")];
+          if (v && el.textContent !== v) el.textContent = v;
+        });
+        if (FORMAL[document.title]) document.title = FORMAL[document.title];
+        var err = document.getElementById("err");
+        if (err && !err.hidden && INFORMAL_OUT[err.textContent.trim()]) err.textContent = INFORMAL_OUT[err.textContent.trim()];
+        var btn = document.getElementById("submit");
+        if (btn && INFORMAL_OUT[btn.textContent.trim()]) btn.textContent = INFORMAL_OUT[btn.textContent.trim()];
+      }
+      function later() { setTimeout(formalize, 0); }
+      document.addEventListener("hh:langchange", later);
+      document.addEventListener("click", function (e) {
+        if (e.target && e.target.closest && e.target.closest("#submit, [data-hh-lang]")) { later(); setTimeout(formalize, 60); }
+      }, true);
+      document.addEventListener("submit", function () { later(); setTimeout(formalize, 60); }, true);
+      function watch() {
+        var err = document.getElementById("err");
+        if (err && window.MutationObserver) new MutationObserver(formalize).observe(err, { childList: true, characterData: true, subtree: true });
+        var sb = document.getElementById("submit");
+        if (sb && window.MutationObserver) new MutationObserver(formalize).observe(sb, { childList: true, characterData: true, subtree: true });
+        later();
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch);
+      else watch();
+      window.addEventListener("load", later);
+    })();
+  </script>
   <script src="/weather.js" defer></script>
   <script src="/rates-ticker.js" defer></script>
   <script>
