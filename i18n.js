@@ -479,10 +479,10 @@
     ", and confirm you are an independent business solely responsible for your own licenses, permits, and insurance.": ", and confirm you are an independent business solely responsible for your own licenses, permits, and insurance.",
     "Founding crew spot · HandHop by KLC": "Founding crew spot · HandHop by KLC",
     "Founding crew spot": "Founding crew spot",
-    "$49 today, then $49 a month locked for life. Regular price $99.": "$49 today, then $49 a month locked for life. Regular price $99.",
-    "Pay $49 today and lock the founding rate of $49 a month for as long as you stay subscribed. No per-lead fees. Homeowners stay free.": "Pay $49 today and lock the founding rate of $49 a month for as long as you stay subscribed. No per-lead fees. Homeowners stay free.",
+    "90-day free trial, then $49/mo.": "90-day free trial, then $49/mo.",
+    "Start your 90-day free trial and lock in the founding rate of $49/mo after the trial, for as long as you stay subscribed. No charge during the trial. No per-lead fees. Homeowners stay free.": "Start your 90-day free trial and lock in the founding rate of $49/mo after the trial, for as long as you stay subscribed. No charge during the trial. No per-lead fees. Homeowners stay free.",
     "By continuing you agree to our": "By continuing you agree to our",
-    "Pay $49 and lock my spot": "Pay $49 and lock my spot",
+    "Start 90-day free trial": "Start 90-day free trial",
     "© 2026 KLC Automation LLC. All rights reserved. HandHop is a product of KLC Automation LLC.": "© 2026 KLC Automation LLC. All rights reserved. HandHop is a product of KLC Automation LLC.",
     },
     es: {
@@ -973,10 +973,10 @@
     ", and confirm you are an independent business solely responsible for your own licenses, permits, and insurance.": " y confirma que es un negocio independiente, responsable únicamente de sus propias licencias, permisos y seguros.",
     "Founding crew spot · HandHop by KLC": "Lugar de cuadrilla fundadora · HandHop by KLC",
     "Founding crew spot": "Lugar de cuadrilla fundadora",
-    "$49 today, then $49 a month locked for life. Regular price $99.": "$49 hoy, y después $49 al mes, fijo de por vida. Precio regular: $99.",
-    "Pay $49 today and lock the founding rate of $49 a month for as long as you stay subscribed. No per-lead fees. Homeowners stay free.": "Pague $49 hoy y asegure la tarifa de fundador de $49 al mes mientras mantenga su suscripción. Sin cargos por contacto. Siempre gratis para dueños de casa.",
+    "90-day free trial, then $49/mo.": "Prueba gratuita de 90 días, luego $49/mes.",
+    "Start your 90-day free trial and lock in the founding rate of $49/mo after the trial, for as long as you stay subscribed. No charge during the trial. No per-lead fees. Homeowners stay free.": "Comience su prueba gratuita de 90 días y asegure la tarifa de cuadrilla fundadora de $49/mes después de la prueba, mientras mantenga su suscripción. No se le cobra nada durante la prueba. Sin cargos por contacto. Siempre gratis para dueños de casa.",
     "By continuing you agree to our": "Al continuar, usted acepta nuestros",
-    "Pay $49 and lock my spot": "Pagar $49 y asegurar mi lugar",
+    "Start 90-day free trial": "Comience su prueba gratuita de 90 días",
     "© 2026 KLC Automation LLC. All rights reserved. HandHop is a product of KLC Automation LLC.": "© 2026 KLC Automation LLC. Todos los derechos reservados. HandHop es un producto de KLC Automation LLC.",
     }
   };
