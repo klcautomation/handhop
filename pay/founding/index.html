@@ -51,9 +51,11 @@
       <p class="lead" data-i18n="90-day free trial, then $49/mo.">90-day free trial, then $49/mo.</p>
       <p data-i18n="Start your 90-day free trial and lock in the founding rate of $49/mo after the trial, for as long as you stay subscribed. No charge during the trial. No per-lead fees. Homeowners stay free.">Start your 90-day free trial and lock in the founding rate of $49/mo after the trial, for as long as you stay subscribed. No charge during the trial. No per-lead fees. Homeowners stay free.</p>
       <p><span data-i18n="By continuing you agree to our">By continuing you agree to our</span> <a href="/terms/" data-i18n="Terms of Service">Terms of Service</a> <span data-i18n="and">and</span> <a href="/privacy/" data-i18n="Privacy Policy">Privacy Policy</a><span data-i18n=", and confirm you are an independent business solely responsible for your own licenses, permits, and insurance.">, and confirm you are an independent business solely responsible for your own licenses, permits, and insurance.</span></p>
-      <p class="actions">
-        <a class="btn btn-primary" href="https://buy.stripe.com/dRm00dbTlax81IsgKfes009" rel="noopener" data-i18n="Start 90-day free trial">Start 90-day free trial</a>
+      <p class="actions" id="founding-actions">
+        <a class="btn btn-primary" id="founding-cta" href="/join/?next=founding">Start 90-day free trial</a>
       </p>
+      <p id="founding-app-link"></p>
+      <noscript><p><a href="/app/">Already have a login? Open the crew app</a></p></noscript>
     </div>
   </main>
   <footer class="site-footer">
@@ -63,6 +65,121 @@
     <p class="footer-links"><a href="/privacy/" data-i18n="Privacy Policy">Privacy Policy</a><span aria-hidden="true"> · </span><a href="/terms/" data-i18n="Terms of Service">Terms of Service</a></p>
     <p class="footer-legal" data-i18n="© 2026 KLC Automation LLC. All rights reserved. HandHop is a product of KLC Automation LLC.">© 2026 KLC Automation LLC. All rights reserved. HandHop is a product of KLC Automation LLC.</p>
   </footer>
+  <script>
+    (function () {
+      // Founding crew spot: 90-day free trial, then $49/mo. The crew's workspace id goes in client_reference_id so the
+      // Stripe event lands on the right crew (hh_apply_stripe_event returns no_workspace without it), and the signed-in
+      // email is filled in on the card form. Same inputs as /checkout/contractor/: ?ws=<workspace id> and #email=<email>.
+      // Founding visitors usually arrive without ?ws=, so a crew already signed in on this device is matched from the
+      // crew app session (hh-session) and its saved workspace (hh-ws:<user id>), or the first membership from hh_me.
+      // Anyone we cannot match to a workspace is asked to create a login or sign in first, like /checkout/contractor/.
+      var PAY_LINK = "https://buy.stripe.com/dRm00dbTlax81IsgKfes009";
+      var SB_URL = "https://qxyhgtzyvwzjdpreszvk.supabase.co";
+      var SB_KEY = "sb_publishable_T_SN-bIc6ZPVczlbVlIvGg_C53uDkGU"; // public anon/publishable key, same one every HandHop page already ships
+      var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      var qs = new URLSearchParams(location.search);
+      var ws = qs.get("ws") || "";
+      var email = "";
+      try {
+        email = new URLSearchParams((location.hash || "").replace(/^#/, "")).get("email") || qs.get("email") || "";
+      } catch (e) { email = ""; }
+      function cleanEmail(v) {
+        v = String(v || "").trim();
+        return (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 200) ? v : "";
+      }
+      email = cleanEmail(email);
+      var btn = document.getElementById("founding-cta");
+      var actions = document.getElementById("founding-actions");
+      var appLink = document.getElementById("founding-app-link");
+      var view = "checking";
+      var payUrl = "";
+      function currentLang() {
+        if (window.HH_I18N && typeof window.HH_I18N.getLang === "function") return window.HH_I18N.getLang() === "es" ? "es" : "en";
+        var lang = "en";
+        try {
+          var q = qs.get("lang") || "";
+          var l = q || localStorage.getItem("hh_lang") || localStorage.getItem("hh-lang") || "";
+          if (/^es/i.test(l)) lang = "es";
+        } catch (e) {}
+        return lang;
+      }
+      function session() {
+        var tok = null;
+        try { tok = JSON.parse(localStorage.getItem("hh-session") || "null"); } catch (e) { tok = null; }
+        return tok && tok.a && tok.r ? tok : null;
+      }
+      function rpc(tok, name, body) {
+        return fetch(SB_URL + "/rest/v1/rpc/" + name, {
+          method: "POST",
+          headers: { apikey: SB_KEY, Authorization: "Bearer " + tok.a, "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(body || {})
+        }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      }
+      function showPay(id) {
+        view = "pay";
+        payId = id;
+        var lang = currentLang();
+        payUrl = PAY_LINK + "?client_reference_id=" + encodeURIComponent(String(id).toLowerCase()) + (email ? "&prefilled_email=" + encodeURIComponent(email) : "");
+        btn.setAttribute("href", payUrl);
+        btn.setAttribute("rel", "noopener");
+        btn.hidden = false;
+        btn.textContent = lang === "es" ? "Comience su prueba gratuita de 90 d\u00edas" : "Start 90-day free trial";
+        if (appLink) appLink.innerHTML = "";
+        if (window.HH_FOUNDING) window.HH_FOUNDING.ready("pay", payUrl);
+      }
+      function renderSignedOut() {
+        view = "signed-out";
+        var lang = currentLang();
+        payUrl = "";
+        btn.removeAttribute("rel");
+        btn.setAttribute("href", "/join/?next=founding");
+        btn.hidden = false;
+        btn.textContent = lang === "es" ? "Cree su acceso primero" : "Create your login first";
+        if (appLink) appLink.innerHTML = lang === "es" ? '\u00bfYa tiene acceso? <a href="/app/">Abrir la app de la cuadrilla</a>' : 'Already have a login? <a href="/app/">Open the crew app</a>';
+        if (window.HH_FOUNDING) window.HH_FOUNDING.ready("signed-out", "");
+      }
+      function fromSession() {
+        var tok = session();
+        if (!tok) return Promise.resolve("");
+        if (!email) email = cleanEmail(tok.em);
+        var saved = "";
+        try { saved = tok.id ? (localStorage.getItem("hh-ws:" + tok.id) || "") : ""; } catch (e) { saved = ""; }
+        if (UUID.test(saved)) return Promise.resolve(saved);
+        return rpc(tok, "hh_me", {}).then(function (me) {
+          var list = me && Array.isArray(me.memberships) ? me.memberships : [];
+          for (var i = 0; i < list.length; i++) {
+            var id = list[i] && list[i].workspaceId;
+            if (id && UUID.test(id)) return id;
+          }
+          return "";
+        });
+      }
+      btn.hidden = true; // wait until we know the crew, so nobody leaves for Stripe without the workspace id
+      var done = false;
+      function finish(id) {
+        if (done) return;
+        done = true;
+        if (id && UUID.test(id)) showPay(id); else renderSignedOut();
+      }
+      var fallback = setTimeout(function () { finish(""); }, 6000);
+      if (UUID.test(ws) && !email) { var t0 = session(); if (t0) email = cleanEmail(t0.em); }
+      var start = UUID.test(ws) ? Promise.resolve(ws) : fromSession();
+      start.then(function (id) { clearTimeout(fallback); finish(id); }, function () { clearTimeout(fallback); finish(""); });
+      var payId = "";
+      function repaint() {
+        if (view === "pay") showPay(payId);
+        else if (view === "signed-out") renderSignedOut();
+      }
+      document.addEventListener("hh:langchange", repaint);
+      document.addEventListener("click", function (e) {
+        if (e.target && e.target.closest && e.target.closest("[data-hh-lang]")) setTimeout(repaint, 0);
+      });
+      // i18n.js applies the saved language on load without an event, so repaint once it has run.
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(repaint, 0); });
+      else setTimeout(repaint, 0);
+      window.addEventListener("load", repaint);
+    })();
+  </script>
   <script src="/i18n.js" defer></script>
   <script src="/back-nav.js" defer></script>
 </body>

@@ -8,11 +8,74 @@
 <meta name="theme-color" content="#99331F">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="canonical" href="https://handhop.klcautomation.net/pay/founding/go/">
-<meta http-equiv="refresh" content="0;url=https://buy.stripe.com/dRm00dbTlax81IsgKfes009">
 <script>
 (function () {
-  var BASE = "https://buy.stripe.com/dRm00dbTlax81IsgKfes009";
-  window.location.replace(BASE);
+  // Founding checkout hop. Same attribution as /pay/founding/ and /checkout/contractor/: the workspace id goes in
+  // client_reference_id and the signed-in email in prefilled_email, so the Stripe event lands on the right crew.
+  // Inputs: ?ws=<workspace id> and #email=<email>, or a crew already signed in on this device (hh-session plus
+  // hh-ws:<user id>, or the first membership from hh_me). With no workspace match, go to /pay/founding/ (keeping the
+  // query and hash), which asks the visitor to create a login or sign in first. Never open Stripe without the id.
+  var PAY_LINK = "https://buy.stripe.com/dRm00dbTlax81IsgKfes009";
+  var SB_URL = "https://qxyhgtzyvwzjdpreszvk.supabase.co";
+  var SB_KEY = "sb_publishable_T_SN-bIc6ZPVczlbVlIvGg_C53uDkGU"; // public anon/publishable key, same one every HandHop page already ships
+  var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  var qs = new URLSearchParams(location.search);
+  var ws = qs.get("ws") || "";
+  var email = "";
+  try {
+    email = new URLSearchParams((location.hash || "").replace(/^#/, "")).get("email") || qs.get("email") || "";
+  } catch (e) { email = ""; }
+  function cleanEmail(v) {
+    v = String(v || "").trim();
+    return (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 200) ? v : "";
+  }
+  email = cleanEmail(email);
+  function session() {
+    var tok = null;
+    try { tok = JSON.parse(localStorage.getItem("hh-session") || "null"); } catch (e) { tok = null; }
+    return tok && tok.a && tok.r ? tok : null;
+  }
+  function rpc(tok, name, body) {
+    return fetch(SB_URL + "/rest/v1/rpc/" + name, {
+      method: "POST",
+      headers: { apikey: SB_KEY, Authorization: "Bearer " + tok.a, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body || {})
+    }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+  function fromSession() {
+    var tok = session();
+    if (!tok) return Promise.resolve("");
+    if (!email) email = cleanEmail(tok.em);
+    var saved = "";
+    try { saved = tok.id ? (localStorage.getItem("hh-ws:" + tok.id) || "") : ""; } catch (e) { saved = ""; }
+    if (UUID.test(saved)) return Promise.resolve(saved);
+    return rpc(tok, "hh_me", {}).then(function (me) {
+      var list = me && Array.isArray(me.memberships) ? me.memberships : [];
+      for (var i = 0; i < list.length; i++) {
+        var id = list[i] && list[i].workspaceId;
+        if (id && UUID.test(id)) return id;
+      }
+      return "";
+    });
+  }
+  var done = false;
+  function finish(id) {
+    if (done) return;
+    done = true;
+    var dest;
+    if (id && UUID.test(id)) {
+      dest = PAY_LINK + "?client_reference_id=" + encodeURIComponent(String(id).toLowerCase()) + (email ? "&prefilled_email=" + encodeURIComponent(email) : "");
+    } else {
+      dest = "/pay/founding/" + location.search + location.hash;
+    }
+    var a = document.getElementById("continue");
+    if (a) a.setAttribute("href", dest);
+    window.location.replace(dest);
+  }
+  if (UUID.test(ws) && !email) { var t0 = session(); if (t0) email = cleanEmail(t0.em); }
+  var fallback = setTimeout(function () { finish(""); }, 6000);
+  var start = UUID.test(ws) ? Promise.resolve(ws) : fromSession();
+  start.then(function (id) { clearTimeout(fallback); finish(id); }, function () { clearTimeout(fallback); finish(""); });
 })();
 </script>
 <style>
@@ -26,7 +89,8 @@ a{color:#fcfcfc}
 <body>
 <div class="w">
 <p>Taking you to checkout.</p>
-<p><a href="https://buy.stripe.com/dRm00dbTlax81IsgKfes009">Continue to checkout</a></p>
+<p><a id="continue" href="/pay/founding/">Continue to the founding crew offer</a></p>
+<noscript><p><a href="/pay/founding/">Continue to the founding crew offer</a></p></noscript>
 </div>
 </body>
 </html>
