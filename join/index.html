@@ -447,7 +447,9 @@
                 }
               }
             } catch (e) {}
-            location.assign("/app/");
+            // Crews who came from the founding offer (next=founding) go back to it. Their session and workspace are saved
+            // above, so /pay/founding/ can attach client_reference_id and prefilled_email. Everyone else goes to the crew app.
+            location.assign(next === "founding" ? "/pay/founding/" : "/app/");
           });
         })
         .catch(function (e) {

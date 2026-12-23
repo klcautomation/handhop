@@ -42,20 +42,27 @@
       body: JSON.stringify(body || {})
     }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
-  function fromSession() {
+  function resolveWorkspace() {
+    // ?ws= is only a hint. It is used only when the signed-in session's memberships (hh_me) include that workspace,
+    // so nobody can send another crew's workspace id to Stripe. Otherwise use the session's saved workspace if it is
+    // one of theirs, or their first membership. No session, or no membership, means no workspace: go to /pay/founding/,
+    // which shows the login prompt.
     var tok = session();
     if (!tok) return Promise.resolve("");
     if (!email) email = cleanEmail(tok.em);
-    var saved = "";
-    try { saved = tok.id ? (localStorage.getItem("hh-ws:" + tok.id) || "") : ""; } catch (e) { saved = ""; }
-    if (UUID.test(saved)) return Promise.resolve(saved);
     return rpc(tok, "hh_me", {}).then(function (me) {
       var list = me && Array.isArray(me.memberships) ? me.memberships : [];
+      var ids = [];
       for (var i = 0; i < list.length; i++) {
         var id = list[i] && list[i].workspaceId;
-        if (id && UUID.test(id)) return id;
+        if (id && UUID.test(id)) ids.push(String(id).toLowerCase());
       }
-      return "";
+      if (!ids.length) return "";
+      if (UUID.test(ws) && ids.indexOf(ws.toLowerCase()) >= 0) return ws.toLowerCase();
+      var saved = "";
+      try { saved = tok.id ? String(localStorage.getItem("hh-ws:" + tok.id) || "").toLowerCase() : ""; } catch (e) { saved = ""; }
+      if (UUID.test(saved) && ids.indexOf(saved) >= 0) return saved;
+      return ids[0];
     });
   }
   var done = false;
@@ -72,9 +79,8 @@
     if (a) a.setAttribute("href", dest);
     window.location.replace(dest);
   }
-  if (UUID.test(ws) && !email) { var t0 = session(); if (t0) email = cleanEmail(t0.em); }
-  var fallback = setTimeout(function () { finish(""); }, 6000);
-  var start = UUID.test(ws) ? Promise.resolve(ws) : fromSession();
+    var fallback = setTimeout(function () { finish(""); }, 6000);
+  var start = resolveWorkspace();
   start.then(function (id) { clearTimeout(fallback); finish(id); }, function () { clearTimeout(fallback); finish(""); });
 })();
 </script>
