@@ -1,0 +1,215 @@
+{
+  "schema": 1,
+  "about": "HandHop contractor release notes. Single source of truth for the in-app Updates notice in /app/ and the contractor release email drafts (scripts/render-release-email.mjs). Newest release first. Each release id must be unique and must sort after every older id (use YYYY-MM-DD, add -b, -c for a second release on the same day). Adding a release with a newer id makes the in-app notice pop up once for every signed-in crew.",
+  "releases": [
+    {
+      "id": "2026-12-21",
+      "date": "2026-12-21",
+      "shippedIn": [
+        "47d70f7",
+        "ada783e",
+        "56a2b64"
+      ],
+      "title": {
+        "en": "Safe Job and clearer contractor pages",
+        "es": "Safe Job y páginas más claras para contratistas"
+      },
+      "items": [
+        {
+          "en": {
+            "title": "HandHop Safe Job",
+            "body": "Open Safe Job from More. Check a job against your private Do-Not-Book list before you roll, check in during the job, see the job timeline, share a live status link, and freeze work with Stop-Work if something is not safe."
+          },
+          "es": {
+            "title": "HandHop Safe Job",
+            "body": "Abra Safe Job desde Más. Revise un trabajo contra su lista privada de No Reservar antes de salir, registre su estado durante el trabajo, vea la línea de tiempo, comparta un enlace de estado en vivo y congele el trabajo con la detención de trabajo si algo no es seguro."
+          }
+        },
+        {
+          "en": {
+            "title": "Contractor pages explain the crew toolkit",
+            "body": "The Join and Features pages now walk through the tools your crew can use from day one: Safe Job, the Free Invoice Maker, Voice to Quote, Snap and Spot, scheduling, and job tracking."
+          },
+          "es": {
+            "title": "Las páginas para contratistas explican el kit de la cuadrilla",
+            "body": "Las páginas para unirse como cuadrilla y de Funciones ahora explican las herramientas que su cuadrilla puede usar desde el primer día: Safe Job, el Creador de facturas gratis, Voz a Presupuesto, Foto y Detecta, la agenda y el seguimiento de trabajos."
+          }
+        },
+        {
+          "en": {
+            "title": "Founding Crew offer: 90-day free trial",
+            "body": "The Founding Crew pages now show a 90-day free trial for crews that join as a Founding Crew."
+          },
+          "es": {
+            "title": "Oferta de Cuadrilla Fundadora: prueba gratis de 90 días",
+            "body": "Las páginas de Cuadrilla Fundadora ahora muestran una prueba gratis de 90 días para las cuadrillas que se unen como Cuadrilla Fundadora."
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-20",
+      "date": "2026-12-20",
+      "shippedIn": [
+        "a00c669",
+        "5450619",
+        "015194b"
+      ],
+      "title": {
+        "en": "Quote, photo, invoice, and closeout tools",
+        "es": "Herramientas para presupuestos, fotos, facturas y cierre de trabajos"
+      },
+      "items": [
+        {
+          "en": {
+            "title": "Voice to Quote",
+            "body": "Open Voice to Quote from More. Speak or type your job notes, and HandHop builds editable line items with a live total. Copy the estimate or send it as a text or email draft."
+          },
+          "es": {
+            "title": "Voz a Presupuesto",
+            "body": "Abra Voz a Presupuesto desde Más. Dicte o escriba las notas del trabajo, y HandHop arma partidas editables con un total en vivo. Copie el presupuesto o envíelo como borrador de mensaje de texto o correo."
+          }
+        },
+        {
+          "en": {
+            "title": "Snap and Spot",
+            "body": "Open Snap and Spot from More. Take or upload a job photo to see likely parts, local price ranges, and suggested upgrades before you quote."
+          },
+          "es": {
+            "title": "Foto y Detecta",
+            "body": "Abra Foto y Detecta desde Más. Tome o suba una foto del trabajo para ver las piezas probables, los rangos de precios locales y las mejoras sugeridas antes de cotizar."
+          }
+        },
+        {
+          "en": {
+            "title": "Free Invoice Maker",
+            "body": "Build an invoice with trade presets, tax, and discount, then print it or save it as a PDF. It runs in the browser with no login, and it is linked from the Features page."
+          },
+          "es": {
+            "title": "Creador de facturas gratis",
+            "body": "Arme una factura con plantillas por oficio, impuestos y descuento, y luego imprímala o guárdela como PDF. Funciona en el navegador sin iniciar sesión, y tiene un enlace desde la página de Funciones."
+          }
+        },
+        {
+          "en": {
+            "title": "Past-due job closeout",
+            "body": "When a scheduled homeowner job is past its date, the Next step card on Home asks if it is finished. Mark it completed, then send the homeowner a How Did We Do? note to collect a Verified Crew Review on HandHop."
+          },
+          "es": {
+            "title": "Cierre de trabajos con fecha vencida",
+            "body": "Cuando un trabajo programado de un propietario ya pasó su fecha, la tarjeta Siguiente paso en Inicio le pregunta si ya terminó. Márquelo como completado y luego envíe al propietario una nota de ¿Cómo lo hicimos? para obtener una reseña verificada de la cuadrilla en HandHop."
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17",
+      "date": "2026-12-17",
+      "shippedIn": [
+        "88c12fe"
+      ],
+      "title": {
+        "en": "Easier Back and Home buttons",
+        "es": "Botones Atrás e Inicio más fáciles"
+      },
+      "items": [
+        {
+          "en": {
+            "title": "Back goes back one screen",
+            "body": "Back now returns to the screen you came from. For example, More, then Money, then Back returns to More instead of jumping to Home."
+          },
+          "es": {
+            "title": "Atrás regresa una pantalla",
+            "body": "Atrás ahora regresa a la pantalla de donde vino. Por ejemplo, Más, luego Dinero, luego Atrás regresa a Más en lugar de saltar a Inicio."
+          }
+        },
+        {
+          "en": {
+            "title": "Home button next to Back",
+            "body": "A Home button sits next to Back on every sub-screen, so you can jump straight to Home in one tap."
+          },
+          "es": {
+            "title": "Botón Inicio junto a Atrás",
+            "body": "Un botón Inicio aparece junto a Atrás en cada pantalla secundaria, para que pueda ir directo a Inicio con un solo toque."
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-16",
+      "date": "2026-12-16",
+      "shippedIn": [
+        "7a21bee",
+        "b7f62c1",
+        "8cfb874",
+        "084bba5"
+      ],
+      "title": {
+        "en": "Booking, photos, planning tools, and Ask Hoppy",
+        "es": "Reservas, fotos, herramientas de planeación y Ask Hoppy"
+      },
+      "items": [
+        {
+          "en": {
+            "title": "Job photos on homeowner requests",
+            "body": "Homeowners can attach photos when they post a job, so your crew can see the work before you claim it."
+          },
+          "es": {
+            "title": "Fotos en las solicitudes de propietarios",
+            "body": "Los propietarios pueden adjuntar fotos cuando publican un trabajo, para que su cuadrilla vea el trabajo antes de tomarlo."
+          }
+        },
+        {
+          "en": {
+            "title": "Booking setup and online booking",
+            "body": "Set up your HandHop booking page from the crew app, and homeowners can book from it. Booking pages work in Spanish too."
+          },
+          "es": {
+            "title": "Configuración de reservas y reservas en línea",
+            "body": "Configure su página de reservas de HandHop desde la aplicación de la cuadrilla, y los propietarios pueden reservar desde ella. Las páginas de reservas también funcionan en español."
+          }
+        },
+        {
+          "en": {
+            "title": "Quote calculator and weather board",
+            "body": "The Features page links a quote calculator for quick estimates and a weather board to help you plan outdoor jobs."
+          },
+          "es": {
+            "title": "Calculadora de presupuestos y tablero del clima",
+            "body": "La página de Funciones tiene enlaces a una calculadora de presupuestos para estimados rápidos y a un tablero del clima para ayudarle a planear trabajos al aire libre."
+          }
+        },
+        {
+          "en": {
+            "title": "Leads in More",
+            "body": "Live Local Leads now has its own row in More, so the public feed is one tap away."
+          },
+          "es": {
+            "title": "Oportunidades locales en vivo en Más",
+            "body": "Oportunidades locales en vivo ahora tiene su propia fila en Más, para que la fuente pública esté a un solo toque."
+          }
+        },
+        {
+          "en": {
+            "title": "Ask Hoppy in the crew app",
+            "body": "Ask Hoppy answers crew questions in English and Spanish. On phones it is the round H button above the bottom menu."
+          },
+          "es": {
+            "title": "Ask Hoppy en la aplicación de la cuadrilla",
+            "body": "Ask Hoppy responde las preguntas de la cuadrilla en inglés y en español. En teléfonos es el botón redondo H arriba del menú inferior."
+          }
+        },
+        {
+          "en": {
+            "title": "Trial crews can claim a lead without a card",
+            "body": "Crews still in their free trial can claim a lead without adding a card first."
+          },
+          "es": {
+            "title": "Las cuadrillas en prueba pueden tomar un trabajo sin tarjeta",
+            "body": "Las cuadrillas que todavía están en su prueba gratis pueden tomar un trabajo sin agregar una tarjeta primero."
+          }
+        }
+      ]
+    }
+  ]
+}

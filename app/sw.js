@@ -1,7 +1,7 @@
 // HandHop Crew offline shell. Same-origin app files only; backend data is never cached here.
-const VERSION = "20261220d-hard-reset"; // the release build stamps this, so each release gets a fresh cache
+const VERSION = "20261225a-hard-reset"; // the release build stamps this, so each release gets a fresh cache
 const CACHE = "hh-crew-shell-" + VERSION;
-const SHELL = ["./", "index.html", "styles.css?v=20261220c", "css/snap-spot.css?v=20261220a", "css/safe-job.css?v=20261220d", "manifest.webmanifest", "config.js", "js/boot.js?v=20261216g", "js/core.js?v=20261216g", "js/sync-client.js?v=20261216g",
+const SHELL = ["./", "index.html", "styles.css?v=20261220c", "css/snap-spot.css?v=20261220a", "css/safe-job.css?v=20261220d", "css/updates.css?v=20261225a", "js/updates.js?v=20261225a", "data/releases.json", "manifest.webmanifest", "config.js", "js/boot.js?v=20261216g", "js/core.js?v=20261216g", "js/sync-client.js?v=20261216g",
   "js/adapter-supabase.js?v=20261220a", "js/snap-spot.js?v=20261220a", "js/voice-quote.js?v=20261220c", "js/safe-job.js?v=20261220d", "js/app.js?v=20261220d", "js/phase1.js?v=20261216g", "js/phase2.js?v=20261216g",
   "js/phase3.js?v=20261216g", "js/owner.js?v=20261216g", "js/booking-setup.js?v=20261216g", "js/weather.js?v=20261216g", "js/i18n.js?v=20261220d", "js/map.js?v=20261216g", "js/trip.js?v=20261216g", "/rates-ticker.js", "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/favicon-32.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });

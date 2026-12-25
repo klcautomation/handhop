@@ -1,0 +1,28 @@
+/* HandHop contractor Updates notice and history (staging branch feat/contractor-update-notifications). */
+.hh-upd-overlay { position: fixed; inset: 0; z-index: 10001; background: rgba(22, 18, 15, 0.5); display: flex; align-items: flex-end; justify-content: center; padding: 0; }
+.hh-upd-dialog { background: var(--paper, #fffdf9); color: var(--ink, #16120f); width: 100%; max-width: 640px; max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column; border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px rgba(22, 18, 15, 0.25); overflow: hidden; }
+.hh-upd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 4px; }
+.hh-upd-head h2 { margin: 0; font-size: 1.3rem; line-height: 1.25; }
+.hh-upd-x { flex: 0 0 auto; width: 44px; height: 44px; min-height: 44px; border-radius: 50%; border: 1px solid var(--line, #e7e2de); background: #fff; color: var(--ink, #16120f); font-size: 1.5rem; line-height: 1; cursor: pointer; padding: 0; }
+.hh-upd-lead { margin: 4px 18px 8px; color: var(--muted, #4a423d); }
+.hh-upd-body { overflow-y: auto; padding: 4px 18px 8px; -webkit-overflow-scrolling: touch; }
+.hh-upd-release { border: 1px solid var(--line, #e7e2de); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; background: #fff; }
+.hh-upd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted, #4a423d); }
+.hh-upd-badge { background: var(--brand-tint, #f8ece9); color: var(--brand-dark, #7a2818); border-radius: 999px; padding: 2px 10px; font-weight: 700; }
+.hh-upd-release-title { margin: 6px 0 8px; font-size: 1.08rem; line-height: 1.3; }
+.hh-upd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.hh-upd-item { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 3px solid var(--brand, #99331f); }
+.hh-upd-item-title { font-weight: 700; }
+.hh-upd-item-body { color: var(--ink, #16120f); line-height: 1.45; overflow-wrap: anywhere; }
+.hh-upd-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 18px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line, #e7e2de); background: var(--paper, #fffdf9); }
+.hh-upd-btn { flex: 1 1 160px; min-height: 48px; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; padding: 10px 16px; }
+.hh-upd-primary { background: var(--brand, #99331f); border: 1px solid var(--brand, #99331f); color: #fff; }
+.hh-upd-secondary { background: #fff; border: 1px solid var(--brand, #99331f); color: var(--brand-dark, #7a2818); }
+.hh-upd-lock { overflow: hidden; }
+.hh-more-list .hh-upd-entry { display: flex; align-items: center; gap: 10px; }
+.hh-upd-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--brand, #99331f); margin-left: auto; flex: 0 0 auto; }
+.hh-upd-dot[hidden] { display: none; }
+@media (min-width: 700px) {
+  .hh-upd-overlay { align-items: center; padding: 24px; }
+  .hh-upd-dialog { border-radius: 18px; max-height: 84vh; box-shadow: 0 18px 50px rgba(22, 18, 15, 0.3); }
+}
