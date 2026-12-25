@@ -4,7 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SITE = "https://handhop.klcautomation.net";
 const ALLOWED_ORIGIN = SITE;
-const FOOTER = "KLC Automation LLC, 1946 Fisher Ln, Jeffersonville, IN 47130";
+const FOOTER = "KLC Automation LLC, Louisville / Southern Indiana";
 const STRIPE_RE = /^https:\/\/(buy|checkout)\.stripe\.com\/[A-Za-z0-9\/_#?=&.%-]+$/;
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,80}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
